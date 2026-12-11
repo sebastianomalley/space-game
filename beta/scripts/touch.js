@@ -2,15 +2,15 @@
 // Drag anywhere on the screen and the rocket follows your finger's movement
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, dragging sideways aims the celebration lasers.
-import { G } from './state.js?v=202612111350';
-import { canvas } from './canvas.js?v=202612111350';
-import { targetRadius } from './config.js?v=202612111350';
-import { levels } from './levels/index.js?v=202612111350';
-import { unlockTitleMusic } from './audio.js?v=202612111350';
-import { startGame } from './input.js?v=202612111350';
-import { fireWeapon } from './weapons.js?v=202612111350';
-import { fireVictoryLaser } from './screens.js?v=202612111350';
-import * as sounds from './sounds.js?v=202612111350';
+import { G } from './state.js?v=202612111356';
+import { canvas } from './canvas.js?v=202612111356';
+import { targetRadius } from './config.js?v=202612111356';
+import { levels } from './levels/index.js?v=202612111356';
+import { unlockTitleMusic } from './audio.js?v=202612111356';
+import { startGame } from './input.js?v=202612111356';
+import { fireWeapon } from './weapons.js?v=202612111356';
+import { fireVictoryLaser } from './screens.js?v=202612111356';
+import * as sounds from './sounds.js?v=202612111356';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
