@@ -1,16 +1,17 @@
 // Touch controls for phones and tablets.
 // Drag anywhere on the screen and the rocket follows your finger's movement
 // (so your finger never covers it), while the laser fires on its own.
-// On the victory screen, dragging sideways aims the celebration lasers.
-import { G } from './state.js?v=202612111521';
-import { canvas } from './canvas.js?v=202612111521';
-import { targetRadius } from './config.js?v=202612111521';
-import { levels } from './levels/index.js?v=202612111521';
-import { unlockTitleMusic } from './audio.js?v=202612111521';
-import { startGame } from './input.js?v=202612111521';
-import { fireWeapon } from './weapons.js?v=202612111521';
-import { fireVictoryLaser } from './screens.js?v=202612111521';
-import * as sounds from './sounds.js?v=202612111521';
+// On the victory screen, tap to fire a laser toward where you tapped; hold to
+// keep firing and drag to sweep it left and right.
+import { G } from './state.js?v=202612111747';
+import { canvas } from './canvas.js?v=202612111747';
+import { targetRadius } from './config.js?v=202612111747';
+import { levels } from './levels/index.js?v=202612111747';
+import { unlockTitleMusic } from './audio.js?v=202612111747';
+import { startGame } from './input.js?v=202612111747';
+import { fireWeapon } from './weapons.js?v=202612111747';
+import { fireVictoryLaser } from './screens.js?v=202612111747';
+import * as sounds from './sounds.js?v=202612111747';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -19,11 +20,27 @@ export function setupTouch() {
   G.touchMode = true;
 
   let dragging = false, lastX = 0, lastY = 0, primed = false;
+  let victoryHold = null;
+
+  // Victory screen: aim at the finger's left/right position.
+  const aimAt = (clientX) => {
+    const x = clientX * G.viewScale;
+    const aim = Math.max(-0.985, Math.min(0.985, (x - canvas.width / 2) / (canvas.width * 0.45)));
+    G.laserAngle = Math.asin(aim);
+  };
 
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (!primed) { primed = true; unlockTitleMusic(); primeSounds(); }
     dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (G.victoryScreenActive) {
+      aimAt(e.clientX);
+      G.lastFireTime = 0; // A tap always fires right away.
+      fireVictoryLaser();
+      clearInterval(victoryHold);
+      victoryHold = setInterval(fireVictoryLaser, 200); // Holding keeps firing.
+      return;
+    }
     if (!G.gameStarted && !G.starting && !G.victoryScreenActive) startGame();
   }, { passive: false });
 
@@ -35,7 +52,7 @@ export function setupTouch() {
     lastX = e.clientX; lastY = e.clientY;
 
     if (G.victoryScreenActive) {
-      G.laserAngle = Math.max(-1.4, Math.min(1.4, G.laserAngle + dx * 0.003)); // Sideways drag aims the victory lasers.
+      aimAt(e.clientX);
       return;
     }
     if (!G.gameStarted || G.gameOverFlag || G.rocketFrozen) return;
@@ -51,14 +68,14 @@ export function setupTouch() {
     G.targetY = Math.min(bottom, Math.max(uiBoundaryHeight + targetRadius, G.targetY + dy));
   }, { passive: false });
 
-  const end = () => { dragging = false; };
+  const end = () => { dragging = false; clearInterval(victoryHold); victoryHold = null; };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
 
   // Constant fire while playing.
   setInterval(() => {
     if (document.hidden) return;
-    if (G.victoryScreenActive) { fireVictoryLaser(); return; }
+    if (G.victoryScreenActive) return; // Victory lasers fire on tap instead.
     if (G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
   }, AUTO_FIRE_MS);
 }

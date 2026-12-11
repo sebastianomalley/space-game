@@ -1,10 +1,10 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612111521';
-import { playTitleMusic } from './audio.js?v=202612111521';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111521';
-import { drawCover } from './effects.js?v=202612111521';
-import { fireCooldown } from './config.js?v=202612111521';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111521';
+import { G } from './state.js?v=202612111747';
+import { playTitleMusic } from './audio.js?v=202612111747';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111747';
+import { drawCover } from './effects.js?v=202612111747';
+import { fireCooldown } from './config.js?v=202612111747';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111747';
 
 // ===========================
 // Game Over Handling
@@ -184,9 +184,9 @@ export async function displayVictoryScreen() {
     // Phones: show how to aim, since there are no arrow keys.
     if (G.touchMode) {
       ctx.font = '30px "Nasalization", sans-serif';
-      fitFont("DRAG LEFT OR RIGHT TO AIM", canvas.width * 0.9);
+      fitFont("TAP TO FIRE \u00b7 HOLD AND DRAG TO AIM", canvas.width * 0.9);
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.fillText("DRAG LEFT OR RIGHT TO AIM", canvas.width / 2, canvas.height / 2 + 110);
+      ctx.fillText("TAP TO FIRE \u00b7 HOLD AND DRAG TO AIM", canvas.width / 2, canvas.height / 2 + 110);
     }
     // Request the next animation frame.
     frameCount++;
