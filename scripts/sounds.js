@@ -1,18 +1,20 @@
 // Every sound file the game plays (level music lives with each level).
-export const laserSound = new Audio('assets/sound_fx/laser3.wav');
-export const hitSound = new Audio('assets/sound_fx/hit_sound.wav');
+// Short effects use Sfx (fast, from memory); music uses regular <audio>.
+import { Sfx } from './sfx.js?v=202612111306';
+export const laserSound = new Sfx('assets/sound_fx/laser3.wav');
+export const hitSound = new Sfx('assets/sound_fx/hit_sound.wav');
 hitSound.volume = 1.0;
-export const destroySound = new Audio('assets/sound_fx/explosion3.wav');
+export const destroySound = new Sfx('assets/sound_fx/explosion3.wav');
 destroySound.volume = 1.0;
-export const bossHitSound = new Audio('assets/sound_fx/explosion3.wav');
+export const bossHitSound = new Sfx('assets/sound_fx/explosion3.wav');
 bossHitSound.volume = 0.6;
-export const bossExplosionSound = new Audio('assets/sound_fx/huge_explosion.wav');
+export const bossExplosionSound = new Sfx('assets/sound_fx/huge_explosion.wav');
 bossExplosionSound.volume = 0.6;
-export const rocketHitSound = new Audio('assets/sound_fx/rocket_hit.mp3');
+export const rocketHitSound = new Sfx('assets/sound_fx/rocket_hit.mp3');
 rocketHitSound.volume = 1.0;
-export const freezeSound = new Audio('assets/sound_fx/rocket_buzz.mp3');
+export const freezeSound = new Sfx('assets/sound_fx/rocket_buzz.mp3');
 freezeSound.volume = 1.0;
-export const flashSound = new Audio('assets/sound_fx/one_up.wav');
+export const flashSound = new Sfx('assets/sound_fx/one_up.wav');
 flashSound.volume = 1.0;
 
 export const titleMusic = new Audio('assets/sound_fx/title_music.mp3');

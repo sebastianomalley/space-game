@@ -1,15 +1,22 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612111250';
-import { canvas, ctx } from './canvas.js?v=202612111250';
-import { backgroundImage } from './images.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { canvas, ctx } from './canvas.js?v=202612111306';
+import { backgroundImage } from './images.js?v=202612111306';
 
 // ===========================
 // Explosion Effects
 // ===========================
+// All explosion sparks share one list. During play the game loop draws them
+// each frame; when the game loop has stopped (after the boss blows up) a
+// small loop of its own keeps them animating. Before, every explosion ran its
+// own loop that cleared the whole screen, which made things flicker and
+// slowed phones down when many went off at once.
+const particles = [];
+let sparkLoopRunning = false;
+
 export function createExplosion(x, y, radius, duration) {
-  const particles = [];
   const particleCount = 50; // Number of particles in the explosion.
-  const particleLifetime = duration * 2; // Adjust this multiplier to increase how long particles stay on screen.
+  const particleLifetime = duration * 2; // How many frames particles stay on screen.
 
   for (let i = 0; i < particleCount; i++) {
     particles.push({
@@ -18,44 +25,44 @@ export function createExplosion(x, y, radius, duration) {
       angle: Math.random() * 2 * Math.PI,
       speed: Math.random() * 3 + 2, // Random speed.
       radius: Math.random() * radius * 0.1, // Random particle size.
-      life: particleLifetime, // Increased lifespan for particles.
+      life: particleLifetime,
+      maxLife: particleLifetime,
     });
   }
-  
-  /**
-   * Draw and update explosion particles.
-   */
-  function drawParticles() {
-    // Clear only the affected areas for better performance.
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawBackground(); // Redraw background.
-    G.drawTarget(); // Redraw player rocket.
+  if (!sparkLoopRunning) {
+    sparkLoopRunning = true;
+    requestAnimationFrame(sparkLoop);
+  }
+}
 
-    particles.forEach((particle, index) => {
-      if (particle.life > 0) {
-        const vx = Math.cos(particle.angle) * particle.speed;
-        const vy = Math.sin(particle.angle) * particle.speed;
-        particle.x += vx;
-        particle.y += vy;
-        particle.life--;
-
-        // Draw particle.
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, ${Math.random() * 255}, 0, ${particle.life / particleLifetime})`; // Fade out gradually.
-        ctx.fill();
-        ctx.closePath();
-      } else {
-        particles.splice(index, 1); // Remove expired particles.
-      }
-    });
-
-    if (particles.length > 0) {
-      requestAnimationFrame(drawParticles);
+// Move and draw every spark one step.
+export function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const particle = particles[i];
+    if (particle.life > 0) {
+      particle.x += Math.cos(particle.angle) * particle.speed;
+      particle.y += Math.sin(particle.angle) * particle.speed;
+      particle.life--;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, ${Math.random() * 255}, 0, ${particle.life / particle.maxLife})`; // Fade out gradually.
+      ctx.fill();
+    } else {
+      particles.splice(i, 1); // Remove expired particles.
     }
   }
+}
 
-  drawParticles();
+function sparkLoop() {
+  if (!particles.length) { sparkLoopRunning = false; return; }
+  // Game loop stopped (boss destroyed): draw the scene behind the sparks here.
+  if (performance.now() - G.lastLoopTime > 100 && !G.victoryScreenActive) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBackground();
+    G.drawTarget();
+    updateParticles();
+  }
+  requestAnimationFrame(sparkLoop);
 }
 
 // Draw a photo so it fills the whole screen without stretching: scale it

@@ -1,16 +1,16 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612111250';
-import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js?v=202612111250';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111250';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111250';
-import { drawBackground } from './effects.js?v=202612111250';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111250';
-import { loadLevel } from './levels.js?v=202612111250';
-import { levels } from './levels/index.js?v=202612111250';
-import { updatePosition } from './player.js?v=202612111250';
-import { displayVictoryScreen } from './screens.js?v=202612111250';
-import { drawTitleScreen } from './titleScreen.js?v=202612111250';
-import { updateLasers } from './weapons.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js?v=202612111306';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111306';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111306';
+import { drawBackground, updateParticles } from './effects.js?v=202612111306';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111306';
+import { loadLevel } from './levels.js?v=202612111306';
+import { levels } from './levels/index.js?v=202612111306';
+import { updatePosition } from './player.js?v=202612111306';
+import { displayVictoryScreen } from './screens.js?v=202612111306';
+import { drawTitleScreen } from './titleScreen.js?v=202612111306';
+import { updateLasers } from './weapons.js?v=202612111306';
 
 // Modify the game loop to include the level text overlay.
 export function gameLoop(timestamp) {
@@ -27,6 +27,12 @@ export function gameLoop(timestamp) {
 
     return; // Exit the loop and prevent further updates.
   }
+
+  // Only one copy of this loop runs. Starting a level used to start an extra
+  // copy each time; any duplicate stops here.
+  if (timestamp === G.lastLoopStamp) return;
+  G.lastLoopStamp = timestamp;
+  G.lastLoopTime = performance.now();
 
   if (!G.lastTime) {
     G.lastTime = timestamp;
@@ -102,10 +108,17 @@ export function gameLoop(timestamp) {
     drawLives();
   }
 
-  // Spawn asteroids randomly.
-  if (Math.random() < 0.02) {
-    spawnAsteroid();
+  // Spawn asteroids randomly. The extra loop copies each rolled this chance
+  // too (2 on level 1, 3 on level 2, 4 on level 3), so roll that many times
+  // to keep the same number of asteroids.
+  for (let roll = 0; roll < G.currentLevel + 1; roll++) {
+    if (Math.random() < 0.02) {
+      spawnAsteroid();
+    }
   }
+
+  // Explosion sparks.
+  updateParticles();
 
   // Draw counters and level overlay text.
   drawCounters();

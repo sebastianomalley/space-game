@@ -1,17 +1,21 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612111250';
-import { canvas, resizeCanvas } from './canvas.js?v=202612111250';
-import { numStars } from './config.js?v=202612111250';
-import { levels } from './levels/index.js?v=202612111250';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612111250';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612111250';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612111250';
-import { unlockTitleMusic } from './audio.js?v=202612111250';
-import { animate } from './titleScreen.js?v=202612111250';
-import { drawTargetNormal } from './player.js?v=202612111250';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612111250';
-import { setupTouch } from './touch.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { canvas, resizeCanvas } from './canvas.js?v=202612111306';
+import { numStars } from './config.js?v=202612111306';
+import { levels } from './levels/index.js?v=202612111306';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612111306';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612111306';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612111306';
+import { unlockTitleMusic } from './audio.js?v=202612111306';
+import { animate } from './titleScreen.js?v=202612111306';
+import { drawTargetNormal } from './player.js?v=202612111306';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612111306';
+import { setupTouch } from './touch.js?v=202612111306';
+
+// Quiet the step-by-step debug messages (they slow phones down).
+// Add ?debug to the address to see them.
+if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
 
 // Protective onload.
 window.addEventListener('load', function () {
@@ -73,14 +77,12 @@ window.addEventListener('load', function () {
     });
   }
 
-  // The title screen runs two animation loops at once, which is what sets
-  // the speed of its color cycling and star drift. Kept as-is on purpose.
-  animate();
 
   // Once the player presses any key or clicks, title music is allowed to play.
   document.addEventListener('keydown', unlockTitleMusic);
   document.addEventListener('click', unlockTitleMusic);
 
+  // Title screen animation.
   G.frameCount = 0;
   animate();
 
