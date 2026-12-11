@@ -1,0 +1,114 @@
+// The main loop that runs every frame during play.
+import { G } from './state.js';
+import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js';
+import { canvas, ctx } from './canvas.js';
+import { drawBackground } from './effects.js';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js';
+import { loadLevel } from './levels.js';
+import { levels } from './levels/index.js';
+import { updatePosition } from './player.js';
+import { displayVictoryScreen } from './screens.js';
+import { drawTitleScreen } from './titleScreen.js';
+import { updateLasers } from './weapons.js';
+
+// Modify the game loop to include the level text overlay.
+export function gameLoop(timestamp) {
+  if (G.isGameOver) {
+    // Clear the canvas and display the Game Over screen.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw the "Game Over" text.
+    ctx.font = '140px "Nasalization", sans-serif';
+    ctx.fillStyle = 'red';
+    ctx.textAlign = 'center';
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+
+    return; // Exit the loop and prevent further updates.
+  }
+
+  if (!G.lastTime) {
+    G.lastTime = timestamp;
+  }
+
+  let deltaTime = (timestamp - G.lastTime) / 16.67; // Convert to approximate frames at 60fps.
+  G.lastTime = timestamp;
+
+  // Limit deltaTime to prevent large jumps.
+  const maxTimeStep = 2.5;
+  deltaTime = Math.min(deltaTime, maxTimeStep);
+
+  // Handle rocket freeze logic.
+  if (G.rocketFrozen) {
+    G.rocketFreezeTimer -= deltaTime / 60; // Decrease the freeze timer.
+    if (G.rocketFreezeTimer <= 0) {
+      G.rocketFrozen = false; // Unfreeze the rocket when the timer expires.
+    }
+  }
+
+  if (!G.gameStarted) {
+    drawTitleScreen();
+    return; // Exit the loop after rendering the title screen.
+  }
+
+  // Clear the canvas at the start of each frame.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw the background.
+  drawBackground();
+
+  // Update the rocket's position if the game is not frozen and not over.
+  if (!G.rocketFrozen && !G.isGameOver) {
+    updatePosition(deltaTime); // Allow movement only when the rocket isn't frozen.
+  }
+
+  // Update and render game elements for the boss level.
+  if (G.currentLevel === levels.length) {
+    if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
+      drawBossAsteroid();
+      updateBossAsteroid(deltaTime);
+      updateBossProjectiles(deltaTime);
+      updateAsteroids(deltaTime);
+      updateLasers(deltaTime);
+
+      drawLives();
+      drawBossHealthBar();
+      drawRocketHealthBar();
+    } else if (G.bossAsteroid && G.bossAsteroid.isDestroyed) {
+      setTimeout(() => displayVictoryScreen(), 3000);
+      return;
+    }
+  } else {
+    // Regular levels.
+    if (G.asteroidsDestroyed >= G.targetAsteroids && G.currentLevel < levels.length) {
+      G.currentLevel++;
+      loadLevel(G.currentLevel);
+      showLevelText(`Level ${G.currentLevel}`);
+    }
+
+    updateLasers(deltaTime);
+    updateAsteroids(deltaTime);
+  }
+
+  // Draw the rocket only if the game is not over.
+  if (!G.isGameOver) {
+    G.drawTarget();
+  }
+
+  // Check collisions and draw lives only if the game is not over.
+  if (!G.gameOverFlag) {
+    checkTargetCollision();
+    drawLives();
+  }
+
+  // Spawn asteroids randomly.
+  if (Math.random() < 0.02) {
+    spawnAsteroid();
+  }
+
+  // Draw counters and level overlay text.
+  drawCounters();
+  drawLevelOverlayText();
+
+  G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
+}

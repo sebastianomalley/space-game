@@ -1,0 +1,97 @@
+// Starts the game: loads images and sounds, sets up the screen and controls,
+// and runs the title screen until the player presses space.
+import { G } from './state.js';
+import { canvas, resizeCanvas } from './canvas.js';
+import { numStars } from './config.js';
+import { levels } from './levels/index.js';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js';
+import { loadImage, checkAllImagesLoaded } from './assets.js';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js';
+import { unlockTitleMusic } from './audio.js';
+import { animate } from './titleScreen.js';
+import { drawTargetNormal } from './player.js';
+import { handleKeyDown, handleKeyUp } from './input.js';
+
+// Protective onload.
+window.addEventListener('load', function () {
+  // Ensure the font is loaded.
+  document.fonts.load('10pt "Nasalization"');
+
+  satelliteImage.src = 'assets/images/satellite.png';
+
+  // Load all asteroid images.
+  for (let i = 1; i <= 4; i++) {
+    const img = new Image();
+    img.src = `assets/images/asteroid_${String(i).padStart(3, '0')}.png`; // asteroid_001.png, etc.
+    img.onload = () => {
+      G.imagesLoaded[`asteroid${i}`] = true;
+      checkAllImagesLoaded();
+    };
+    img.onerror = () => {
+      console.error(`Failed to load asteroid_${String(i).padStart(3, '0')}.png`);
+    };
+    asteroidImages.push(img);
+  }
+
+  // Load satellite image.
+  satelliteImage.onload = () => {
+    G.imagesLoaded.satellite = true;
+    checkAllImagesLoaded();
+  };
+  satelliteImage.onerror = () => {
+    console.error('Failed to load satellite.png');
+  };
+
+  // Start downloading every level's background right away.
+  levels.forEach((_, i) => resolveBackground(levelBackgroundDate(i)));
+
+  // Size the canvas to the window, now and whenever it changes.
+  resizeCanvas();
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+  });
+
+  // Rocket image and title screen background.
+  loadImage(targetImage, 'assets/images/rocket.png', 'target');
+  fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground');
+
+  // Blink the "Press Space" prompt.
+  setInterval(() => {
+    G.blink = !G.blink;
+  }, 700); // Toggle every 700ms.
+
+  // Scatter the starfield across the screen.
+  for (let i = 0; i < numStars; i++) {
+    G.stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      radius: Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.5, // Gentle horizontal drift.
+      vy: (Math.random() - 0.5) * 0.5, // Gentle vertical drift.
+      baseAlpha: Math.random() * 0.5 + 0.5, // Base brightness.
+    });
+  }
+
+  // The title screen runs two animation loops at once, which is what sets
+  // the speed of its color cycling and star drift. Kept as-is on purpose.
+  animate();
+
+  // Once the player presses any key or clicks, title music is allowed to play.
+  document.addEventListener('keydown', unlockTitleMusic);
+  document.addEventListener('click', unlockTitleMusic);
+
+  G.frameCount = 0;
+  animate();
+
+  // Boss starting speeds.
+  G.bossSpeedX = Math.random() * 6 + 0.5;
+  G.bossSpeedY = Math.random() * 1 + 0.5;
+
+  G.drawTarget = drawTargetNormal;
+
+  // Keyboard controls.
+  document.addEventListener('keydown', handleKeyDown);
+  document.addEventListener('keyup', handleKeyUp);
+
+  console.log('Page loaded!');
+});
