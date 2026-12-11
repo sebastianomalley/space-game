@@ -1,10 +1,10 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612111747';
-import { playTitleMusic } from './audio.js?v=202612111747';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111747';
-import { drawCover } from './effects.js?v=202612111747';
-import { fireCooldown } from './config.js?v=202612111747';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { playTitleMusic } from './audio.js?v=202612111818';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111818';
+import { drawCover } from './effects.js?v=202612111818';
+import { fireCooldown } from './config.js?v=202612111818';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111818';
 
 // ===========================
 // Game Over Handling
@@ -37,6 +37,7 @@ export function gameOver() {
   G.laserPositions = [];
   G.bossAsteroid = null;
   G.bossProjectiles = [];
+  G.enemyShots = [];
 
   // Clear the canvas.
   ctx.clearRect(0, 0, canvas.width, canvas.height);

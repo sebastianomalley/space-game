@@ -3,15 +3,15 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612111747';
-import { canvas } from './canvas.js?v=202612111747';
-import { targetRadius } from './config.js?v=202612111747';
-import { levels } from './levels/index.js?v=202612111747';
-import { unlockTitleMusic } from './audio.js?v=202612111747';
-import { startGame } from './input.js?v=202612111747';
-import { fireWeapon } from './weapons.js?v=202612111747';
-import { fireVictoryLaser } from './screens.js?v=202612111747';
-import * as sounds from './sounds.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas } from './canvas.js?v=202612111818';
+import { targetRadius } from './config.js?v=202612111818';
+import { levels, isBossLevel } from './levels/index.js?v=202612111818';
+import { unlockTitleMusic } from './audio.js?v=202612111818';
+import { startGame } from './input.js?v=202612111818';
+import { fireWeapon } from './weapons.js?v=202612111818';
+import { fireVictoryLaser } from './screens.js?v=202612111818';
+import * as sounds from './sounds.js?v=202612111818';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -31,8 +31,13 @@ export function setupTouch() {
 
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (!primed) { primed = true; unlockTitleMusic(); primeSounds(); }
     dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (!primed) {
+      primed = true; unlockTitleMusic(); primeSounds();
+      // On the title screen, the first tap just turns the sound on (so the
+      // title music gets to play); the next tap starts the game.
+      if (!G.gameStarted && !G.victoryScreenActive) { G.soundReady = true; return; }
+    }
     if (G.victoryScreenActive) {
       aimAt(e.clientX);
       G.lastFireTime = 0; // A tap always fires right away.
@@ -61,7 +66,7 @@ export function setupTouch() {
     // the NASA health bar on the boss level.
     const uiBoundaryHeight = 150;
     const nasaHealthBarHeight = 150;
-    const bottom = G.currentLevel === levels.length
+    const bottom = isBossLevel(G.currentLevel)
       ? canvas.height - nasaHealthBarHeight - targetRadius
       : canvas.height - targetRadius;
     G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx));
@@ -84,7 +89,7 @@ export function setupTouch() {
 // On the first tap, start every sound silently and stop it right away so the
 // game can play them later.
 function primeSounds() {
-  const all = [...Object.values(sounds), ...levels.map((l) => l.music)];
+  const all = [...new Set([...Object.values(sounds), ...levels.map((l) => l.music)])];
   all.forEach((a) => {
     if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic) return;
     a.muted = true;

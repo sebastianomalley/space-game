@@ -1,6 +1,12 @@
-// Level 2: clear 5 asteroids; satellites start appearing.
+// Level 2: clear 5; satellites start appearing.
+import { music } from './music.js?v=202612111818';
+
 export default {
-  asteroidsToDestroy: 5,
+  goal: { destroy: 5 },
+  spawnRolls: 3,
+  maxOnScreen: 100,
+  satelliteChance: 0.25,
   backgroundAPI: { date: '2024-12-09' }, // NASA APOD image for this date.  Default.
-  music: new Audio('assets/sound_fx/level2_music.mp3?v=2'),
+  music: music.level2,
+  musicStart: 5, // Start 5 seconds in.
 };

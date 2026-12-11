@@ -1,16 +1,16 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612111747';
-import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js?v=202612111747';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111747';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111747';
-import { drawBackground, updateParticles } from './effects.js?v=202612111747';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111747';
-import { loadLevel } from './levels.js?v=202612111747';
-import { levels } from './levels/index.js?v=202612111747';
-import { updatePosition } from './player.js?v=202612111747';
-import { displayVictoryScreen } from './screens.js?v=202612111747';
-import { drawTitleScreen } from './titleScreen.js?v=202612111747';
-import { updateLasers } from './weapons.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612111818';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111818';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111818';
+import { drawBackground, updateParticles } from './effects.js?v=202612111818';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111818';
+import { loadLevel } from './levels.js?v=202612111818';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612111818';
+import { updatePosition } from './player.js?v=202612111818';
+import { displayVictoryScreen } from './screens.js?v=202612111818';
+import { drawTitleScreen } from './titleScreen.js?v=202612111818';
+import { updateLasers } from './weapons.js?v=202612111818';
 
 // Modify the game loop to include the level text overlay.
 export function gameLoop(timestamp) {
@@ -70,7 +70,8 @@ export function gameLoop(timestamp) {
   }
 
   // Update and render game elements for the boss level.
-  if (G.currentLevel === levels.length) {
+  const settings = levelConfig(G.currentLevel);
+  if (isBossLevel(G.currentLevel)) {
     if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
       drawBossAsteroid();
       updateBossAsteroid(deltaTime);
@@ -81,21 +82,32 @@ export function gameLoop(timestamp) {
       drawLives();
       drawBossHealthBar();
       drawRocketHealthBar();
-    } else if (G.bossAsteroid && G.bossAsteroid.isDestroyed) {
-      setTimeout(() => displayVictoryScreen(), 3000);
+    } else if (G.bossAsteroid && G.bossAsteroid.isDestroyed && G.currentLevel >= levels.length) {
+      // Final boss down: the victory screen takes over.
       return;
+    } else {
+      // Boss beaten: keep flying while the next level gets ready.
+      updateAsteroids(deltaTime);
+      updateLasers(deltaTime);
+      drawLives();
     }
   } else {
-    // Regular levels.
-    if (G.asteroidsDestroyed >= G.targetAsteroids && G.currentLevel < levels.length) {
-      G.currentLevel++;
-      loadLevel(G.currentLevel);
-      showLevelText(`Level ${G.currentLevel}`);
+    // Regular levels: clear the asteroids, or last until the clock runs out.
+    if (G.surviveLeft > 0) {
+      G.surviveLeft -= deltaTime / 60;
+      if (G.surviveLeft <= 0) { G.surviveLeft = 0; G.levelDone = true; }
+    } else if (G.targetAsteroids > 0 && G.asteroidsDestroyed >= G.targetAsteroids) {
+      G.levelDone = true;
+    }
+    if (G.levelDone && G.currentLevel < levels.length) {
+      G.levelDone = false;
+      loadLevel(G.currentLevel + 1);
     }
 
     updateLasers(deltaTime);
     updateAsteroids(deltaTime);
   }
+  updateEnemyShots(deltaTime);
 
   // Draw the rocket only if the game is not over.
   if (!G.isGameOver) {
@@ -111,9 +123,28 @@ export function gameLoop(timestamp) {
   // Spawn asteroids randomly. The extra loop copies each rolled this chance
   // too (2 on level 1, 3 on level 2, 4 on level 3), so roll that many times
   // to keep the same number of asteroids.
-  for (let roll = 0; roll < G.currentLevel + 1; roll++) {
-    if (Math.random() < 0.02) {
-      spawnAsteroid();
+  if (!G.levelAdvancing) {
+    for (let roll = 0; roll < (settings.spawnRolls || 2); roll++) {
+      if (Math.random() < 0.02) {
+        spawnAsteroid();
+      }
+    }
+
+    // Timed events: meteor showers and comets.
+    if (settings.showerEvery) {
+      G.showerTimer -= deltaTime / 60;
+      if (G.showerTimer <= 0) {
+        spawnShower();
+        showLevelText('METEOR SHOWER!', '', 90);
+        G.showerTimer = settings.showerEvery;
+      }
+    }
+    if (settings.cometEvery) {
+      G.cometTimer -= deltaTime / 60;
+      if (G.cometTimer <= 0) {
+        spawnComet();
+        G.cometTimer = settings.cometEvery * (0.7 + Math.random() * 0.6);
+      }
     }
   }
 

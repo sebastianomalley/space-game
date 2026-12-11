@@ -1,10 +1,10 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612111747';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111747';
-import { maxRocketHealth } from './config.js?v=202612111747';
-import { targetImage } from './images.js?v=202612111747';
-import { levels } from './levels/index.js?v=202612111747';
-import { rocketHitSound } from './sounds.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111818';
+import { maxRocketHealth } from './config.js?v=202612111818';
+import { targetImage } from './images.js?v=202612111818';
+import { isBossLevel } from './levels/index.js?v=202612111818';
+import { rocketHitSound } from './sounds.js?v=202612111818';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -67,8 +67,8 @@ export function playRocketHitSound() {
  * Draw extra lives icons at the top of the screen.
  */
 export function drawLives() {
-  if (G.currentLevel === levels.length) {
-    // Do not draw extra lives for Level 3 (boss level).
+  if (isBossLevel(G.currentLevel)) {
+    // Do not draw extra lives on boss levels.
     return;
   }
 
@@ -108,11 +108,13 @@ export function drawCounters() {
   ctx.font = '60px "Nasalization", sans-serif';
   ctx.fillStyle = gradient;
 
-  if (G.currentLevel === levels.length) {
+  if (isBossLevel(G.currentLevel)) {
     // Boss level logic, centered text...
   } else {
     // Regular level logic with adaptive positions.
-    const remainingAsteroids = G.targetAsteroids - G.asteroidsDestroyed;
+    // Survive levels count down the seconds instead of asteroids left.
+    const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
+    const remainingAsteroids = surviving ? Math.max(0, Math.ceil(G.surviveLeft)) : Math.max(0, G.targetAsteroids - G.asteroidsDestroyed);
 
     // For responsiveness, base positions on canvas width and height.
     const centerX = canvas.width / 2;
@@ -144,7 +146,7 @@ export function drawCounters() {
 
     // --- Remaining Counter ---
     // Same for "Remaining:" on the right side.
-    const remainingLabel = "Remaining: ";
+    const remainingLabel = surviving ? "Survive: " : "Remaining: ";
     const remainingX = centerX + (canvas.width * 0.25);
 
     const remainingMetrics = ctx.measureText(remainingLabel);
@@ -161,9 +163,10 @@ export function drawCounters() {
   // Variable to track if the level text should be displayed and for how long.
 
 // Function to trigger the display of level text.
-export function showLevelText(text) {
+export function showLevelText(text, sub = '', frames = 240) {
   G.levelText = text;
-  G.levelTextDisplayTime = 240; // Display for 3 seconds (assuming 60fps).
+  G.levelSubText = sub;
+  G.levelTextDisplayTime = frames; // Display for 3 seconds (assuming 60fps).
 }
 
 // Function to draw the level transition text (called within the game loop).
@@ -194,6 +197,16 @@ export function drawLevelOverlayText() {
     ctx.strokeStyle = "black";
     ctx.lineWidth = 3;
     ctx.strokeText(G.levelText, 0, 0); // Add an outline for visibility.
+
+    // Second line: what to do on this level, or the boss's name.
+    if (G.levelSubText) {
+      ctx.font = '56px "Nasalization", sans-serif';
+      fitFont(G.levelSubText, canvas.width * 0.85);
+      ctx.fillStyle = 'white';
+      ctx.fillText(G.levelSubText, 0, 90);
+      ctx.lineWidth = 2;
+      ctx.strokeText(G.levelSubText, 0, 90);
+    }
 
     // Restore the context state.
     ctx.restore();
