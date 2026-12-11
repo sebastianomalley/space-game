@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111323';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111323';
-import { drawCover } from './effects.js?v=202612111323';
-import { titleBackgroundImage } from './images.js?v=202612111323';
+import { G } from './state.js?v=202612111325';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111325';
+import { drawCover } from './effects.js?v=202612111325';
+import { titleBackgroundImage } from './images.js?v=202612111325';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -55,13 +55,22 @@ export function drawTitleScreen() {
   fitFont("DEFENDER", canvas.width * 0.92);
   ctx.textAlign = 'center';
 
-  // Set a stable glow, no pulsing.
-  ctx.shadowColor = `hsl(${(baseHue + 60) % 360}, 100%, 50%)`; 
-  ctx.shadowBlur = 20; // Fixed blur, no changing over time.
-
   // Draw text at center without scaling.
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2 - 100);
+
+  // Glow: soft colored outlines layered behind the letters. (A canvas
+  // shadow blur looked the same on computers but drew a visible box on
+  // iPhones, and cost more to draw every frame.)
+  ctx.lineJoin = 'round';
+  const glow = `hsl(${(baseHue + 60) % 360}, 100%, 50%)`;
+  ctx.strokeStyle = glow;
+  [[30, 0.10], [22, 0.16], [14, 0.26]].forEach(([width, alpha]) => {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.strokeText("DEFENDER", 0, 0);
+  });
+  ctx.globalAlpha = 1;
 
   ctx.fillStyle = gradient;
   ctx.fillText("DEFENDER", 0, 0);
@@ -76,16 +85,10 @@ export function drawTitleScreen() {
   // Blinking prompt text (unchanged).
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
-    ctx.fillStyle = "white";
-    ctx.shadowColor = "black";
-    ctx.shadowBlur = 5;
-    ctx.fillText("LOADING\u2026", canvas.width / 2, canvas.height / 2 - 40);
+    outlinedText("LOADING\u2026", canvas.width / 2, canvas.height / 2 - 40);
   } else if (G.blink) {
   ctx.font = '30px "Nasalization", sans-serif';
-  ctx.fillStyle = "white";
-  ctx.shadowColor = "black";
-  ctx.shadowBlur = 5;
-  ctx.fillText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, canvas.height / 2 - 40);
+  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, canvas.height / 2 - 40);
 }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -95,6 +98,16 @@ export function drawTitleScreen() {
   const barHeight = 100;
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+}
+
+// White text with a thin dark edge so it reads over any photo.
+function outlinedText(text, x, y) {
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.lineWidth = 5;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = 'white';
+  ctx.fillText(text, x, y);
 }
 
 // Move the stars one step without drawing them.

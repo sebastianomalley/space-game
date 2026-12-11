@@ -1,10 +1,10 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612111323';
-import { playTitleMusic } from './audio.js?v=202612111323';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111323';
-import { drawCover } from './effects.js?v=202612111323';
-import { fireCooldown } from './config.js?v=202612111323';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111323';
+import { G } from './state.js?v=202612111325';
+import { playTitleMusic } from './audio.js?v=202612111325';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111325';
+import { drawCover } from './effects.js?v=202612111325';
+import { fireCooldown } from './config.js?v=202612111325';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612111325';
 
 // ===========================
 // Game Over Handling
@@ -135,50 +135,30 @@ export async function displayVictoryScreen() {
       fireVictoryLaser(); // Fire lasers while spacebar is held down.
     }
 
-    // Define maximum fade distance for lasers.
-    const maxFadeDistance = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
-
-    // Draw lasers fired during the victory screen.
+    // Celebration lasers: each shot leaves the bottom of the screen and
+    // streaks off into the distance toward a point on the horizon, getting
+    // thinner and fainter as it goes. Aim moves that point left and right.
     G.lasersOnVictoryScreen = G.lasersOnVictoryScreen.filter((laser) => {
-      // Update laser position based on its angle.
-      // Moves the laser in its designated direction by its speed.
-      laser.x += Math.cos(laser.angle) * laser.speed;
-      laser.y += Math.sin(laser.angle) * laser.speed;
+      laser.t += 1 / 45; // About three quarters of a second to reach the horizon.
+      if (laser.t >= 1) return false;
+      const ease = (p) => 1 - (1 - p) * (1 - p); // Fast at first, slowing into the distance.
+      const head = ease(laser.t);
+      const tail = ease(Math.max(0, laser.t - 0.12));
+      const at = (p) => ({ x: laser.x0 + (laser.x1 - laser.x0) * p, y: laser.y0 + (laser.y1 - laser.y0) * p });
+      const a = at(tail), b = at(head);
+      const near = 1 - head; // 1 up close, 0 at the horizon.
+      const width = canvas.width * 0.018 * near + 1.5;
 
-      const vanishingPoint = { x: canvas.width / 2, y: canvas.height / 1.5 }; // Vanishing point.
-      const distance = Math.hypot(laser.x - vanishingPoint.x, laser.y - vanishingPoint.y); // Modify the distance calculation to make lasers converge towards a specific vanishing point.
-
-      // Calculate the fading factor based on distance.
-      // Taper factor decreases linearly as the laser gets farther from the center.
-      const taperFactor = Math.max(0, 1 - distance / (maxFadeDistance * 0.35)); // Reduce maxFadeDistance multiplier to fade sooner.  1 means fully visible, 0 means fully faded.
-
-      // Remove lasers that are off-screen or fully faded.
-      if (taperFactor <= 0) {
-        return false; // Laser is too far or fully faded, so remove it.
-      }
-
-      // Laser width based on fading transparency.
-      // StartWidth controls the initial thickness of the laser, which decreases with distance.
-      const startWidth = 6 * taperFactor; // Laser width decreases as it travels farther.
-      const endWidth = 0.5 * taperFactor; // End width ensures the laser is thinner near its end.
-
-      // Alpha transparency (opacity) of the laser.
-      // Ensures the laser fades gradually as it travels outward.
-      const alpha = Math.max(0.1, taperFactor); // Minimum opacity of 0.1 to ensure it doesn't disappear too quickly.
-
-      // Draw the laser with fading effect.
-      ctx.strokeStyle = `rgba(50, 255, 50, ${alpha})`; // Bright green laser with transparency.
-      ctx.lineWidth = startWidth * taperFactor + (1 - taperFactor) * endWidth; // Interpolates between startWidth and endWidth.
-      ctx.beginPath();
-      ctx.moveTo(laser.x, laser.y); // Start of the laser.
-      ctx.lineTo(
-        laser.x - Math.cos(laser.angle) * 20, // Calculate the end point of the laser (20px from its current position).
-        laser.y - Math.sin(laser.angle) * 20
-      );
-      ctx.stroke();
-      ctx.closePath();
-
-      return true; // Keep the laser in the array (still visible or within the fading range).
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(50, 255, 50, ${0.25 * near + 0.05})`; // Glow.
+      ctx.lineWidth = width * 3;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = `rgba(200, 255, 200, ${0.6 * near + 0.4})`; // Bright core.
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.restore();
+      return true;
     });
 
     // Draw the victory message.
@@ -274,12 +254,15 @@ export function fireVictoryLaser() {
   laserSound.currentTime = 0;
   laserSound.play().catch((err) => console.error("Error playing laser sound:", err));
 
+  // Aim: the arrow keys (or a sideways drag) swing the shot left or right.
+  G.laserAngle = Math.max(-1.4, Math.min(1.4, G.laserAngle || 0));
+  const aim = Math.max(-1, Math.min(1, Math.sin(G.laserAngle || 0)));
   G.lasersOnVictoryScreen.push({
-    x: canvas.width / 2, // Starting at center of screen.
-    y: canvas.height / 2,
-    angle: G.laserAngle || 0, // Direction based on user input.
-    speed: 10, // Base speed.
-    scale: 1 // Initial scale for the laser (1 = full size).
+    x0: canvas.width / 2 + (Math.random() - 0.5) * canvas.width * 0.04, // From just below the screen.
+    y0: canvas.height * 1.02,
+    x1: canvas.width / 2 + aim * canvas.width * 0.45, // To the horizon.
+    y1: canvas.height * 0.42,
+    t: 0,
   });
   console.log("Lasers array updated:", G.lasersOnVictoryScreen);
 }

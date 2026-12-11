@@ -1,12 +1,11 @@
 // Keyboard controls.
-import { G } from './state.js?v=202612111323';
-import { levels } from './levels/index.js?v=202612111323';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111323';
-import { stopTitleMusic } from './audio.js?v=202612111323';
-import { gameLoop } from './gameLoop.js?v=202612111323';
-import { loadLevel } from './levels.js?v=202612111323';
-import { fireVictoryLaser } from './screens.js?v=202612111323';
-import { fireWeapon } from './weapons.js?v=202612111323';
+import { G } from './state.js?v=202612111325';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111325';
+import { stopTitleMusic } from './audio.js?v=202612111325';
+import { gameLoop } from './gameLoop.js?v=202612111325';
+import { loadLevel } from './levels.js?v=202612111325';
+import { fireVictoryLaser } from './screens.js?v=202612111325';
+import { fireWeapon } from './weapons.js?v=202612111325';
 
 // ===========================
 // Event Handlers
@@ -58,16 +57,16 @@ export function handleKeyUp(e) {
 }
 
 // Leave the title screen and start level 1 (space bar, or a tap on phones).
-// Waits until every level's background has downloaded, so play never starts
-// on a blank sky (shows LOADING on the title screen meanwhile; gives up
-// waiting after 12 seconds on a very slow connection).
+// Waits for level 1's background so play never starts on a blank sky
+// (LOADING shows meanwhile; gives up waiting after 8 seconds). Levels 2 and 3
+// keep downloading in the background while you play level 1.
 export async function startGame() {
   if (G.starting) return;
   G.starting = true;
   G.loading = true;
   await Promise.race([
-    Promise.all(levels.map((_, i) => resolveBackground(levelBackgroundDate(i)))),
-    new Promise((resolve) => setTimeout(resolve, 12000)),
+    resolveBackground(levelBackgroundDate(0)),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
   ]);
   G.loading = false;
 
