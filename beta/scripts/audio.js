@@ -1,6 +1,6 @@
 // Sound effects and music.
-import { G } from './state.js';
-import { titleMusic } from './sounds.js';
+import { G } from './state.js?v=202612111250';
+import { titleMusic } from './sounds.js?v=202612111250';
 
 // ===========================
 // Music Control Functions

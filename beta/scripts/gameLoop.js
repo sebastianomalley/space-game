@@ -1,16 +1,16 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js';
-import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js';
-import { canvas, ctx, fitFont } from './canvas.js';
-import { drawBackground } from './effects.js';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js';
-import { loadLevel } from './levels.js';
-import { levels } from './levels/index.js';
-import { updatePosition } from './player.js';
-import { displayVictoryScreen } from './screens.js';
-import { drawTitleScreen } from './titleScreen.js';
-import { updateLasers } from './weapons.js';
+import { G } from './state.js?v=202612111250';
+import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js?v=202612111250';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111250';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111250';
+import { drawBackground } from './effects.js?v=202612111250';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111250';
+import { loadLevel } from './levels.js?v=202612111250';
+import { levels } from './levels/index.js?v=202612111250';
+import { updatePosition } from './player.js?v=202612111250';
+import { displayVictoryScreen } from './screens.js?v=202612111250';
+import { drawTitleScreen } from './titleScreen.js?v=202612111250';
+import { updateLasers } from './weapons.js?v=202612111250';
 
 // Modify the game loop to include the level text overlay.
 export function gameLoop(timestamp) {
