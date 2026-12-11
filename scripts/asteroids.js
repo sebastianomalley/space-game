@@ -1,11 +1,11 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js';
-import { canvas, ctx } from './canvas.js';
-import { targetRadius } from './config.js';
-import { asteroidImages, satelliteImage } from './images.js';
-import { flashTarget, loseLife } from './player.js';
-import { gameOver } from './screens.js';
-import { rocketHitSound } from './sounds.js';
+import { G } from './state.js?v=202612111250';
+import { canvas, ctx } from './canvas.js?v=202612111250';
+import { targetRadius } from './config.js?v=202612111250';
+import { asteroidImages, satelliteImage } from './images.js?v=202612111250';
+import { flashTarget, loseLife } from './player.js?v=202612111250';
+import { gameOver } from './screens.js?v=202612111250';
+import { rocketHitSound } from './sounds.js?v=202612111250';
 
 export function spawnAsteroid(count = 1) {
   for (let i = 0; i < count; i++) {

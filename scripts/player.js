@@ -1,11 +1,11 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js';
-import { canvas, ctx } from './canvas.js';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js';
-import { targetImage } from './images.js';
-import { levels } from './levels/index.js';
-import { fireVictoryLaser, gameOver } from './screens.js';
-import { flashSound, freezeSound } from './sounds.js';
+import { G } from './state.js?v=202612111250';
+import { canvas, ctx } from './canvas.js?v=202612111250';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111250';
+import { targetImage } from './images.js?v=202612111250';
+import { levels } from './levels/index.js?v=202612111250';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612111250';
+import { flashSound, freezeSound } from './sounds.js?v=202612111250';
 
 
 export function freezeRocket(duration = 1) {

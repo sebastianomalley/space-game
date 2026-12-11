@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js';
-import { canvas, resizeCanvas } from './canvas.js';
-import { numStars } from './config.js';
-import { levels } from './levels/index.js';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js';
-import { loadImage, checkAllImagesLoaded } from './assets.js';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js';
-import { unlockTitleMusic } from './audio.js';
-import { animate } from './titleScreen.js';
-import { drawTargetNormal } from './player.js';
-import { handleKeyDown, handleKeyUp } from './input.js';
-import { setupTouch } from './touch.js';
+import { G } from './state.js?v=202612111250';
+import { canvas, resizeCanvas } from './canvas.js?v=202612111250';
+import { numStars } from './config.js?v=202612111250';
+import { levels } from './levels/index.js?v=202612111250';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612111250';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612111250';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612111250';
+import { unlockTitleMusic } from './audio.js?v=202612111250';
+import { animate } from './titleScreen.js?v=202612111250';
+import { drawTargetNormal } from './player.js?v=202612111250';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612111250';
+import { setupTouch } from './touch.js?v=202612111250';
 
 // Protective onload.
 window.addEventListener('load', function () {
