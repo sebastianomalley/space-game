@@ -1,7 +1,8 @@
 // Game over and the victory celebration.
 import { G } from './state.js';
 import { playTitleMusic } from './audio.js';
-import { canvas, ctx } from './canvas.js';
+import { canvas, ctx, fitFont } from './canvas.js';
+import { drawCover } from './effects.js';
 import { fireCooldown } from './config.js';
 import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js';
 
@@ -42,6 +43,7 @@ export function gameOver() {
 
   // Draw "Game Over" text.
   ctx.font = '140px "Nasalization", sans-serif';
+  fitFont("GAME OVER", canvas.width * 0.92);
   ctx.fillStyle = 'red';
   ctx.textAlign = 'center';
   ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
@@ -62,6 +64,27 @@ export function checkGameOver() {
   if (G.lives <= 0) { // If no more lives left...
     gameOver(); // Call game over function.
   }
+}
+
+// The victory background video: the celebration part of the original clip,
+// trimmed and compressed (8 MB instead of 32 MB) so it's ready on phones.
+// Starts downloading when the boss level begins.
+let victoryVideo = null;
+export function preloadVictoryVideo() {
+  if (!victoryVideo) {
+    victoryVideo = document.createElement("video");
+    victoryVideo.style.display = "none"; // Drawn onto the canvas instead.
+    victoryVideo.src = "assets/video/victory.mp4";
+    victoryVideo.loop = true;
+    victoryVideo.muted = true;
+    victoryVideo.playsInline = true; // iPhones only play video inline with this.
+    victoryVideo.setAttribute("playsinline", "");
+    victoryVideo.preload = "auto";
+    victoryVideo.addEventListener("error", () => console.error("Failed to load the video."));
+    document.body.appendChild(victoryVideo);
+    victoryVideo.load();
+  }
+  return victoryVideo;
 }
 
 export async function displayVictoryScreen() {
@@ -85,27 +108,10 @@ export async function displayVictoryScreen() {
     console.log("Game loop paused.");
   }
 
-  // Create a video element.
-  const videoElement = document.createElement("video");
-  videoElement.style.display = "none"; // Hide the video element; it will be drawn to the canvas.
-  videoElement.src = "assets/video/video.mp4"; // Replace with video source.
-  videoElement.loop = true;
-  videoElement.muted = true;
-
-  // Wait for the video to load metadata.
-  videoElement.addEventListener("loadedmetadata", () => {
-    if (videoElement.duration > 45) {
-      videoElement.currentTime = 45; // Start at 45 seconds.
-    }
-    videoElement.play();
-  });
-
-  videoElement.addEventListener("error", () => {
-    console.error("Failed to load the video.");
-  });
-
-  // Append the video to the document.
-  document.body.appendChild(videoElement);
+  // The background video, already loading since the boss level started.
+  const videoElement = preloadVictoryVideo();
+  if (videoElement.readyState >= 1) videoElement.play().catch(() => {});
+  else videoElement.addEventListener("loadedmetadata", () => videoElement.play().catch(() => {}), { once: true });
 
   // Animate the video and text.
   let frameCount = 0;
@@ -116,7 +122,7 @@ export async function displayVictoryScreen() {
   function drawVictoryScreen() {
     // Clear the canvas and draw the background video.
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+    drawCover(videoElement); // Fill the screen without stretching.
 
     // Handle continuous input for laser angle and firing.
     if (G.keys[37]) { // Left arrow key.
@@ -183,6 +189,7 @@ export async function displayVictoryScreen() {
     gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
 
     ctx.font = '150px "Nasalization", sans-serif';
+    fitFont("CONGRATULATIONS!!", canvas.width * 0.94);
     ctx.fillStyle = gradient;
     ctx.textAlign = "center";
     ctx.fillText("CONGRATULATIONS!!", canvas.width / 2, canvas.height / 2 - 60);
@@ -190,8 +197,16 @@ export async function displayVictoryScreen() {
     // Blinking text below the victory message.
     if (frameCount % 60 < 30) {
       ctx.font = '35px "Nasalization", sans-serif';
+      fitFont("CELEBRATE WITH YOUR LASERS!", canvas.width * 0.92);
       ctx.fillStyle = "white";
       ctx.fillText("CELEBRATE WITH YOUR LASERS!", canvas.width / 2, canvas.height / 2 + 40);
+    }
+    // Phones: show how to aim, since there are no arrow keys.
+    if (G.touchMode) {
+      ctx.font = '30px "Nasalization", sans-serif';
+      fitFont("DRAG LEFT OR RIGHT TO AIM", canvas.width * 0.9);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillText("DRAG LEFT OR RIGHT TO AIM", canvas.width / 2, canvas.height / 2 + 110);
     }
     // Request the next animation frame.
     frameCount++;

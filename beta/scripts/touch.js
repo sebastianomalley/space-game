@@ -24,7 +24,7 @@ export function setupTouch() {
     e.preventDefault();
     if (!primed) { primed = true; unlockTitleMusic(); primeSounds(); }
     dragging = true; lastX = e.clientX; lastY = e.clientY;
-    if (!G.gameStarted && !G.victoryScreenActive) startGame();
+    if (!G.gameStarted && !G.starting && !G.victoryScreenActive) startGame();
   }, { passive: false });
 
   canvas.addEventListener('pointermove', (e) => {

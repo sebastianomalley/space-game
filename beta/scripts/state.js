@@ -55,6 +55,8 @@ export const G = {
   currentLevel: 1,
   targetAsteroids: levels[0].asteroidsToDestroy,
   gameStarted: false,
+  starting: false,            // Start was pressed; waiting for backgrounds.
+  loading: false,             // Show LOADING on the title screen.
   gameOverFlag: false,
   isGameOver: false,
   victoryScreenActive: false,

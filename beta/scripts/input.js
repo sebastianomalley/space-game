@@ -1,5 +1,7 @@
 // Keyboard controls.
 import { G } from './state.js';
+import { levels } from './levels/index.js';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js';
 import { stopTitleMusic } from './audio.js';
 import { gameLoop } from './gameLoop.js';
 import { loadLevel } from './levels.js';
@@ -56,17 +58,28 @@ export function handleKeyUp(e) {
 }
 
 // Leave the title screen and start level 1 (space bar, or a tap on phones).
-export function startGame() {
+// Waits until every level's background has downloaded, so play never starts
+// on a blank sky (shows LOADING on the title screen meanwhile; gives up
+// waiting after 12 seconds on a very slow connection).
+export async function startGame() {
+  if (G.starting) return;
+  G.starting = true;
+  G.loading = true;
+  await Promise.race([
+    Promise.all(levels.map((_, i) => resolveBackground(levelBackgroundDate(i)))),
+    new Promise((resolve) => setTimeout(resolve, 12000)),
+  ]);
+  G.loading = false;
+
   stopTitleMusic();
   loadLevel(1);
   console.log("Starting Level 1...");
   G.gameStarted = true;
 
-  
   if (G.starsAnimationFrameId !== null) {
     cancelAnimationFrame(G.starsAnimationFrameId);
     G.starsAnimationFrameId = null;
   }
-  
+
   requestAnimationFrame(gameLoop);
 }

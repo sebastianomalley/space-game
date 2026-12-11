@@ -1,5 +1,6 @@
 // Starting each level: background, boss, music and the "Level N" banner.
 import { G } from './state.js';
+import { preloadVictoryVideo } from './screens.js';
 import { stopGameMusic } from './audio.js';
 import { fetchImage, levelBackgroundDate } from './backgrounds.js';
 import { spawnBossAsteroid } from './boss.js';
@@ -28,6 +29,7 @@ export async function loadLevel(level) {
   // Boss level logic.
   if (level === levels.length) {
     spawnBossAsteroid();
+    preloadVictoryVideo(); // Get the celebration video ready.
   
     // Ensure bossLightningReady is false, initially.
     G.bossLightningReady = false;
