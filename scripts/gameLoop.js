@@ -2,7 +2,7 @@
 import { G } from './state.js';
 import { checkTargetCollision, spawnAsteroid, updateAsteroids } from './asteroids.js';
 import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js';
-import { canvas, ctx } from './canvas.js';
+import { canvas, ctx, fitFont } from './canvas.js';
 import { drawBackground } from './effects.js';
 import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js';
 import { loadLevel } from './levels.js';
@@ -20,6 +20,7 @@ export function gameLoop(timestamp) {
 
     // Draw the "Game Over" text.
     ctx.font = '140px "Nasalization", sans-serif';
+    fitFont("GAME OVER", canvas.width * 0.92);
     ctx.fillStyle = 'red';
     ctx.textAlign = 'center';
     ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);

@@ -61,7 +61,7 @@ export function createExplosion(x, y, radius, duration) {
 // Draw a photo so it fills the whole screen without stretching: scale it
 // until both sides cover the canvas, then crop the overflow evenly.
 export function drawCover(img) {
-  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const iw = img.naturalWidth || img.videoWidth, ih = img.naturalHeight || img.videoHeight;
   if (!iw || !ih) return;
   const scale = Math.max(canvas.width / iw, canvas.height / ih);
   const sw = canvas.width / scale, sh = canvas.height / scale;

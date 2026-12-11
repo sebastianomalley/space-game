@@ -12,6 +12,15 @@ const MIN_WIDTH = 1000;
 const MIN_TOUCH_HEIGHT = 640;
 const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
+// Shrink the current font, if needed, so `text` fits within maxWidth.
+// Big headlines can run wider than a narrow screen; on wide screens this
+// leaves them exactly as they were.
+export function fitFont(text, maxWidth) {
+  const w = ctx.measureText(text).width;
+  if (w <= maxWidth) return;
+  ctx.font = ctx.font.replace(/(\d+(?:\.\d+)?)px/, (m, px) => (parseFloat(px) * maxWidth / w).toFixed(1) + 'px');
+}
+
 // Resize canvas and re-center target.
 export function resizeCanvas() {
   const scale = Math.max(1, MIN_WIDTH / window.innerWidth, isTouch ? MIN_TOUCH_HEIGHT / window.innerHeight : 1);

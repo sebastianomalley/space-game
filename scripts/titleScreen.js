@@ -1,6 +1,6 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
 import { G } from './state.js';
-import { canvas, ctx } from './canvas.js';
+import { canvas, ctx, fitFont } from './canvas.js';
 import { drawCover } from './effects.js';
 import { titleBackgroundImage } from './images.js';
 
@@ -52,6 +52,7 @@ export function drawTitleScreen() {
   gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
 
   ctx.font = '170px "Nasalization", sans-serif';
+  fitFont("DEFENDER", canvas.width * 0.92);
   ctx.textAlign = 'center';
 
   // Set a stable glow, no pulsing.
@@ -73,7 +74,13 @@ export function drawTitleScreen() {
   ctx.restore();
 
   // Blinking prompt text (unchanged).
-  if (G.blink) {
+  if (G.loading) {
+    ctx.font = '30px "Nasalization", sans-serif';
+    ctx.fillStyle = "white";
+    ctx.shadowColor = "black";
+    ctx.shadowBlur = 5;
+    ctx.fillText("LOADING\u2026", canvas.width / 2, canvas.height / 2 - 40);
+  } else if (G.blink) {
   ctx.font = '30px "Nasalization", sans-serif';
   ctx.fillStyle = "white";
   ctx.shadowColor = "black";

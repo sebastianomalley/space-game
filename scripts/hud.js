@@ -1,6 +1,6 @@
 // On-screen info: health bars, lives, counters and the level banner.
 import { G } from './state.js';
-import { canvas, ctx } from './canvas.js';
+import { canvas, ctx, fitFont } from './canvas.js';
 import { maxRocketHealth } from './config.js';
 import { targetImage } from './images.js';
 import { levels } from './levels/index.js';
@@ -119,6 +119,10 @@ export function drawCounters() {
     const topSection = canvas.height * 0.07; // 7% from the top, adjust as needed.
 
     ctx.font = '80px "Nasalization", sans-serif'; // Ensure the font is loaded and consistent.  Double check on other systems for Nasalization.
+    // Narrow screens: shrink so "Remaining: 00" still ends inside the right edge.
+    const roomRight = canvas.width * 0.24 - 30;
+    const needRight = ctx.measureText("Remaining: ").width / 2 + ctx.measureText("00").width;
+    if (needRight > roomRight) ctx.font = ctx.font.replace(/^[\d.]+px/, (80 * roomRight / needRight).toFixed(1) + 'px');
     ctx.textAlign = 'center';
 
     // --- Destroyed Counter ---
@@ -177,6 +181,7 @@ export function drawLevelOverlayText() {
 
     // Text styles.
     ctx.font = '120px "Nasalization", sans-serif'; // Retro font with larger size.
+    fitFont(G.levelText, canvas.width * 0.85);
     ctx.fillStyle = gradient;
     ctx.textAlign = 'center';
     ctx.shadowColor = "black";
