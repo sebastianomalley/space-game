@@ -236,7 +236,7 @@ window.addEventListener('load', function() {
     function levelBackgroundDate(levelIndex) {
       const saved = JSON.parse(localStorage.getItem('backgrounds') || '{}');
       const pick = saved[`level${levelIndex + 1}`];
-      if (pick && pick >= '2007-01-01' && pick <= '2025-12-23') return pick;
+      if (pick && pick >= '2007-01-01' && pick <= new Date().toISOString().slice(0, 10)) return pick;
       return levels[levelIndex].backgroundAPI.date;
     }
 
