@@ -203,9 +203,15 @@ window.addEventListener('load', function() {
           const bare = url.replace(/^https?:\/\//, '');
           // Resized WebP from the image CDN first; backups only join if it is
           // slow, one at a time, so they don't split the bandwidth.
-          const w = Math.min(2400, Math.max(960, Math.round((window.innerWidth || 1280) * Math.min(window.devicePixelRatio || 1, 2) / 160) * 160));
+          // Ask for a copy at least as big as the screen in both directions
+          // (fit=outside keeps the shape), so cropping to fill never looks soft.
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const round = n => Math.round(n / 80) * 80;
+          const w = Math.min(2400, Math.max(960, round((window.innerWidth || 1280) * dpr)));
+          const h = Math.min(2400, Math.max(640, round((window.innerHeight || 800) * dpr)));
           const sources = [
-            'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&we&output=webp&q=80',
+            'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80',
+            'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:web.archive.org/web/2025id_/https://' + bare) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80',
             'https://web.archive.org/web/2025id_/https://' + bare,
             url,
           ];
@@ -518,7 +524,7 @@ window.addEventListener('load', function() {
 
         // Background image - draw it first.
         if (imagesLoaded.titleBackground) {
-          ctx.drawImage(titleBackgroundImage, 0, 0, canvas.width, canvas.height);
+          drawCover(titleBackgroundImage);
         }
         drawAndUpdateStars();
         frameCount++;
@@ -533,7 +539,7 @@ window.addEventListener('load', function() {
 
       // Draw background image if loaded.
       if (imagesLoaded.titleBackground) {
-        ctx.drawImage(titleBackgroundImage, 0, 0, canvas.width, canvas.height);
+        drawCover(titleBackgroundImage);
       }
 
       // Draw the stars first.
@@ -1999,10 +2005,20 @@ window.addEventListener('load', function() {
         }
     }
 
+    // Draw a photo so it fills the whole screen without stretching: scale it
+    // until both sides cover the canvas, then crop the overflow evenly.
+    function drawCover(img) {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      if (!iw || !ih) return;
+      const scale = Math.max(canvas.width / iw, canvas.height / ih);
+      const sw = canvas.width / scale, sh = canvas.height / scale;
+      ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+    }
+
     // Draw background.
     function drawBackground() {
       if (imagesLoaded.background) {
-        ctx.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+        drawCover(backgroundImage);
       }
     } 
 
