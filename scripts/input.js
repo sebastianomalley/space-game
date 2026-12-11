@@ -1,12 +1,12 @@
 // Keyboard controls.
-import { G } from './state.js?v=202612111306';
-import { levels } from './levels/index.js?v=202612111306';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111306';
-import { stopTitleMusic } from './audio.js?v=202612111306';
-import { gameLoop } from './gameLoop.js?v=202612111306';
-import { loadLevel } from './levels.js?v=202612111306';
-import { fireVictoryLaser } from './screens.js?v=202612111306';
-import { fireWeapon } from './weapons.js?v=202612111306';
+import { G } from './state.js?v=202612111323';
+import { levels } from './levels/index.js?v=202612111323';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111323';
+import { stopTitleMusic } from './audio.js?v=202612111323';
+import { gameLoop } from './gameLoop.js?v=202612111323';
+import { loadLevel } from './levels.js?v=202612111323';
+import { fireVictoryLaser } from './screens.js?v=202612111323';
+import { fireWeapon } from './weapons.js?v=202612111323';
 
 // ===========================
 // Event Handlers

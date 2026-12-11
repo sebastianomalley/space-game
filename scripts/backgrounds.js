@@ -1,18 +1,14 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612111306';
-import { checkAllImagesLoaded } from './assets.js?v=202612111306';
-import { levels } from './levels/index.js?v=202612111306';
+import { G } from './state.js?v=202612111323';
+import { checkAllImagesLoaded } from './assets.js?v=202612111323';
+import { levels } from './levels/index.js?v=202612111323';
 
-// Fetch image from NASA's APOD API for a specific date.
 // ---------------------------------------------------------------------------
-// Backgrounds
-// NASA's API stopped returning each day's image in 2026, so dates are looked up
-// in the gallery's archive (same site). Each image is requested from an image
-// proxy, the Internet Archive and NASA at once, and the first copy to arrive
-// wins. Results are cached, and every level's background is fetched while the
-// title screen is up, so levels never start on a blank sky.
+// Each level's background is a day from the APOD gallery's archive (same
+// site), which is kept up to date from NASA's current APOD site. The image
+// loads straight from NASA, sized to the screen. Results are cached, and every
+// level's background is fetched while the title screen is up.
 // ---------------------------------------------------------------------------
-const APOD_KEY = 'REMOVED_KEY';
 const archiveYears = {};
 const resolved = {};
 
@@ -28,12 +24,9 @@ export async function apodImageUrl(dateParam) {
       .then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   }
   const e = (await archiveYears[year])[dateParam];
-  if (e && e.m === 'image') return e.u;
-  try {
-    const r = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${APOD_KEY}&date=${dateParam}`);
-    const data = r.ok ? await r.json() : null;
-    return data && data.media_type === 'image' && !/nasa-logo/i.test(data.url || '') ? data.url : null;
-  } catch (err) { return null; }
+  // The gallery's archive is updated daily from NASA's current site, so it
+  // has every day; NASA's old API is no longer used.
+  return e && e.m === 'image' ? e.u : null;
 }
 
 // Resolves to a loaded, ready-to-draw image URL for the date (or null).
@@ -50,14 +43,20 @@ export function resolveBackground(dateInput) {
       const w = Math.min(2400, Math.max(960, round((window.innerWidth || 1280) * dpr)));
       const h = Math.min(2400, Math.max(640, round((window.innerHeight || 800) * dpr)));
       const viaCdn = (u) => 'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + u) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80';
-      const archived = 'web.archive.org/web/2025id_/https://' + bare;
-      // apod.nasa.gov image links stopped working after NASA's 2026 move, so
-      // for those the Internet Archive copy goes first. The two small copies
-      // are requested together; full-size ones only if both stall.
-      const oldNasa = /^apod\.nasa\.gov\//.test(bare);
-      const sources = oldNasa
-        ? [viaCdn(archived), viaCdn(bare), 'https://' + archived, url]
-        : [viaCdn(bare), viaCdn(archived), url, 'https://' + archived];
+      let sources;
+      if (/^assets\.science\.nasa\.gov\/dynamicimage\//.test(bare)) {
+        // NASA's current site resizes its own images: ask for one big enough
+        // to fill the screen, with the image CDN as a backup.
+        const base = url.split('?')[0];
+        sources = [base + '?w=' + Math.max(w, h) + '&fit=clip', viaCdn(bare.split('?')[0])];
+      } else if (/^apod\.nasa\.gov\//.test(bare)) {
+        // Days not yet moved to NASA's current site: the Internet Archive's
+        // copy of the old link. (Being phased out.)
+        const archived = 'web.archive.org/web/2025id_/https://' + bare;
+        sources = [viaCdn(archived), 'https://' + archived];
+      } else {
+        sources = [url, viaCdn(bare)];
+      }
       return new Promise(resolve => {
         let settled = false, failed = 0, started = 0, timer = null;
         const next = () => {
