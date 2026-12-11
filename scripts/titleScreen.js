@@ -1,7 +1,7 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
 import { G } from './state.js?v=202612111348';
 import { canvas, ctx, fitFont } from './canvas.js?v=202612111348';
-import { drawContain, drawCover } from './effects.js?v=202612111348';
+import { drawCover } from './effects.js?v=202612111348';
 import { titleBackgroundImage } from './images.js?v=202612111348';
 
 // Draw and update stars.
@@ -100,11 +100,24 @@ export function drawTitleScreen() {
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 }
 
-// The title photo (Saturn at Night). Phones held upright show the whole
-// photo; phones held sideways, and computers, fill the screen edge to edge.
+// The title photo (Saturn at Night). Phones held upright show nearly the
+// whole photo, a bit larger than fitting it exactly (just the tips of the
+// rings run off the sides) so it sits in scale with the logo. Phones held
+// sideways, and computers, fill the screen edge to edge.
 function drawTitlePhoto() {
-  if (G.touchMode && canvas.height > canvas.width) drawContain(titleBackgroundImage);
-  else drawCover(titleBackgroundImage);
+  const img = titleBackgroundImage;
+  if (!(G.touchMode && canvas.height > canvas.width) || !img.naturalWidth) {
+    drawCover(img);
+    return;
+  }
+  const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * 1.3;
+  const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+  const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+  ctx.drawImage(img, x, y, w, h);
+  // Cover the small photo credit printed in the bottom corner (on a computer
+  // it sits under the black bar at the bottom of the screen).
+  ctx.fillStyle = 'black';
+  ctx.fillRect(x + w * 0.55, y + h * 0.94, w * 0.45, h * 0.06);
 }
 
 // White text with a thin dark edge so it reads over any photo.
