@@ -1,7 +1,7 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612111342';
-import { canvas, ctx } from './canvas.js?v=202612111342';
-import { backgroundImage } from './images.js?v=202612111342';
+import { G } from './state.js?v=202612111348';
+import { canvas, ctx } from './canvas.js?v=202612111348';
+import { backgroundImage } from './images.js?v=202612111348';
 
 // ===========================
 // Explosion Effects
