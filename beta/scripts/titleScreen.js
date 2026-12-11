@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111250';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111250';
-import { drawCover } from './effects.js?v=202612111250';
-import { titleBackgroundImage } from './images.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111306';
+import { drawCover } from './effects.js?v=202612111306';
+import { titleBackgroundImage } from './images.js?v=202612111306';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -97,8 +97,25 @@ export function drawTitleScreen() {
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 }
 
+// Move the stars one step without drawing them.
+function stepStars() {
+  for (let star of G.stars) {
+    star.x += star.vx;
+    star.y += star.vy;
+    if (star.x < 0) star.x = canvas.width;
+    if (star.x > canvas.width) star.x = 0;
+    if (star.y < 0) star.y = canvas.height;
+    if (star.y > canvas.height) star.y = 0;
+  }
+}
+
+// The title screen used to run two copies of this loop at once, drawing
+// everything twice per frame. Now it draws once but still moves the stars
+// and colors two steps per frame, so it looks the same at half the work.
 export function animate() {
   if (!G.gameStarted) {
+    stepStars();
+    G.frameCount++;
     drawTitleScreen();
     G.frameCount++;
     requestAnimationFrame(animate);

@@ -1,11 +1,11 @@
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612111250';
-import { stopGameMusic } from './audio.js?v=202612111250';
-import { canvas, ctx } from './canvas.js?v=202612111250';
-import { BOSS_HIT_COOLDOWN_DURATION, laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111250';
-import { createExplosion } from './effects.js?v=202612111250';
-import { displayVictoryScreen } from './screens.js?v=202612111250';
-import { bossExplosionSound, destroySound, hitSound, laserSound } from './sounds.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { stopGameMusic } from './audio.js?v=202612111306';
+import { canvas, ctx } from './canvas.js?v=202612111306';
+import { BOSS_HIT_COOLDOWN_DURATION, laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111306';
+import { createExplosion } from './effects.js?v=202612111306';
+import { displayVictoryScreen } from './screens.js?v=202612111306';
+import { bossExplosionSound, destroySound, hitSound, laserSound } from './sounds.js?v=202612111306';
 
 // ===========================
 // Weapon Firing Mechanism

@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612111250';
-import { checkAllImagesLoaded } from './assets.js?v=202612111250';
-import { levels } from './levels/index.js?v=202612111250';
+import { G } from './state.js?v=202612111306';
+import { checkAllImagesLoaded } from './assets.js?v=202612111306';
+import { levels } from './levels/index.js?v=202612111306';
 
 // Fetch image from NASA's APOD API for a specific date.
 // ---------------------------------------------------------------------------
@@ -43,20 +43,21 @@ export function resolveBackground(dateInput) {
     resolved[dateParam] = apodImageUrl(dateParam).then(url => {
       if (!url) return null;
       const bare = url.replace(/^https?:\/\//, '');
-      // Resized WebP from the image CDN first; backups only join if it is
-      // slow, one at a time, so they don't split the bandwidth.
       // Ask for a copy at least as big as the screen in both directions
       // (fit=outside keeps the shape), so cropping to fill never looks soft.
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const round = n => Math.round(n / 80) * 80;
       const w = Math.min(2400, Math.max(960, round((window.innerWidth || 1280) * dpr)));
       const h = Math.min(2400, Math.max(640, round((window.innerHeight || 800) * dpr)));
-      const sources = [
-        'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80',
-        'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:web.archive.org/web/2025id_/https://' + bare) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80',
-        'https://web.archive.org/web/2025id_/https://' + bare,
-        url,
-      ];
+      const viaCdn = (u) => 'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + u) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80';
+      const archived = 'web.archive.org/web/2025id_/https://' + bare;
+      // apod.nasa.gov image links stopped working after NASA's 2026 move, so
+      // for those the Internet Archive copy goes first. The two small copies
+      // are requested together; full-size ones only if both stall.
+      const oldNasa = /^apod\.nasa\.gov\//.test(bare);
+      const sources = oldNasa
+        ? [viaCdn(archived), viaCdn(bare), 'https://' + archived, url]
+        : [viaCdn(bare), viaCdn(archived), url, 'https://' + archived];
       return new Promise(resolve => {
         let settled = false, failed = 0, started = 0, timer = null;
         const next = () => {
@@ -67,10 +68,12 @@ export function resolveBackground(dateInput) {
           probe.onerror = () => {
             if (settled) return;
             if (++failed === sources.length) { resolve(null); return; }
+            if (failed < 2 && started === 2) return; // the other small copy is still trying
             clearTimeout(timer); next();
           };
           probe.src = src;
-          timer = setTimeout(next, 3000);
+          if (started === 1) next();              // start both small copies together
+          else timer = setTimeout(next, 3000);
         };
         next();
       });
