@@ -1,13 +1,13 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { G } from './state.js?v=202612111356';
-import { preloadVictoryVideo } from './screens.js?v=202612111356';
-import { stopGameMusic } from './audio.js?v=202612111356';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612111356';
-import { spawnBossAsteroid } from './boss.js?v=202612111356';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111356';
-import { showLevelText } from './hud.js?v=202612111356';
-import { backgroundImage } from './images.js?v=202612111356';
-import { levels } from './levels/index.js?v=202612111356';
+import { fadeMusic } from './sfx.js?v=202612111521';
+import { G } from './state.js?v=202612111521';
+import { preloadVictoryVideo } from './screens.js?v=202612111521';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612111521';
+import { spawnBossAsteroid } from './boss.js?v=202612111521';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111521';
+import { showLevelText } from './hud.js?v=202612111521';
+import { backgroundImage } from './images.js?v=202612111521';
+import { levels } from './levels/index.js?v=202612111521';
 
 // ===========================
 // Level Loading Function
@@ -17,6 +17,10 @@ export async function loadLevel(level) {
   G.targetAsteroids = levels[level - 1].asteroidsToDestroy; // Set target number of asteroids.
   G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
   G.asteroids = []; // Clear existing asteroids.
+
+  // Switch the music right away (before the background loads), with a quick
+  // crossfade: the old track fades out as the new one fades in.
+  switchLevelMusic(level);
 
   // Set the background for the level.
   const levelSettings = levels[level - 1];
@@ -43,41 +47,34 @@ export async function loadLevel(level) {
     G.bossAsteroid = null;
   }
 
-  // Change music for new level.
-  if (G.gameMusic) {
-    stopGameMusic();
-  }
-
-  // Debugging: Log level data.
-  console.log("Loading level:", level);
-  console.log("Level Data:", levels[level - 1]);
-
-  // Safely assign new music for the current level.
-  if (levels[level - 1] && levels[level - 1].music) {
-    G.gameMusic = levels[level - 1].music;
-
-    console.log("Game music initialized:", G.gameMusic);
-
-    // Adjust playback settings for levels 2 and 3.
-    if (level === 2) {
-      G.gameMusic.currentTime = 5; // Start at 5 seconds in.
-    }
-    if (level === 3) {
-      G.rocketHealth = maxRocketHealth;
-      G.gameMusic.currentTime = 1; // Start at 1 second in.
-    }
-
-    G.gameMusic.loop = true;
-
-    // Attempt to play music with error handling.
-    G.gameMusic.play().then(() => {
-      console.log("Game music is playing.");
-    }).catch((err) => {
-      console.error("Error playing game music:", err);
-    });
-  } else {
-    console.warn(`Music for level ${level} is missing or undefined.`);
-  }
   // ** Show Level Text. **
   showLevelText(`Level ${level}`);
+}
+
+// Crossfade from the current level's music to this level's.
+function switchLevelMusic(level) {
+  const next = levels[level - 1] && levels[level - 1].music;
+  if (!next) {
+    console.warn(`Music for level ${level} is missing or undefined.`);
+    return;
+  }
+  const previous = G.gameMusic;
+  if (previous && previous !== next) {
+    fadeMusic(previous, 0, 500);
+    setTimeout(() => {
+      previous.pause();
+      previous.currentTime = 0; // Reset to the beginning.
+    }, 550);
+  }
+
+  G.gameMusic = next;
+  if (level === 2) next.currentTime = 5; // Start at 5 seconds in.
+  if (level === 3) {
+    G.rocketHealth = maxRocketHealth;
+    next.currentTime = 1; // Start at 1 second in.
+  }
+  next.loop = true;
+  fadeMusic(next, 0, 0);
+  next.play().catch((err) => console.error("Error playing game music:", err));
+  fadeMusic(next, 1, 700);
 }

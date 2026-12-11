@@ -63,3 +63,40 @@ export class Sfx {
     }
   }
 }
+
+// Music fades. iPhones ignore an <audio> element's volume setting, so music
+// is routed through a Web Audio volume control that works everywhere.
+const musicGains = new Map();
+function gainFor(el) {
+  if (!ctx) return null;
+  if (!musicGains.has(el)) {
+    try {
+      const gain = ctx.createGain();
+      ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination);
+      musicGains.set(el, gain);
+    } catch (e) {
+      musicGains.set(el, null);
+    }
+  }
+  return musicGains.get(el);
+}
+
+// Smoothly change a music track's loudness (0 to 1) over `ms` milliseconds.
+export function fadeMusic(el, to, ms) {
+  const gain = gainFor(el);
+  if (gain) {
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(to, now + ms / 1000);
+    return;
+  }
+  // No Web Audio: step the element's own volume instead.
+  const from = el.volume, steps = 15;
+  let i = 0;
+  const timer = setInterval(() => {
+    i++;
+    el.volume = Math.max(0, Math.min(1, from + (to - from) * (i / steps)));
+    if (i >= steps) clearInterval(timer);
+  }, ms / steps);
+}

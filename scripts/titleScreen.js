@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111356';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111356';
-import { drawCover } from './effects.js?v=202612111356';
-import { titleBackgroundImage } from './images.js?v=202612111356';
+import { G } from './state.js?v=202612111521';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111521';
+import { drawCover } from './effects.js?v=202612111521';
+import { titleBackgroundImage } from './images.js?v=202612111521';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -131,7 +131,10 @@ function drawTitlePhoto() {
 // part of Saturn, with DEFENDER just above; on computers it stays where it
 // always was.
 function promptY() {
-  if (G.touchMode && photo) return photo.y + photo.h * 0.68;
+  if (G.touchMode && photo) {
+    const upright = canvas.height > canvas.width;
+    return photo.y + photo.h * (upright ? 0.68 : 0.64); // A bit higher when sideways.
+  }
   return canvas.height / 2 - 40;
 }
 
