@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111348';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111348';
-import { drawCover } from './effects.js?v=202612111348';
-import { titleBackgroundImage } from './images.js?v=202612111348';
+import { G } from './state.js?v=202612111350';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111350';
+import { drawCover } from './effects.js?v=202612111350';
+import { titleBackgroundImage } from './images.js?v=202612111350';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -57,7 +57,7 @@ export function drawTitleScreen() {
 
   // Draw text at center without scaling.
   ctx.save();
-  ctx.translate(canvas.width / 2, canvas.height / 2 - 100);
+  ctx.translate(canvas.width / 2, titleMiddle() - 100);
 
   // Glow: soft colored outlines layered behind the letters. (A canvas
   // shadow blur looked the same on computers but drew a visible box on
@@ -85,10 +85,10 @@ export function drawTitleScreen() {
   // Blinking prompt text (unchanged).
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
-    outlinedText("LOADING\u2026", canvas.width / 2, canvas.height / 2 - 40);
+    outlinedText("LOADING\u2026", canvas.width / 2, titleMiddle() - 40);
   } else if (G.blink) {
   ctx.font = '30px "Nasalization", sans-serif';
-  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, canvas.height / 2 - 40);
+  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, titleMiddle() - 40);
 }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -98,6 +98,12 @@ export function drawTitleScreen() {
   const barHeight = 100;
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+}
+
+// Upright phones have lots of height, so the logo and Saturn sit higher up
+// (centered around 38% of the way down instead of halfway).
+function titleMiddle() {
+  return G.touchMode && canvas.height > canvas.width ? canvas.height * 0.38 : canvas.height / 2;
 }
 
 // The title photo (Saturn at Night). Phones held upright show nearly the
@@ -112,7 +118,7 @@ function drawTitlePhoto() {
   }
   const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * 1.3;
   const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-  const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+  const x = (canvas.width - w) / 2, y = titleMiddle() - h / 2;
   ctx.drawImage(img, x, y, w, h);
   // Cover the small photo credit printed in the bottom corner (on a computer
   // it sits under the black bar at the bottom of the screen).

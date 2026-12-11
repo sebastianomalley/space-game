@@ -1,6 +1,6 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
-import { Sfx } from './sfx.js?v=202612111348';
+import { Sfx } from './sfx.js?v=202612111350';
 export const laserSound = new Sfx('assets/sound_fx/laser3.wav');
 export const hitSound = new Sfx('assets/sound_fx/hit_sound.wav');
 hitSound.volume = 1.0;
