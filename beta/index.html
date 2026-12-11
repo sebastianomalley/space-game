@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <base href="/space-game/" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+        <link href="assets/images/rocket.ico" rel="icon" type="image/x-icon" />
+
+        <title>Asteroid Defense Game (beta)</title>
+        <meta name="robots" content="noindex" />
+        <link
+            href="https://fonts.cdnfonts.com/css/nasalization-2"
+            rel="stylesheet"
+        />
+
+        <link rel="stylesheet" href="beta/styles/game.css" />
+    </head>
+    <body>
+        <div id="canvas-container">
+            <!-- With tabindex="0", the canvas can gain focus and accept keyboard events without users having to perform an explicit action, like clicking on the canvas first. -->
+            <canvas id="gameCanvas" tabindex="0"></canvas>
+        </div>
+        <script type="module" src="beta/scripts/main.js?v=14"></script>
+
+    </body>
+</html>
