@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111325';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111325';
-import { drawCover } from './effects.js?v=202612111325';
-import { titleBackgroundImage } from './images.js?v=202612111325';
+import { G } from './state.js?v=202612111342';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111342';
+import { drawContain, drawCover } from './effects.js?v=202612111342';
+import { titleBackgroundImage } from './images.js?v=202612111342';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -35,7 +35,7 @@ export function drawTitleScreen() {
 
   // Draw background image if loaded.
   if (G.imagesLoaded.titleBackground) {
-    drawCover(titleBackgroundImage);
+    drawTitlePhoto();
   }
 
   // Draw the stars first.
@@ -98,6 +98,13 @@ export function drawTitleScreen() {
   const barHeight = 100;
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+}
+
+// The title photo (Saturn at Night): on tall phone screens show the whole
+// photo; on wide screens fill the screen edge to edge.
+function drawTitlePhoto() {
+  if (canvas.height > canvas.width) drawContain(titleBackgroundImage);
+  else drawCover(titleBackgroundImage);
 }
 
 // White text with a thin dark edge so it reads over any photo.
