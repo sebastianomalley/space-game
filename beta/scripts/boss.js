@@ -1,12 +1,12 @@
 // The level 3 boss: movement, lightning attacks, health bar.
-import { G } from './state.js?v=202612111306';
-import { stopGameMusic } from './audio.js?v=202612111306';
-import { canvas, ctx } from './canvas.js?v=202612111306';
-import { freezeDuration, targetRadius } from './config.js?v=202612111306';
-import { createExplosion } from './effects.js?v=202612111306';
-import { flashTarget, freezeRocket } from './player.js?v=202612111306';
-import { displayVictoryScreen, gameOver } from './screens.js?v=202612111306';
-import { bossExplosionSound, rocketHitSound } from './sounds.js?v=202612111306';
+import { G } from './state.js?v=202612111325';
+import { stopGameMusic } from './audio.js?v=202612111325';
+import { canvas, ctx } from './canvas.js?v=202612111325';
+import { freezeDuration, targetRadius } from './config.js?v=202612111325';
+import { createExplosion } from './effects.js?v=202612111325';
+import { flashTarget, freezeRocket } from './player.js?v=202612111325';
+import { displayVictoryScreen, gameOver } from './screens.js?v=202612111325';
+import { bossExplosionSound, rocketHitSound } from './sounds.js?v=202612111325';
 
 // ===========================
 // Boss Health Bar Rendering
@@ -150,12 +150,10 @@ export function createLightningPath(startX, startY, endX, endY) {
 
 export function updateBossProjectiles(deltaTime) {
   G.bossProjectiles = G.bossProjectiles.filter((projectile, index) => {
-    console.log(`Projectile ${index} before update: x=${projectile.x}, y=${projectile.y}, life=${projectile.life}`);
 
     // Reduce lifespan.
     projectile.life -= deltaTime;
     if (projectile.life <= 0) {
-        console.log(`Projectile ${index} expired and removed`);
         return false;
     }
 
@@ -166,18 +164,15 @@ export function updateBossProjectiles(deltaTime) {
     });
 
       if (hit && !projectile.hitRocket) { // Avoid multiple hits.
-        console.log(`Projectile ${index} hit the rocket!`);
         freezeRocket(freezeDuration); // Freeze the rocket.
         projectile.hitRocket = true; // Mark projectile as having hit.
     }
 
     // Draw the lightning.
     drawBossLightning(projectile);
-    console.log(`Projectile ${index} lightning drawn successfully`);
 
       return true; // Keep the projectile active until its life expires.
   });
-  console.log(`Remaining boss projectiles: ${G.bossProjectiles.length}`);
 }
 
 // ===========================
@@ -206,13 +201,8 @@ export function drawBossLightning(projectile) {
     return;
   }
 
-  console.log(`Drawing lightning from (${projectile.path[0].x}, ${projectile.path[0].y}) to (${projectile.path[projectile.path.length - 1].x}, ${projectile.path[projectile.path.length - 1].y})`);
-
   ctx.save();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(173, 216, 230, 0.8)'; // Lightning color.
-  ctx.shadowBlur = 15;
-  ctx.shadowColor = 'blue';
+  ctx.lineJoin = 'round';
 
   ctx.beginPath();
   projectile.path.forEach((point, index) => {
@@ -223,9 +213,14 @@ export function drawBossLightning(projectile) {
       }
   });
 
+  // Blue glow (a wide faint stroke), then the bright bolt on top.
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = 'rgba(0, 0, 255, 0.25)';
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(173, 216, 230, 0.8)'; // Lightning color.
   ctx.stroke();
   ctx.restore();
-  console.log("Lightning drawn successfully.");
 }
 
 // ===========================

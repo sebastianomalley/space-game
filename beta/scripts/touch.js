@@ -2,15 +2,15 @@
 // Drag anywhere on the screen and the rocket follows your finger's movement
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, dragging sideways aims the celebration lasers.
-import { G } from './state.js?v=202612111306';
-import { canvas } from './canvas.js?v=202612111306';
-import { targetRadius } from './config.js?v=202612111306';
-import { levels } from './levels/index.js?v=202612111306';
-import { unlockTitleMusic } from './audio.js?v=202612111306';
-import { startGame } from './input.js?v=202612111306';
-import { fireWeapon } from './weapons.js?v=202612111306';
-import { fireVictoryLaser } from './screens.js?v=202612111306';
-import * as sounds from './sounds.js?v=202612111306';
+import { G } from './state.js?v=202612111325';
+import { canvas } from './canvas.js?v=202612111325';
+import { targetRadius } from './config.js?v=202612111325';
+import { levels } from './levels/index.js?v=202612111325';
+import { unlockTitleMusic } from './audio.js?v=202612111325';
+import { startGame } from './input.js?v=202612111325';
+import { fireWeapon } from './weapons.js?v=202612111325';
+import { fireVictoryLaser } from './screens.js?v=202612111325';
+import * as sounds from './sounds.js?v=202612111325';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -35,7 +35,7 @@ export function setupTouch() {
     lastX = e.clientX; lastY = e.clientY;
 
     if (G.victoryScreenActive) {
-      G.laserAngle += dx * 0.005; // Sideways drag aims the victory lasers.
+      G.laserAngle = Math.max(-1.4, Math.min(1.4, G.laserAngle + dx * 0.003)); // Sideways drag aims the victory lasers.
       return;
     }
     if (!G.gameStarted || G.gameOverFlag || G.rocketFrozen) return;

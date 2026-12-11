@@ -1,10 +1,10 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612111306';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111306';
-import { maxRocketHealth } from './config.js?v=202612111306';
-import { targetImage } from './images.js?v=202612111306';
-import { levels } from './levels/index.js?v=202612111306';
-import { rocketHitSound } from './sounds.js?v=202612111306';
+import { G } from './state.js?v=202612111325';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111325';
+import { maxRocketHealth } from './config.js?v=202612111325';
+import { targetImage } from './images.js?v=202612111325';
+import { levels } from './levels/index.js?v=202612111325';
+import { rocketHitSound } from './sounds.js?v=202612111325';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -184,8 +184,6 @@ export function drawLevelOverlayText() {
     fitFont(G.levelText, canvas.width * 0.85);
     ctx.fillStyle = gradient;
     ctx.textAlign = 'center';
-    ctx.shadowColor = "black";
-    ctx.shadowBlur = 10; // Subtle glow effect.
 
     // Animate the text with a slight pulsing effect.
     const scale = 1 + Math.sin((180 - G.levelTextDisplayTime) / 10) * 0.05; // Pulsing animation.
