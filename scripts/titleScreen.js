@@ -78,7 +78,7 @@ export function drawTitleScreen() {
   ctx.fillStyle = "white";
   ctx.shadowColor = "black";
   ctx.shadowBlur = 5;
-  ctx.fillText("PRESS SPACE TO DEFEND", canvas.width / 2, canvas.height / 2 - 40);
+  ctx.fillText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, canvas.height / 2 - 40);
 }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 

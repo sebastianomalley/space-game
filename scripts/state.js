@@ -65,6 +65,10 @@ export const G = {
   levelText: '',
   levelTextDisplayTime: 0,    // Frames left to show the level banner.
 
+  // Phones and tablets.
+  touchMode: false,           // True on touch screens: drag to fly, lasers fire on their own.
+  viewScale: 1,               // Canvas pixels per screen pixel (above 1 on narrow screens).
+
   // Title screen.
   blink: true,                // Toggles visibility of the "Press Space" text.
   isTitleMusicPlaying: false,

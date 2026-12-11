@@ -4,10 +4,20 @@ import { G } from './state.js';
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d');
 
+// Narrow screens (phones) draw the game at this width or wider and shrink it
+// to fit, so text, ship and asteroids keep their proportions. Desktop windows
+// wider than this are unchanged.
+const MIN_WIDTH = 1000;
+// Phones held sideways are short, so they also get at least this much height.
+const MIN_TOUCH_HEIGHT = 640;
+const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 // Resize canvas and re-center target.
 export function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const scale = Math.max(1, MIN_WIDTH / window.innerWidth, isTouch ? MIN_TOUCH_HEIGHT / window.innerHeight : 1);
+  G.viewScale = scale;
+  canvas.width = Math.round(window.innerWidth * scale);
+  canvas.height = Math.round(window.innerHeight * scale);
   G.targetX = canvas.width / 2;
   G.targetY = canvas.height * 0.55;
 }

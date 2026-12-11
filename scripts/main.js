@@ -11,6 +11,7 @@ import { unlockTitleMusic } from './audio.js';
 import { animate } from './titleScreen.js';
 import { drawTargetNormal } from './player.js';
 import { handleKeyDown, handleKeyUp } from './input.js';
+import { setupTouch } from './touch.js';
 
 // Protective onload.
 window.addEventListener('load', function () {
@@ -92,6 +93,9 @@ window.addEventListener('load', function () {
   // Keyboard controls.
   document.addEventListener('keydown', handleKeyDown);
   document.addEventListener('keyup', handleKeyUp);
+
+  // Phones and tablets: drag to fly, lasers fire on their own.
+  setupTouch();
 
   console.log('Page loaded!');
 });

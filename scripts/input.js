@@ -35,18 +35,7 @@ export function handleKeyDown(e) {
     console.log("Not in game, handling title screen input.");
     if (e.keyCode === 32) { // Spacebar to start the game.
       e.preventDefault();
-      stopTitleMusic();
-      loadLevel(1);
-      console.log("Starting Level 1...");
-      G.gameStarted = true;
-    
-      
-      if (G.starsAnimationFrameId !== null) {
-        cancelAnimationFrame(G.starsAnimationFrameId);
-        G.starsAnimationFrameId = null;
-      }
-      
-      requestAnimationFrame(gameLoop);
+      startGame();
     }
     return;
   }
@@ -64,4 +53,20 @@ export function handleKeyDown(e) {
 // Handle key up events (stop movement).
 export function handleKeyUp(e) {
   G.keys[e.keyCode] = false;
+}
+
+// Leave the title screen and start level 1 (space bar, or a tap on phones).
+export function startGame() {
+  stopTitleMusic();
+  loadLevel(1);
+  console.log("Starting Level 1...");
+  G.gameStarted = true;
+
+  
+  if (G.starsAnimationFrameId !== null) {
+    cancelAnimationFrame(G.starsAnimationFrameId);
+    G.starsAnimationFrameId = null;
+  }
+  
+  requestAnimationFrame(gameLoop);
 }
