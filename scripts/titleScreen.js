@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111350';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111350';
-import { drawCover } from './effects.js?v=202612111350';
-import { titleBackgroundImage } from './images.js?v=202612111350';
+import { G } from './state.js?v=202612111356';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111356';
+import { drawCover } from './effects.js?v=202612111356';
+import { titleBackgroundImage } from './images.js?v=202612111356';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -57,7 +57,7 @@ export function drawTitleScreen() {
 
   // Draw text at center without scaling.
   ctx.save();
-  ctx.translate(canvas.width / 2, titleMiddle() - 100);
+  ctx.translate(canvas.width / 2, promptY() - 60);
 
   // Glow: soft colored outlines layered behind the letters. (A canvas
   // shadow blur looked the same on computers but drew a visible box on
@@ -85,10 +85,10 @@ export function drawTitleScreen() {
   // Blinking prompt text (unchanged).
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
-    outlinedText("LOADING\u2026", canvas.width / 2, titleMiddle() - 40);
+    outlinedText("LOADING\u2026", canvas.width / 2, promptY());
   } else if (G.blink) {
   ctx.font = '30px "Nasalization", sans-serif';
-  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, titleMiddle() - 40);
+  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, promptY());
 }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -100,30 +100,39 @@ export function drawTitleScreen() {
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 }
 
-// Upright phones have lots of height, so the logo and Saturn sit higher up
-// (centered around 38% of the way down instead of halfway).
-function titleMiddle() {
-  return G.touchMode && canvas.height > canvas.width ? canvas.height * 0.38 : canvas.height / 2;
-}
+// Where the Saturn photo is drawn this frame (canvas pixels).
+let photo = null;
 
-// The title photo (Saturn at Night). Phones held upright show nearly the
-// whole photo, a bit larger than fitting it exactly (just the tips of the
-// rings run off the sides) so it sits in scale with the logo. Phones held
-// sideways, and computers, fill the screen edge to edge.
+// The title photo (Saturn at Night). Upright phones show nearly the whole
+// photo, a touch larger than an exact fit, sitting a bit above center.
+// Phones held sideways, and computers, fill the screen edge to edge.
 function drawTitlePhoto() {
   const img = titleBackgroundImage;
-  if (!(G.touchMode && canvas.height > canvas.width) || !img.naturalWidth) {
-    drawCover(img);
-    return;
-  }
-  const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * 1.3;
-  const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-  const x = (canvas.width - w) / 2, y = titleMiddle() - h / 2;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!iw || !ih) { photo = null; return; }
+  const upright = G.touchMode && canvas.height > canvas.width;
+  const scale = upright
+    ? Math.min(canvas.width / iw, canvas.height / ih) * 1.08
+    : Math.max(canvas.width / iw, canvas.height / ih);
+  const w = iw * scale, h = ih * scale;
+  const x = (canvas.width - w) / 2;
+  const y = upright ? canvas.height * 0.36 - h / 2 : (canvas.height - h) / 2;
   ctx.drawImage(img, x, y, w, h);
-  // Cover the small photo credit printed in the bottom corner (on a computer
-  // it sits under the black bar at the bottom of the screen).
-  ctx.fillStyle = 'black';
-  ctx.fillRect(x + w * 0.55, y + h * 0.94, w * 0.45, h * 0.06);
+  photo = { x, y, w, h };
+  if (upright) {
+    // Cover the small photo credit printed in the bottom corner (on wider
+    // screens it's off the edge or under the black bar at the bottom).
+    ctx.fillStyle = 'black';
+    ctx.fillRect(x + w * 0.55, y + h * 0.94, w * 0.45, h * 0.06);
+  }
+}
+
+// Height of the "Tap to defend" line. On phones it sits in the dark lower
+// part of Saturn, with DEFENDER just above; on computers it stays where it
+// always was.
+function promptY() {
+  if (G.touchMode && photo) return photo.y + photo.h * 0.68;
+  return canvas.height / 2 - 40;
 }
 
 // White text with a thin dark edge so it reads over any photo.
