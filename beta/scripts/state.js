@@ -1,7 +1,7 @@
 // Everything that changes while the game runs, in one shared object so every
 // part of the game reads and updates the same values.
-import { levels } from './levels/index.js?v=202612111747';
-import { maxRocketHealth } from './config.js?v=202612111747';
+import { levels } from './levels/index.js?v=202612111818';
+import { maxRocketHealth } from './config.js?v=202612111818';
 
 export const G = {
   // Rocket.
@@ -53,7 +53,13 @@ export const G = {
 
   // Levels and game flow.
   currentLevel: 1,
-  targetAsteroids: levels[0].asteroidsToDestroy,
+  targetAsteroids: levels[0].goal.destroy,
+  surviveLeft: 0,             // Seconds left on survive levels.
+  enemyShots: [],             // Bolts fired by armed satellites and bosses.
+  showerTimer: 0,             // Seconds until the next meteor shower.
+  cometTimer: 0,              // Seconds until the next comet.
+  levelSubText: '',           // Second line under the level banner.
+  soundReady: false,          // Phones: the first tap turned the sound on.
   gameStarted: false,
   starting: false,            // Start was pressed; waiting for backgrounds.
   loading: false,             // Show LOADING on the title screen.

@@ -1,74 +1,143 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612111747';
-import { canvas, ctx } from './canvas.js?v=202612111747';
-import { targetRadius } from './config.js?v=202612111747';
-import { asteroidImages, satelliteImage } from './images.js?v=202612111747';
-import { flashTarget, loseLife } from './player.js?v=202612111747';
-import { gameOver } from './screens.js?v=202612111747';
-import { rocketHitSound } from './sounds.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas, ctx } from './canvas.js?v=202612111818';
+import { targetRadius } from './config.js?v=202612111818';
+import { asteroidImages, satelliteImage } from './images.js?v=202612111818';
+import { flashTarget, loseLife } from './player.js?v=202612111818';
+import { gameOver } from './screens.js?v=202612111818';
+import { rocketHitSound } from './sounds.js?v=202612111818';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612111818';
+
+// Settings for the level being played.
+const cfg = () => levelConfig(G.currentLevel);
+
+// Add one falling object to the screen.
+function addObject(o) {
+  const radius = o.radius;
+  G.asteroids.push({
+    kind: 'rock',
+    vx: 0,
+    hits: 0,
+    maxHits: 5,
+    isDestroyed: false,
+    hitFlashTime: 0,
+    image: asteroidImages[Math.floor(Math.random() * asteroidImages.length)],
+    rotation: Math.random() * Math.PI * 2,
+    rotationSpeed: (Math.random() * 0.005) - 0.002,
+    ...o,
+    width: radius * 2,
+    height: radius * 2,
+  });
+}
 
 export function spawnAsteroid(count = 1) {
+  const level = cfg();
+  G.maxAsteroidsOnScreen = level.maxOnScreen || 50;
+  const speedUp = level.speed || 1;
   for (let i = 0; i < count; i++) {
-    if (G.asteroids.length < G.maxAsteroidsOnScreen) {
-      const x = Math.random() * canvas.width; // Random horizontal spawn position.
-      let radius = Math.random() * 20 + 15; // Sizes between 15px and 35px.
-      let speed = Math.random() * 2 + 1; // Base speeds.
-      
-      if (G.currentLevel === 2) {
-        G.maxAsteroidsOnScreen = 100;
-      }
+    if (G.asteroids.length >= G.maxAsteroidsOnScreen) return;
+    const x = Math.random() * canvas.width; // Random horizontal spawn position.
+    let radius = Math.random() * 20 + 15; // Sizes between 15px and 35px.
+    let speed = (Math.random() * 2 + 1) * speedUp; // Base speeds.
 
-      if (G.currentLevel === 3) {
-        G.maxAsteroidsOnScreen = 30;
-      }
-      // Adjust speed and size for satellites.
-      let isSatellite = false;
-      if (G.currentLevel === 2 || G.currentLevel === 3) {
-        isSatellite = Math.random() < 0.25; // 25% chance for satellites on levels 2 and 3.
-        if (isSatellite) {
-          speed = Math.random() * 1.5 + 1; // Satellites fall slower.
-          radius *= 2.0; // Satellites are larger.
-        }
-      }
-
-      // Select image based on type.
-      const image = isSatellite
-        ? satelliteImage
-        : asteroidImages[Math.floor(Math.random() * asteroidImages.length)];
-
-      // Assign a small random rotation for satellites.
-      const initialRotation = Math.random() * Math.PI * 2;
-      const rotationSpeed = isSatellite
-        ? (Math.random() * 0.004) - 0.003 // Slow rotation for satellites.
-        : (Math.random() * 0.005) - 0.002; // Faster rotation for asteroids.
-
-      // Add the object to the list.
-      G.asteroids.push({
-        x,
-        y: -radius, // Start slightly above the screen.
-        radius,
-        width: radius * 2,
-        height: radius * 2,
-        speed, // Individual speed.
-        hits: 0,
-        isDestroyed: false,
-        hitFlashTime: 0,
-        image, // Assigned image.
-        rotation: initialRotation, // Current rotation angle.
-        rotationSpeed // Rotation speed.
+    // What shows up depends on the level: plain rocks, satellites,
+    // armed satellites that shoot back, or rocks that split apart.
+    const roll = Math.random();
+    const gun = level.gunsatChance || 0;
+    const sat = level.satelliteChance || 0;
+    const split = level.splitterChance || 0;
+    if (roll < gun) {
+      addObject({
+        kind: 'gunsat', x, y: -radius * 2, radius: radius * 2,
+        speed: (Math.random() * 1 + 0.8) * speedUp, maxHits: 6,
+        image: satelliteImage, rotationSpeed: (Math.random() * 0.004) - 0.003,
+        fireIn: 1 + Math.random() * 1.5,
       });
+    } else if (roll < gun + sat) {
+      radius *= 2.0; // Satellites are larger.
+      addObject({
+        kind: 'satellite', x, y: -radius, radius,
+        speed: (Math.random() * 1.5 + 1) * speedUp, // Satellites fall slower.
+        image: satelliteImage, rotationSpeed: (Math.random() * 0.004) - 0.003,
+      });
+    } else if (roll < gun + sat + split) {
+      radius = Math.random() * 10 + 30;
+      addObject({ kind: 'splitter', x, y: -radius, radius, speed: speed * 0.8, maxHits: 6 });
+    } else {
+      addObject({ x, y: -radius, radius, speed });
     }
   }
+}
+
+// A splitting rock breaks into three fast shards.
+export function spawnShards(parent) {
+  for (let i = 0; i < 3; i++) {
+    const radius = Math.random() * 4 + 11;
+    addObject({
+      kind: 'shard', x: parent.x, y: parent.y, radius,
+      vx: (i - 1) * (2 + Math.random() * 1.5),
+      speed: parent.speed + 2 + Math.random() * 2,
+      maxHits: 2, rotationSpeed: 0.02,
+    });
+  }
+}
+
+// A comet streaks across the screen from one side.
+export function spawnComet() {
+  const fromLeft = Math.random() < 0.5;
+  const speedUp = cfg().speed || 1;
+  const radius = 22;
+  addObject({
+    kind: 'comet', radius, maxHits: 3,
+    x: fromLeft ? -radius * 3 : canvas.width + radius * 3,
+    y: canvas.height * (0.18 + Math.random() * 0.35),
+    vx: (fromLeft ? 1 : -1) * (7 + Math.random() * 3) * speedUp,
+    speed: 0.8 + Math.random() * 1.2,
+    image: null,
+  });
+}
+
+// A meteor shower: a wave of small, fast rocks all falling the same way.
+export function spawnShower() {
+  const drift = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5);
+  const speedUp = cfg().speed || 1;
+  for (let i = 0; i < 14; i++) {
+    const radius = Math.random() * 8 + 12;
+    addObject({
+      kind: 'meteor', radius, maxHits: 2,
+      x: Math.random() * canvas.width,
+      y: -radius - Math.random() * 700,
+      vx: drift,
+      speed: (5 + Math.random() * 2) * speedUp,
+      rotationSpeed: 0.03,
+    });
+  }
+}
+
+// A rock thrown straight at the rocket (bosses do this).
+export function throwRock(fromX, fromY, angleOffset = 0, speed = 7) {
+  const angle = Math.atan2(G.targetY - fromY, G.targetX - fromX) + angleOffset;
+  const radius = 18;
+  addObject({
+    kind: 'thrown', x: fromX, y: fromY, radius, maxHits: 2,
+    vx: Math.cos(angle) * speed, speed: Math.sin(angle) * speed,
+    rotationSpeed: 0.04,
+  });
 }
 
 // Update function to use asteroid-specific speed.
 export function updateAsteroids(deltaTime) {
   G.asteroids = G.asteroids.filter((asteroid) => {
-    if (asteroid.isDestroyed || asteroid.y > canvas.height) {
+    const off = asteroid.y > canvas.height + asteroid.radius
+      || asteroid.x < -asteroid.radius * 4 && asteroid.vx <= 0
+      || asteroid.x > canvas.width + asteroid.radius * 4 && asteroid.vx >= 0
+      || asteroid.y < -900;
+    if (asteroid.isDestroyed || off) {
       return false; // Remove destroyed or out-of-bounds asteroids.
     }
 
     asteroid.y += asteroid.speed * deltaTime; // Move the asteroid downwards.
+    asteroid.x += asteroid.vx * deltaTime;
 
     // Update rotation.
     asteroid.rotation += asteroid.rotationSpeed * deltaTime;
@@ -80,13 +149,110 @@ export function updateAsteroids(deltaTime) {
       asteroid.rotation += Math.PI * 2;
     }
 
+    // Armed satellites shoot at the rocket while they're in view.
+    if (asteroid.kind === 'gunsat' && asteroid.y > 0 && asteroid.y < canvas.height * 0.7) {
+      asteroid.fireIn -= deltaTime / 60;
+      if (asteroid.fireIn <= 0) {
+        fireEnemyShot(asteroid.x, asteroid.y + asteroid.radius * 0.5);
+        asteroid.fireIn = 1.8 + Math.random() * 1.5;
+      }
+    }
+
     drawAsteroid(asteroid); // Draw the asteroid with updated rotation.
     return true;
   });
 }
 
+// ===========================
+// Enemy fire
+// ===========================
+export function fireEnemyShot(x, y, angleOffset = 0, speed = 7, color = 'red') {
+  const angle = Math.atan2(G.targetY - y, G.targetX - x) + angleOffset;
+  G.enemyShots.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color });
+}
+
+export function updateEnemyShots(deltaTime) {
+  G.enemyShots = G.enemyShots.filter((shot) => {
+    shot.x += shot.vx * deltaTime;
+    shot.y += shot.vy * deltaTime;
+    if (shot.x < -20 || shot.x > canvas.width + 20 || shot.y < -20 || shot.y > canvas.height + 20) return false;
+
+    // Glowing bolt: faint wide circle, bright core.
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = shot.color === 'red' ? 'rgba(255, 40, 40, 0.25)' : 'rgba(190, 80, 255, 0.25)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = shot.color === 'red' ? '#ff6060' : '#e0a0ff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'white';
+    ctx.fill();
+
+    if (!G.isGameOver && performance.now() >= (G.safeUntil || 0) && Math.hypot(shot.x - G.targetX, shot.y - G.targetY) < targetRadius + 6) {
+      hurtRocket(10);
+      return false;
+    }
+    return true;
+  });
+}
+
+// Something hit the rocket: boss levels take health, other levels a life.
+export function hurtRocket(healthDamage) {
+  if (isBossLevel(G.currentLevel)) {
+    G.rocketHealth = Math.max(G.rocketHealth - healthDamage, 0);
+    rocketHitSound.currentTime = 0;
+    rocketHitSound.play().catch(() => {});
+    flashTarget();
+    if (G.rocketHealth <= 0) gameOver();
+  } else {
+    loseLife();
+  }
+}
+
+// Comets are drawn, not photos: a glowing head with a long tail.
+function drawComet(c) {
+  const len = 9;
+  const tx = c.x - c.vx * len * 1.6, ty = c.y - c.speed * len * 1.6;
+  const tail = ctx.createLinearGradient(c.x, c.y, tx, ty);
+  tail.addColorStop(0, 'rgba(180, 230, 255, 0.85)');
+  tail.addColorStop(1, 'rgba(80, 140, 255, 0)');
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = tail;
+  ctx.lineWidth = c.radius * 1.6;
+  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.lineWidth = c.radius * 0.6;
+  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.x, c.y, c.radius * 1.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(150, 210, 255, 0.3)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#dff4ff'; ctx.fill();
+  ctx.restore();
+}
+
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
+  if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);
+  // Splitting rocks glow orange; meteors and thrown rocks leave a short streak.
+  if (asteroid.kind === 'splitter') {
+    ctx.beginPath();
+    ctx.arc(asteroid.x, asteroid.y, asteroid.radius + 6 + Math.sin(Date.now() / 150) * 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 140, 0, 0.3)';
+    ctx.fill();
+  } else if (asteroid.kind === 'meteor' || asteroid.kind === 'thrown' || asteroid.kind === 'shard') {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 170, 60, 0.35)';
+    ctx.lineWidth = asteroid.radius;
+    ctx.beginPath();
+    ctx.moveTo(asteroid.x, asteroid.y);
+    ctx.lineTo(asteroid.x - asteroid.vx * 6, asteroid.y - asteroid.speed * 6);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (asteroid.image && !asteroid.isDestroyed) {
     ctx.save(); // Save the current canvas state.
 
@@ -106,6 +272,18 @@ export function drawAsteroid(asteroid) {
     );
 
     ctx.restore(); // Restore the canvas to its original state.
+
+    // Armed satellites carry a blinking red light.
+    if (asteroid.kind === 'gunsat' && Math.floor(Date.now() / 250) % 2 === 0) {
+      ctx.beginPath();
+      ctx.arc(asteroid.x, asteroid.y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 0, 0, 0.35)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(asteroid.x, asteroid.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff3030';
+      ctx.fill();
+    }
   }
 
   // Apply a red glow effect if hit.
@@ -127,9 +305,10 @@ export function drawAsteroid(asteroid) {
  * Check if the target collides with any asteroids.
  */
 export function checkTargetCollision() {
+  if (performance.now() < (G.safeUntil || 0)) return; // Just lost a life.
   G.asteroids.forEach((asteroid) => {
     if (Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < asteroid.radius + targetRadius) {
-      if (G.currentLevel === 3) {
+      if (isBossLevel(G.currentLevel)) {
         // Decrease health and ensure it doesn't go negative.
         G.rocketHealth -= 15; // Adjust damage as needed for asteroid collision.
         G.rocketHealth = Math.max(G.rocketHealth, 0); // Prevent health from going negative.
@@ -150,7 +329,7 @@ export function checkTargetCollision() {
           gameOver();
         }
       } else {
-        loseLife(); // For levels 1 and 2, just lose a life.
+        loseLife(); // Regular levels: lose a life.
       }
 
       asteroid.isDestroyed = true; // Destroy the asteroid after collision.

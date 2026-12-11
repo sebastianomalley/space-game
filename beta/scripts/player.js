@@ -1,11 +1,11 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612111747';
-import { canvas, ctx } from './canvas.js?v=202612111747';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111747';
-import { targetImage } from './images.js?v=202612111747';
-import { levels } from './levels/index.js?v=202612111747';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612111747';
-import { flashSound, freezeSound } from './sounds.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas, ctx } from './canvas.js?v=202612111818';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111818';
+import { targetImage } from './images.js?v=202612111818';
+import { isBossLevel } from './levels/index.js?v=202612111818';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612111818';
+import { flashSound, freezeSound } from './sounds.js?v=202612111818';
 
 
 export function freezeRocket(duration = 1) {
@@ -102,14 +102,15 @@ export function freezeRocket(duration = 1) {
 // Life Management Functions
 // ===========================
 export function loseLife(damage = 20) {
-  if (G.currentLevel < levels.length) {
-    // Levels 1 and 2: Life-based system.
+  if (!isBossLevel(G.currentLevel)) {
+    // Regular levels: Life-based system.
     G.lives--; // Decrease lives.
     G.lifeImages.pop(); // Remove one life icon from the top.
 
     // Reset rocket position after losing a life.
     G.targetX = canvas.width / 2;
     G.targetY = canvas.height / 2;
+    G.safeUntil = performance.now() + 1500; // A moment to get clear before the next hit counts.
 
     if (G.lives < 0) {
       gameOver(); // End the game if no lives left.
@@ -124,7 +125,7 @@ export function loseLife(damage = 20) {
       }, 500); // 500ms delay before flashing.
     }
   } else {
-    // Level 3: Health-based system.
+    // Boss levels: Health-based system.
     G.rocketHealth -= damage; // Reduce health by the damage amount.
     if (G.rocketHealth < 0) G.rocketHealth = 0; // Ensure health does not drop below zero.
 
@@ -209,8 +210,8 @@ export function updatePosition(deltaTime) {
         G.targetY = Math.max(uiBoundaryHeight + targetRadius, G.targetY - moveStep * deltaTime); // Prevent flying behind top UI.
       }
       if (G.keys[40] || G.keys[75]) { // Down Arrow or 'K'
-        if (G.currentLevel === 3) {
-          // Level 3: Prevent flying behind the NASA health bar.
+        if (isBossLevel(G.currentLevel)) {
+          // Boss levels: Prevent flying behind the NASA health bar.
           G.targetY = Math.min(canvas.height - nasaHealthBarHeight - targetRadius, G.targetY + moveStep * deltaTime);
         } else {
           // Levels 1 & 2: Allow full bottom movement.

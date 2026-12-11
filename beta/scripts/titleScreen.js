@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612111747';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111747';
-import { drawCover } from './effects.js?v=202612111747';
-import { titleBackgroundImage } from './images.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111818';
+import { drawCover } from './effects.js?v=202612111818';
+import { titleBackgroundImage } from './images.js?v=202612111818';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -88,7 +88,7 @@ export function drawTitleScreen() {
     outlinedText("LOADING\u2026", canvas.width / 2, promptY());
   } else if (G.blink) {
   ctx.font = '30px "Nasalization", sans-serif';
-  outlinedText(G.touchMode ? "TAP TO DEFEND" : "PRESS SPACE TO DEFEND", canvas.width / 2, promptY());
+  outlinedText(G.touchMode ? (G.soundReady ? "TAP TO DEFEND" : "TAP FOR SOUND") : "PRESS SPACE TO DEFEND", canvas.width / 2, promptY());
 }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 

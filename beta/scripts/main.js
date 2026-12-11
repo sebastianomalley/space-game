@@ -1,21 +1,22 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612111747';
-import { canvas, resizeCanvas } from './canvas.js?v=202612111747';
-import { numStars } from './config.js?v=202612111747';
-import { levels } from './levels/index.js?v=202612111747';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612111747';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612111747';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612111747';
-import { unlockTitleMusic } from './audio.js?v=202612111747';
-import { animate } from './titleScreen.js?v=202612111747';
-import { drawTargetNormal } from './player.js?v=202612111747';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612111747';
-import { setupTouch } from './touch.js?v=202612111747';
+import { G } from './state.js?v=202612111818';
+import { canvas, resizeCanvas } from './canvas.js?v=202612111818';
+import { numStars } from './config.js?v=202612111818';
+import { levels } from './levels/index.js?v=202612111818';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612111818';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612111818';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612111818';
+import { unlockTitleMusic } from './audio.js?v=202612111818';
+import { animate } from './titleScreen.js?v=202612111818';
+import { drawTargetNormal } from './player.js?v=202612111818';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612111818';
+import { setupTouch } from './touch.js?v=202612111818';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // Add ?debug to the address to see them.
 if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
+else window.G = G; // For poking at the game from the browser console.
 
 // Protective onload.
 window.addEventListener('load', function () {
@@ -47,8 +48,9 @@ window.addEventListener('load', function () {
     console.error('Failed to load satellite.png');
   };
 
-  // Start downloading every level's background right away.
-  levels.forEach((_, i) => resolveBackground(levelBackgroundDate(i)));
+  // Start downloading the first two levels' backgrounds right away (each
+  // level fetches the one after it while you play).
+  levels.slice(0, 2).forEach((_, i) => resolveBackground(levelBackgroundDate(i)));
 
   // Size the canvas to the window, now and whenever it changes.
   resizeCanvas();

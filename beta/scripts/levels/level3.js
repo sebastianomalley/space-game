@@ -1,6 +1,14 @@
-// Level 3: the boss.
+// Level 3: the lightning boss.
+import { music } from './music.js?v=202612111818';
+
 export default {
-  asteroidsToDestroy: 1, // Represents the boss.
+  boss: 'lightning',
+  bossName: 'The Storm',
+  bossHits: 50,
+  spawnRolls: 4,
+  maxOnScreen: 30,
+  satelliteChance: 0.25,
   backgroundAPI: { date: '2024-11-28' }, // NASA APOD image for this date.  Default.
-  music: new Audio('assets/sound_fx/level3_music.mp3?v=2'),
+  music: music.boss,
+  musicStart: 1,
 };
