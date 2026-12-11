@@ -201,20 +201,30 @@ window.addEventListener('load', function() {
         resolved[dateParam] = apodImageUrl(dateParam).then(url => {
           if (!url) return null;
           const bare = url.replace(/^https?:\/\//, '');
+          // Resized WebP from the image CDN first; backups only join if it is
+          // slow, one at a time, so they don't split the bandwidth.
+          const w = Math.min(2400, Math.max(960, Math.round((window.innerWidth || 1280) * Math.min(window.devicePixelRatio || 1, 2) / 160) * 160));
           const sources = [
-            'https://images.weserv.nl/?w=2400&we&url=' + encodeURIComponent('ssl:' + bare),
-            'https://images.weserv.nl/?w=2400&we&url=' + encodeURIComponent(bare),
+            'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&we&output=webp&q=80',
             'https://web.archive.org/web/2025id_/https://' + bare,
             url,
           ];
           return new Promise(resolve => {
-            let settled = false, failed = 0;
-            sources.forEach(src => {
+            let settled = false, failed = 0, started = 0, timer = null;
+            const next = () => {
+              if (settled || started >= sources.length) return;
+              const src = sources[started++];
               const probe = new Image();
-              probe.onload = () => { if (!settled) { settled = true; resolve(src); } };
-              probe.onerror = () => { if (++failed === sources.length && !settled) resolve(null); };
+              probe.onload = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(src); } };
+              probe.onerror = () => {
+                if (settled) return;
+                if (++failed === sources.length) { resolve(null); return; }
+                clearTimeout(timer); next();
+              };
               probe.src = src;
-            });
+              timer = setTimeout(next, 3000);
+            };
+            next();
           });
         });
       }
