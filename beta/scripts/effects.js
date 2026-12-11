@@ -1,7 +1,7 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612111325';
-import { canvas, ctx } from './canvas.js?v=202612111325';
-import { backgroundImage } from './images.js?v=202612111325';
+import { G } from './state.js?v=202612111342';
+import { canvas, ctx } from './canvas.js?v=202612111342';
+import { backgroundImage } from './images.js?v=202612111342';
 
 // ===========================
 // Explosion Effects
@@ -73,6 +73,17 @@ export function drawCover(img) {
   const scale = Math.max(canvas.width / iw, canvas.height / ih);
   const sw = canvas.width / scale, sh = canvas.height / scale;
   ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+}
+
+// Draw a photo whole, as large as fits, centered (space-black around it if
+// its shape doesn't match the screen). Used for the title screen so the full
+// Saturn photo shows on phones instead of a zoomed-in slice.
+export function drawContain(img) {
+  const iw = img.naturalWidth || img.videoWidth, ih = img.naturalHeight || img.videoHeight;
+  if (!iw || !ih) return;
+  const scale = Math.min(canvas.width / iw, canvas.height / ih);
+  const w = iw * scale, h = ih * scale;
+  ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
 }
 
 // Draw background.
