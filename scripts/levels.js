@@ -1,17 +1,18 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121650';
-import { G } from './state.js?v=202612121650';
-import { preloadVictoryVideo } from './screens.js?v=202612121650';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121650';
-import { spawnBossAsteroid } from './boss.js?v=202612121650';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121650';
-import { showLevelText } from './hud.js?v=202612121650';
-import { backgroundImage } from './images.js?v=202612121650';
-import { decks, stingDeck, music, prefetchTrack } from './levels/music.js?v=202612121650';
-import { resetHazards } from './hazards.js?v=202612121650';
-import { resetPowerups } from './powerups.js?v=202612121650';
-import { createExplosion } from './effects.js?v=202612121650';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121650';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121703';
+import { G } from './state.js?v=202612121703';
+import { preloadVictoryVideo } from './screens.js?v=202612121703';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121703';
+import { spawnBossAsteroid } from './boss.js?v=202612121703';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121703';
+import { showLevelText } from './hud.js?v=202612121703';
+import { backgroundImage } from './images.js?v=202612121703';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612121703';
+import { titleMusic, victoryMusic } from './sounds.js?v=202612121703';
+import { resetHazards } from './hazards.js?v=202612121703';
+import { resetPowerups } from './powerups.js?v=202612121703';
+import { createExplosion } from './effects.js?v=202612121703';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121703';
 
 // ===========================
 // Level Loading Function
@@ -44,7 +45,7 @@ export async function loadLevel(level) {
   if (nextUrl && nextUrl !== settings.music) {
     setTimeout(() => {
       const idle = decks.find((d) => d !== G.gameMusic && d.paused);
-      if (idle && idle.track !== nextUrl) { idle.src = nextUrl; idle.track = nextUrl; idle.preload = 'auto'; try { idle.load(); } catch (e) { /* fine */ } }
+      if (idle && idle.track !== nextUrl) { idle.src = trackSrc(nextUrl); idle.track = nextUrl; idle.preload = 'auto'; try { idle.load(); } catch (e) { /* fine */ } }
     }, 2500);
   }
 
@@ -108,7 +109,7 @@ export function playSting(url) {
     setTimeout(() => { if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; } }, 650);
   }
   G.musicHold = true;   // Don't let the keep-playing check restart anything.
-  if (d.track !== url) { d.src = url; d.track = url; }
+  if (d.track !== url) { d.src = trackSrc(url); d.track = url; }
   try { d.currentTime = 0; } catch (e) { /* not loaded yet */ }
   d.loop = false; d.muted = false;
   G.gameMusic = d;
@@ -148,7 +149,7 @@ export function switchLevelMusic(level) {
         // switch can start instantly.
         const upcoming = levels[level] && levels[level].music;
         if (upcoming && upcoming !== url && previous.track !== upcoming) {
-          previous.src = upcoming; previous.track = upcoming; previous.preload = 'auto';
+          previous.src = trackSrc(upcoming); previous.track = upcoming; previous.preload = 'auto';
           try { previous.load(); } catch (e) { /* fine */ }
         }
       }
@@ -158,7 +159,7 @@ export function switchLevelMusic(level) {
   const start = settings.musicStart || 0;
   if (next.track !== url) {
     // "#t=5" starts the track 5 seconds in, even before it has loaded.
-    next.src = start ? `${url}#t=${start}` : url;
+    next.src = start ? `${trackSrc(url)}#t=${start}` : trackSrc(url);
     next.track = url;
   } else {
     try { next.currentTime = start; } catch (e) { /* not ready yet */ }
@@ -212,4 +213,20 @@ export function checkLevelMusic() {
 window.addEventListener('music-check', () => {
   const m = G.gameMusic;
   if (G.gameStarted && !G.storyActive && !G.musicHold && m && m.paused && !G.isGameOver && !G.victoryScreenActive) m.play().catch(() => {});
+});
+
+// When the game goes to the background (another app, the screen locks,
+// another tab), pause whatever music is playing, and pick it back up on
+// return. Keeps a game left open in another tab from playing over this one.
+const pausedForHide = [];
+document.addEventListener('visibilitychange', () => {
+  const players = [titleMusic, victoryMusic, ...decks, stingDeck];
+  if (document.visibilityState === 'hidden') {
+    players.forEach((a) => { if (!a.paused) { a.pause(); pausedForHide.push(a); } });
+  } else {
+    pausedForHide.splice(0).forEach((a) => a.play().catch(() => {}));
+  }
+});
+window.addEventListener('pagehide', () => {
+  [titleMusic, victoryMusic, ...decks, stingDeck].forEach((a) => { try { a.pause(); } catch (e) { /* fine */ } });
 });
