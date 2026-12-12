@@ -1,9 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612120843';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120843';
-import { drawCover } from './effects.js?v=202612120843';
-import { highScore, savedWorld } from './progress.js?v=202612120843';
-import { titleBackgroundImage } from './images.js?v=202612120843';
+import { G } from './state.js?v=202612120850';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120850';
+import { drawCover } from './effects.js?v=202612120850';
+import { highScore, savedWorld } from './progress.js?v=202612120850';
+import { titleBackgroundImage } from './images.js?v=202612120850';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -87,10 +87,12 @@ export function drawTitleScreen() {
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
     outlinedText("LOADING\u2026", canvas.width / 2, promptY());
-  } else if (G.blink) {
-  ctx.font = '30px "Nasalization", sans-serif';
-  outlinedText(G.touchMode ? (G.soundReady ? "TAP TO DEFEND" : "TAP FOR SOUND") : "PRESS SPACE TO DEFEND", canvas.width / 2, promptY());
-}
+  } else {
+    ctx.font = '30px "Nasalization", sans-serif';
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 400);
+    outlinedText(G.touchMode ? (G.soundReady ? "TAP TO PLAY" : "TAP FOR SOUND") : "PRESS SPACE TO PLAY", canvas.width / 2, promptY());
+    ctx.globalAlpha = 1;
+  }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
   ctx.globalCompositeOperation = 'source-over';
@@ -100,24 +102,33 @@ export function drawTitleScreen() {
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
-  // Saved progress: where "defend" continues from, the best score, and a
-  // way to start over (tap the button, or press N on a keyboard).
+  // One quiet line under the prompt: where you'll start and your best score.
+  // A small New Game button sits low on the screen once there's progress.
   const world = savedWorld(), best = highScore();
-  const y0 = promptY() + 56;
+  const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
+  const parts = [];
+  if (pick > 0) parts.push(`LEVEL ${pick}`);
+  else if (world > 1) parts.push(`WORLD ${world}`);
+  if (best) parts.push(`HIGH SCORE ${best.toLocaleString('en-US')}`);
   ctx.textAlign = 'center';
-  ctx.font = '26px "Nasalization", sans-serif';
-  if (world > 1) outlinedText(`CONTINUE FROM WORLD ${world}`, canvas.width / 2, y0);
-  if (best) { ctx.font = '22px "Nasalization", sans-serif'; outlinedText(`HIGH SCORE ${best.toLocaleString()}`, canvas.width / 2, y0 + (world > 1 ? 40 : 0)); }
-  if (world > 1) {
+  if (parts.length) {
+    ctx.font = '22px "Nasalization", sans-serif';
+    ctx.globalAlpha = 0.8;
+    outlinedText(parts.join('  \u00b7  '), canvas.width / 2, promptY() + 52);
+    ctx.globalAlpha = 1;
+  }
+  if (world > 1 && !(pick > 0)) {
     const label = G.touchMode ? 'NEW GAME' : 'PRESS N FOR A NEW GAME';
-    ctx.font = '24px "Nasalization", sans-serif';
-    const w = ctx.measureText(label).width + 40, h = 50;
+    ctx.font = '20px "Nasalization", sans-serif';
+    const w = ctx.measureText(label).width + 36, h = 44;
     const x = canvas.width / 2 - w / 2, y = canvas.height - barHeight - 30 - h;
     G.newGameRect = { x, y, w, h };
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(x, y, w, h);
-    outlinedText(label, canvas.width / 2, y + 34);
+    ctx.globalAlpha = 0.7;
+    outlinedText(label, canvas.width / 2, y + 30);
+    ctx.globalAlpha = 1;
   } else {
     G.newGameRect = null;
   }
