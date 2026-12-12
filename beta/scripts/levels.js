@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121434';
-import { G } from './state.js?v=202612121434';
-import { preloadVictoryVideo } from './screens.js?v=202612121434';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121434';
-import { spawnBossAsteroid } from './boss.js?v=202612121434';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121434';
-import { showLevelText } from './hud.js?v=202612121434';
-import { backgroundImage } from './images.js?v=202612121434';
-import { decks } from './levels/music.js?v=202612121434';
-import { resetHazards } from './hazards.js?v=202612121434';
-import { resetPowerups } from './powerups.js?v=202612121434';
-import { createExplosion } from './effects.js?v=202612121434';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121434';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121440';
+import { G } from './state.js?v=202612121440';
+import { preloadVictoryVideo } from './screens.js?v=202612121440';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121440';
+import { spawnBossAsteroid } from './boss.js?v=202612121440';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121440';
+import { showLevelText } from './hud.js?v=202612121440';
+import { backgroundImage } from './images.js?v=202612121440';
+import { decks, stingDeck, music, prefetchTrack } from './levels/music.js?v=202612121440';
+import { resetHazards } from './hazards.js?v=202612121440';
+import { resetPowerups } from './powerups.js?v=202612121440';
+import { createExplosion } from './effects.js?v=202612121440';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121440';
 
 // ===========================
 // Level Loading Function
@@ -35,6 +35,18 @@ export async function loadLevel(level) {
   // Switch the music right away (before the background loads), with a quick
   // crossfade: the old track fades out as the new one fades in.
   switchLevelMusic(level);
+  // Get the next boards' music (and the boss-win fanfare) downloading now, so
+  // each one starts the moment its board begins.
+  [level + 1, level + 2].forEach((n) => { if (levels[n - 1]) prefetchTrack(levels[n - 1].music); });
+  if (levels[level] && levels[level].boss) prefetchTrack(music.win);
+  // And load the next board's track (if it's different) into the idle player.
+  const nextUrl = levels[level] && levels[level].music;
+  if (nextUrl && nextUrl !== settings.music) {
+    setTimeout(() => {
+      const idle = decks.find((d) => d !== G.gameMusic && d.paused);
+      if (idle && idle.track !== nextUrl) { idle.src = nextUrl; idle.track = nextUrl; idle.preload = 'auto'; try { idle.load(); } catch (e) { /* fine */ } }
+    }, 2500);
+  }
 
   G.shipMark = Math.max(G.shipMark || 1, settings.world || 1); // Each world's ship.
   G.levelHitFree = true; // Bonus if you clear it without getting hit.
@@ -86,13 +98,15 @@ export function showLevelBanner(level) {
 // while the level music fades out. Level music resumes at the next level.
 export function playSting(url) {
   const previous = G.gameMusic;
-  const d = previous === decks[0] ? decks[1] : decks[0];
+  const d = stingDeck;
   if (previous) {
     fadeMusic(previous, 0, 600);
     setTimeout(() => { if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; } }, 650);
   }
   G.musicHold = true;   // Don't let the keep-playing check restart anything.
-  d.src = url; d.track = url; d.loop = false; d.muted = false;
+  if (d.track !== url) { d.src = url; d.track = url; }
+  try { d.currentTime = 0; } catch (e) { /* not loaded yet */ }
+  d.loop = false; d.muted = false;
   G.gameMusic = d;
   fadeMusic(d, 1, 0);
   d.play().catch(() => {});
@@ -114,8 +128,9 @@ export function switchLevelMusic(level) {
     return;
   }
 
-  // Use the other player for the new track, so the old one can fade out.
-  const next = previous === decks[0] ? decks[1] : decks[0];
+  // Use the player that already has this track loaded if there is one;
+  // otherwise the one that isn't playing, so the old one can fade out.
+  const next = decks.find((dk) => dk.track === url && dk !== previous) || (previous === decks[0] ? decks[1] : decks[0]);
   // A crossfade: the old track fades under the new one. Into a boss it's
   // quick, and the boss track is already at full energy.
   const quick = !!settings.boss;
@@ -123,7 +138,16 @@ export function switchLevelMusic(level) {
   if (previous) {
     fadeMusic(previous, 0, outMs);
     setTimeout(() => {
-      if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; }
+      if (previous !== G.gameMusic) {
+        previous.pause(); previous.currentTime = 0;
+        // Load the next board's track into this now-idle player, so the next
+        // switch can start instantly.
+        const upcoming = levels[level] && levels[level].music;
+        if (upcoming && upcoming !== url && previous.track !== upcoming) {
+          previous.src = upcoming; previous.track = upcoming; previous.preload = 'auto';
+          try { previous.load(); } catch (e) { /* fine */ }
+        }
+      }
     }, outMs + 100);
   }
 
