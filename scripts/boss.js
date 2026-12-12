@@ -1,30 +1,30 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612121258';
-import { stopGameMusic } from './audio.js?v=202612121258';
-import { canvas, ctx } from './canvas.js?v=202612121258';
-import { freezeDuration, targetRadius } from './config.js?v=202612121258';
-import { createExplosion } from './effects.js?v=202612121258';
-import { freezeRocket } from './player.js?v=202612121258';
-import { displayVictoryScreen } from './screens.js?v=202612121258';
-import { bossExplosionSound } from './sounds.js?v=202612121258';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612121258';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612121258';
-import { showLevelText } from './hud.js?v=202612121258';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121258';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612121258';
-import { backgroundImage } from './images.js?v=202612121258';
-import { art, bossImages } from './art.js?v=202612121258';
-import { spawnDroneAt } from './asteroids.js?v=202612121258';
-import { addScore } from './progress.js?v=202612121258';
-import { saveScore, saveWorldReached } from './progress.js?v=202612121258';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612121258';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121258';
-import { chime, fadeMusic } from './sfx.js?v=202612121258';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612121258';
-import { music } from './levels/music.js?v=202612121258';
-import { resetHazards } from './hazards.js?v=202612121258';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612121258';
+import { G } from './state.js?v=202612121309';
+import { stopGameMusic } from './audio.js?v=202612121309';
+import { canvas, ctx } from './canvas.js?v=202612121309';
+import { freezeDuration, targetRadius } from './config.js?v=202612121309';
+import { createExplosion } from './effects.js?v=202612121309';
+import { freezeRocket } from './player.js?v=202612121309';
+import { displayVictoryScreen } from './screens.js?v=202612121309';
+import { bossExplosionSound } from './sounds.js?v=202612121309';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612121309';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612121309';
+import { showLevelText } from './hud.js?v=202612121309';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121309';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612121309';
+import { backgroundImage } from './images.js?v=202612121309';
+import { art, bossImages } from './art.js?v=202612121309';
+import { spawnDroneAt } from './asteroids.js?v=202612121309';
+import { addScore } from './progress.js?v=202612121309';
+import { saveScore, saveWorldReached } from './progress.js?v=202612121309';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612121309';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121309';
+import { chime, fadeMusic } from './sfx.js?v=202612121309';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612121309';
+import { music } from './levels/music.js?v=202612121309';
+import { resetHazards } from './hazards.js?v=202612121309';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612121309';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.

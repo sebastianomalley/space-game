@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121258';
-import { G } from './state.js?v=202612121258';
-import { preloadVictoryVideo } from './screens.js?v=202612121258';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121258';
-import { spawnBossAsteroid } from './boss.js?v=202612121258';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121258';
-import { showLevelText } from './hud.js?v=202612121258';
-import { backgroundImage } from './images.js?v=202612121258';
-import { decks } from './levels/music.js?v=202612121258';
-import { resetHazards } from './hazards.js?v=202612121258';
-import { resetPowerups } from './powerups.js?v=202612121258';
-import { createExplosion } from './effects.js?v=202612121258';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121258';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121309';
+import { G } from './state.js?v=202612121309';
+import { preloadVictoryVideo } from './screens.js?v=202612121309';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121309';
+import { spawnBossAsteroid } from './boss.js?v=202612121309';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121309';
+import { showLevelText } from './hud.js?v=202612121309';
+import { backgroundImage } from './images.js?v=202612121309';
+import { decks } from './levels/music.js?v=202612121309';
+import { resetHazards } from './hazards.js?v=202612121309';
+import { resetPowerups } from './powerups.js?v=202612121309';
+import { createExplosion } from './effects.js?v=202612121309';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121309';
 
 // ===========================
 // Level Loading Function
@@ -107,7 +107,12 @@ export function switchLevelMusic(level) {
     return;
   }
   const previous = G.gameMusic;
-  if (previous && previous.track === url && !previous.paused) return; // Same track: keep playing.
+  if (previous && previous.track === url) {
+    // Same track (even if it's still loading): keep it, never start a second copy.
+    if (previous.paused) previous.play().catch(() => {});
+    if (!previous._fadeTimer) fadeMusic(previous, 1, 300);
+    return;
+  }
 
   // Use the other player for the new track, so the old one can fade out.
   const next = previous === decks[0] ? decks[1] : decks[0];
@@ -157,11 +162,12 @@ export function checkLevelMusic(tapped = false) {
   if (!m._fadeTimer && musicLevel(m) < 0.95) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back.
   // Stuck at the same spot while "playing" (the phone stalled loading it):
   // nudge it, and if that doesn't work, reload the track.
+  // (A track that's still downloading isn't stuck: leave it to load.)
   const t = m.currentTime;
-  if (!m.paused && Math.abs(t - (m._lastT ?? -1)) < 0.05) m._stuck = (m._stuck || 0) + 1;
+  if (!m.paused && m.readyState >= 3 && Math.abs(t - (m._lastT ?? -1)) < 0.05) m._stuck = (m._stuck || 0) + 1;
   else m._stuck = 0;
   m._lastT = t;
-  if (m._stuck >= (tapped ? 1 : 2)) {
+  if (m._stuck >= (tapped ? 2 : 3)) {
     m._stuck = 0;
     m._kicks = (m._kicks || 0) + 1;
     try { m.pause(); } catch (e) {}
