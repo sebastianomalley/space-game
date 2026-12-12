@@ -2,15 +2,15 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { G } from './state.js?v=202612121225';
-import { canvas, ctx } from './canvas.js?v=202612121225';
-import { powerupImages } from './art.js?v=202612121225';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121225';
-import { createExplosion } from './effects.js?v=202612121225';
-import { showLevelText } from './hud.js?v=202612121225';
-import { chime } from './sfx.js?v=202612121225';
-import { addScore } from './progress.js?v=202612121225';
-import { shipSize } from './ship.js?v=202612121225';
+import { G } from './state.js?v=202612121244';
+import { canvas, ctx } from './canvas.js?v=202612121244';
+import { powerupImages } from './art.js?v=202612121244';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121244';
+import { createExplosion } from './effects.js?v=202612121244';
+import { showLevelText } from './hud.js?v=202612121244';
+import { chime } from './sfx.js?v=202612121244';
+import { addScore } from './progress.js?v=202612121244';
+import { shipSize } from './ship.js?v=202612121244';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
@@ -56,7 +56,24 @@ export function updatePowerups(dt) {
   G.powerups = G.powerups.filter((p) => {
     p.t += dt / 60;
     p.y += 1.1 * dt; // Slow drift so you can get to it.
-    const x = p.x + Math.sin(p.t * 1.6) * 10; // Gentle sway.
+    // The black hole pulls power-ups in too, spiraling: grab them before it does.
+    let scale = 1;
+    if (G.well) {
+      const gx = G.well.x - p.x, gy = G.well.y - p.y, gd = Math.hypot(gx, gy) || 1;
+      if (gd < 520) {
+        const k = Math.min(3, 160 / gd) * dt;
+        p.vx = (p.vx || 0) + (gx / gd) * 0.08 * k - (gy / gd) * 0.02 * k;   // In, with a swirl.
+        p.vy = (p.vy || 0) + (gy / gd) * 0.08 * k + (gx / gd) * 0.02 * k;
+      }
+      p.vx = (p.vx || 0) * 0.95; p.vy = (p.vy || 0) * 0.95;   // Drag, so it spirals in rather than slinging past.
+      p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+      scale = Math.max(0.25, Math.min(1, (gd - 20) / 120));
+      if (gd < 42) {   // Swallowed.
+        drawGlow(ctx, glowSprite(POWERUPS[p.kind].rgb, 0.9), G.well.x, G.well.y, 70, 0.9);
+        return false;
+      }
+    }
+    const x = p.x + Math.sin(p.t * 1.6) * 10 * scale; // Gentle sway.
     const info = POWERUPS[p.kind];
 
     // Slow pulsing glow in the capsule's color, plus a spark circling it.
@@ -65,7 +82,7 @@ export function updatePowerups(dt) {
     const a = p.t * 2.4;
     drawGlow(ctx, glowSprite('255, 255, 255', 0.9), x + Math.cos(a) * SIZE * 0.62, p.y + Math.sin(a) * SIZE * 0.62, 7, 0.9);
     const img = powerupImages[p.kind];
-    if (img.complete) ctx.drawImage(img, x - SIZE / 2, p.y - SIZE / 2, SIZE, SIZE);
+    if (img.complete) ctx.drawImage(img, x - SIZE * scale / 2, p.y - SIZE * scale / 2, SIZE * scale, SIZE * scale);
 
     // Picked up?
     const { w, h } = shipSize();
@@ -103,7 +120,7 @@ function nova() {
   });
   G.enemyShots = [];
   G.bossProjectiles = [];
-  if (G.bossAsteroid && !G.bossAsteroid.isDestroyed && G.damageBoss) G.damageBoss(G.bossAsteroid.hitsRequired * 0.06);
+  if (G.bossAsteroid && !G.bossAsteroid.isDestroyed && G.damageBoss) G.damageBoss(G.bossAsteroid.hitsRequired * 0.03);
 }
 
 // The shield takes the hit instead of you.

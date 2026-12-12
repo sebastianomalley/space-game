@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612121225';
-import { canvas, resizeCanvas } from './canvas.js?v=202612121225';
-import { numStars } from './config.js?v=202612121225';
-import { levels } from './levels/index.js?v=202612121225';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121225';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121225';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121225';
-import { unlockTitleMusic } from './audio.js?v=202612121225';
-import { animate } from './titleScreen.js?v=202612121225';
-import { drawTargetNormal } from './player.js?v=202612121225';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612121225';
-import { setupTouch } from './touch.js?v=202612121225';
+import { G } from './state.js?v=202612121244';
+import { canvas, resizeCanvas } from './canvas.js?v=202612121244';
+import { numStars } from './config.js?v=202612121244';
+import { levels } from './levels/index.js?v=202612121244';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121244';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121244';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121244';
+import { unlockTitleMusic } from './audio.js?v=202612121244';
+import { animate } from './titleScreen.js?v=202612121244';
+import { drawTargetNormal } from './player.js?v=202612121244';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612121244';
+import { setupTouch } from './touch.js?v=202612121244';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
