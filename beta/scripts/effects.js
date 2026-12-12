@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612112059';
-import { canvas, ctx } from './canvas.js?v=202612112059';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112059';
-import { backgroundImage } from './images.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { canvas, ctx } from './canvas.js?v=202612120657';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120657';
+import { backgroundImage } from './images.js?v=202612120657';
 
 // ===========================
 // Explosion Effects
@@ -100,4 +100,40 @@ export function drawContain(img) {
 // Draw background.
 export function drawBackground() {
   if (G.imagesLoaded.background) drawCover(backgroundImage);
+}
+
+// ===========================
+// Rocket hit effect
+// ===========================
+// Red flare around the rocket, red edges on the screen, and a short shake.
+export function hurtEffect() {
+  G.hurtFlash = 36;
+  G.shake = 12;
+}
+
+export function drawHurtEffects() {
+  if (!(G.hurtFlash > 0)) return;
+  const t = G.hurtFlash / 36;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(ctx, glowSprite('255, 30, 20', 0.9), G.targetX, G.targetY, 80 + (1 - t) * 50, t);
+  ctx.restore();
+  // Red at the edges of the screen, fading out.
+  const v = sprite('vignette', 256, 256, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, w * 0.3, w / 2, w / 2, w * 0.72);
+    g.addColorStop(0, 'rgba(255, 0, 0, 0)');
+    g.addColorStop(1, 'rgba(200, 0, 0, 0.85)');
+    c.fillStyle = g; c.fillRect(0, 0, w, w);
+  });
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = t * 0.7;
+  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+  ctx.globalAlpha = a;
+  G.hurtFlash--;
+  // Shake the whole screen a little (moving the page element costs nothing).
+  if (G.shake > 0) {
+    G.shake--;
+    const m = G.shake * 0.8;
+    canvas.style.transform = G.shake ? `translate(${(Math.random() - 0.5) * m}px, ${(Math.random() - 0.5) * m}px)` : '';
+  }
 }

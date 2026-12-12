@@ -1,13 +1,14 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612112059';
-import { canvas, ctx } from './canvas.js?v=202612112059';
-import { targetRadius } from './config.js?v=202612112059';
-import { asteroidImages, satelliteImage } from './images.js?v=202612112059';
-import { flashTarget, loseLife } from './player.js?v=202612112059';
-import { gameOver } from './screens.js?v=202612112059';
-import { rocketHitSound } from './sounds.js?v=202612112059';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112059';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { canvas, ctx } from './canvas.js?v=202612120657';
+import { targetRadius } from './config.js?v=202612120657';
+import { asteroidImages, satelliteImage } from './images.js?v=202612120657';
+import { flashTarget, loseLife } from './player.js?v=202612120657';
+import { gameOver } from './screens.js?v=202612120657';
+import { rocketHitSound } from './sounds.js?v=202612120657';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120657';
+import { hurtEffect } from './effects.js?v=202612120657';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612120657';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -52,7 +53,7 @@ export function spawnAsteroid(count = 1) {
         kind: 'gunsat', x, y: -radius * 2, radius: radius * 2,
         speed: (Math.random() * 1 + 0.8) * speedUp, maxHits: 6,
         image: satelliteImage, rotationSpeed: (Math.random() * 0.004) - 0.003,
-        fireIn: 1 + Math.random() * 1.5,
+        fireIn: 1.5 + Math.random() * 1.5,
       });
     } else if (roll < gun + sat) {
       radius *= 2.0; // Satellites are larger.
@@ -154,8 +155,9 @@ export function updateAsteroids(deltaTime) {
     if (asteroid.kind === 'gunsat' && asteroid.y > 0 && asteroid.y < canvas.height * 0.7) {
       asteroid.fireIn -= deltaTime / 60;
       if (asteroid.fireIn <= 0) {
-        fireEnemyShot(asteroid.x, asteroid.y + asteroid.radius * 0.5);
-        asteroid.fireIn = 1.8 + Math.random() * 1.5;
+        const [lo, hi] = cfg().gunFire || [2.5, 4];
+        fireEnemyShot(asteroid.x, asteroid.y + asteroid.radius * 0.5, 0, cfg().shotSpeed || 5);
+        asteroid.fireIn = lo + Math.random() * (hi - lo);
       }
     }
 
@@ -196,6 +198,7 @@ export function hurtRocket(healthDamage) {
     rocketHitSound.currentTime = 0;
     rocketHitSound.play().catch(() => {});
     flashTarget();
+    hurtEffect();
     if (G.rocketHealth <= 0) gameOver();
   } else {
     loseLife();
@@ -281,8 +284,15 @@ export function drawAsteroid(asteroid) {
     ctx.restore(); // Restore the canvas to its original state.
 
     // Armed satellites carry a blinking red light.
-    if (asteroid.kind === 'gunsat' && Math.floor(Date.now() / 250) % 2 === 0) {
-      drawCentered(ctx, gunLight(), asteroid.x, asteroid.y);
+    if (asteroid.kind === 'gunsat') {
+      // Warning: for the last 0.6s before it fires, a red glow swells and
+      // the light blinks fast, so you can see a shot coming.
+      const charging = asteroid.y > 0 && asteroid.fireIn < 0.6;
+      if (charging) {
+        const k = 1 - asteroid.fireIn / 0.6;
+        drawGlow(ctx, glowSprite('255, 40, 40', 0.8), asteroid.x, asteroid.y, 18 + k * 34, 0.5 + k * 0.5);
+      }
+      if (Math.floor(Date.now() / (charging ? 80 : 250)) % 2 === 0) drawCentered(ctx, gunLight(), asteroid.x, asteroid.y);
     }
   }
 

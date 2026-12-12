@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612112059';
-import { canvas, resizeCanvas } from './canvas.js?v=202612112059';
-import { numStars } from './config.js?v=202612112059';
-import { levels } from './levels/index.js?v=202612112059';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612112059';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612112059';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612112059';
-import { unlockTitleMusic } from './audio.js?v=202612112059';
-import { animate } from './titleScreen.js?v=202612112059';
-import { drawTargetNormal } from './player.js?v=202612112059';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612112059';
-import { setupTouch } from './touch.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { canvas, resizeCanvas } from './canvas.js?v=202612120657';
+import { numStars } from './config.js?v=202612120657';
+import { levels } from './levels/index.js?v=202612120657';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612120657';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612120657';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612120657';
+import { unlockTitleMusic } from './audio.js?v=202612120657';
+import { animate } from './titleScreen.js?v=202612120657';
+import { drawTargetNormal } from './player.js?v=202612120657';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612120657';
+import { setupTouch } from './touch.js?v=202612120657';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // Add ?debug to the address to see them.
@@ -84,6 +84,10 @@ window.addEventListener('load', function () {
   document.addEventListener('keydown', unlockTitleMusic);
   document.addEventListener('click', unlockTitleMusic);
 
+  // Phones: set up touch first, so the very first title frame already uses
+  // the phone layout (otherwise the photo drew low for a moment, then jumped).
+  setupTouch();
+
   // Title screen animation.
   G.frameCount = 0;
   animate();
@@ -98,8 +102,6 @@ window.addEventListener('load', function () {
   document.addEventListener('keydown', handleKeyDown);
   document.addEventListener('keyup', handleKeyUp);
 
-  // Phones and tablets: drag to fly, lasers fire on their own.
-  setupTouch();
 
   console.log('Page loaded!');
 });

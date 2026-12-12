@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612112059';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112059';
-import { drawCover } from './effects.js?v=202612112059';
-import { titleBackgroundImage } from './images.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120657';
+import { drawCover } from './effects.js?v=202612120657';
+import { titleBackgroundImage } from './images.js?v=202612120657';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -117,7 +117,12 @@ function drawTitlePhoto() {
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;
   const y = upright ? canvas.height * 0.36 - h / 2 : (canvas.height - h) / 2;
+  // Fade the photo in when it first appears (no sudden pop).
+  if (!G.titlePhotoShownAt) G.titlePhotoShownAt = performance.now();
+  const fade = Math.min(1, (performance.now() - G.titlePhotoShownAt) / 500);
+  ctx.globalAlpha = fade;
   ctx.drawImage(img, x, y, w, h);
+  ctx.globalAlpha = 1;
   photo = { x, y, w, h };
   if (upright) {
     // Cover the small photo credit printed in the bottom corner (on wider
