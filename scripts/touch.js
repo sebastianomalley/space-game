@@ -3,21 +3,21 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121411';
-import { canvas } from './canvas.js?v=202612121411';
-import { targetRadius } from './config.js?v=202612121411';
-import { levels, isBossLevel } from './levels/index.js?v=202612121411';
-import { decks } from './levels/music.js?v=202612121411';
-import { fadeMusic } from './sfx.js?v=202612121411';
-import { unlockTitleMusic } from './audio.js?v=202612121411';
-import { startGame } from './input.js?v=202612121411';
-import { shipBounds } from './player.js?v=202612121411';
-import { fireWeapon } from './weapons.js?v=202612121411';
-import { fireVictoryLaser } from './screens.js?v=202612121411';
-import { fireInterval } from './ship.js?v=202612121411';
-import { advanceStory } from './story.js?v=202612121411';
-import { initialsTap } from './scoreboard.js?v=202612121411';
-import * as sounds from './sounds.js?v=202612121411';
+import { G } from './state.js?v=202612121429';
+import { canvas } from './canvas.js?v=202612121429';
+import { targetRadius } from './config.js?v=202612121429';
+import { levels, isBossLevel } from './levels/index.js?v=202612121429';
+import { decks } from './levels/music.js?v=202612121429';
+import { fadeMusic } from './sfx.js?v=202612121429';
+import { unlockTitleMusic } from './audio.js?v=202612121429';
+import { startGame } from './input.js?v=202612121429';
+import { shipBounds } from './player.js?v=202612121429';
+import { fireWeapon } from './weapons.js?v=202612121429';
+import { fireVictoryLaser } from './screens.js?v=202612121429';
+import { fireInterval } from './ship.js?v=202612121429';
+import { advanceStory } from './story.js?v=202612121429';
+import { initialsTap } from './scoreboard.js?v=202612121429';
+import * as sounds from './sounds.js?v=202612121429';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -65,7 +65,7 @@ export function setupTouch() {
       if (r) {
         const box = canvas.getBoundingClientRect();
         const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
-        if (cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h) G.newGame = true;
+        if (cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h) { if (G.continueOffered) G.continueGame = true; else G.newGameButton = true; }
       }
       startGame();
     }
