@@ -1,20 +1,20 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612112030';
-import { stopGameMusic } from './audio.js?v=202612112030';
-import { canvas, ctx } from './canvas.js?v=202612112030';
-import { freezeDuration, targetRadius } from './config.js?v=202612112030';
-import { createExplosion } from './effects.js?v=202612112030';
-import { freezeRocket } from './player.js?v=202612112030';
-import { displayVictoryScreen } from './screens.js?v=202612112030';
-import { bossExplosionSound } from './sounds.js?v=202612112030';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112030';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112030';
-import { showLevelText } from './hud.js?v=202612112030';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112030';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112030';
-import { backgroundImage } from './images.js?v=202612112030';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612112030';
+import { G } from './state.js?v=202612112034';
+import { stopGameMusic } from './audio.js?v=202612112034';
+import { canvas, ctx } from './canvas.js?v=202612112034';
+import { freezeDuration, targetRadius } from './config.js?v=202612112034';
+import { createExplosion } from './effects.js?v=202612112034';
+import { freezeRocket } from './player.js?v=202612112034';
+import { displayVictoryScreen } from './screens.js?v=202612112034';
+import { bossExplosionSound } from './sounds.js?v=202612112034';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112034';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112034';
+import { showLevelText } from './hud.js?v=202612112034';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112034';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112034';
+import { backgroundImage } from './images.js?v=202612112034';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612112034';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.

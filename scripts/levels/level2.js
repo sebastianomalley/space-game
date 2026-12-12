@@ -1,5 +1,5 @@
 // Level 2: clear 5; satellites start appearing.
-import { music } from './music.js?v=202612112030';
+import { music } from './music.js?v=202612112034';
 
 export default {
   goal: { destroy: 5 },

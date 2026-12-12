@@ -1,5 +1,5 @@
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612112030';
+import { G } from './state.js?v=202612112034';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.
@@ -22,8 +22,14 @@ export function fitFont(text, maxWidth) {
 }
 
 // Resize canvas and re-center target.
+// Phones held upright see the game zoomed in (a narrower slice of sky),
+// so the ship, asteroids and bosses are bigger and easier to see.
+const MIN_WIDTH_UPRIGHT_PHONE = 720;
+
 export function resizeCanvas() {
-  const scale = Math.max(1, MIN_WIDTH / window.innerWidth, isTouch ? MIN_TOUCH_HEIGHT / window.innerHeight : 1);
+  const upright = isTouch && window.innerHeight > window.innerWidth;
+  const minWidth = upright ? MIN_WIDTH_UPRIGHT_PHONE : MIN_WIDTH;
+  const scale = Math.max(1, minWidth / window.innerWidth, isTouch ? MIN_TOUCH_HEIGHT / window.innerHeight : 1);
   G.viewScale = scale;
   const oldW = canvas.width, oldH = canvas.height, first = !G.sizedOnce;
   canvas.width = Math.round(window.innerWidth * scale);
