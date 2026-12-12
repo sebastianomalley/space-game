@@ -1,15 +1,15 @@
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612121225';
-import { canvas, ctx } from './canvas.js?v=202612121225';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121225';
-import { createExplosion } from './effects.js?v=202612121225';
-import { damageBoss } from './boss.js?v=202612121225';
-import { spawnShards } from './asteroids.js?v=202612121225';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612121225';
-import { POINTS, addScore } from './progress.js?v=202612121225';
-import { maybeDrop } from './powerups.js?v=202612121225';
-import { explodeMine } from './hazards.js?v=202612121225';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612121225';
+import { G } from './state.js?v=202612121244';
+import { canvas, ctx } from './canvas.js?v=202612121244';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121244';
+import { createExplosion } from './effects.js?v=202612121244';
+import { damageBoss } from './boss.js?v=202612121244';
+import { spawnShards } from './asteroids.js?v=202612121244';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612121244';
+import { POINTS, addScore } from './progress.js?v=202612121244';
+import { maybeDrop } from './powerups.js?v=202612121244';
+import { explodeMine } from './hazards.js?v=202612121244';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612121244';
 
 // ===========================
 // Weapon Firing Mechanism
@@ -40,14 +40,15 @@ export function fireWeapon() {
   // Spread Shot power-up). Angled shots fan out to the sides.
   const { h } = shipSize();
   const color = LASER_COLORS[shipMark()];
-  shotPattern().forEach(({ dx, a }) => {
+  shotPattern().forEach((shot) => {
+    const { dx, a } = shot;
     G.laserPositions.push({
       x: G.targetX + dx,
       y: G.targetY - h / 2 + (dx ? h * 0.25 : 6),
       vx: Math.sin(a) * laserSpeed,
       vy: -Math.cos(a) * laserSpeed,
       color,
-      dmg: LASER_DAMAGE[shipMark()],
+      dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1),   // The spread's extra shots hit bosses softer.
     });
   });
 }

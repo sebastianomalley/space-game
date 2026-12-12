@@ -1,5 +1,5 @@
 // World 6: The Black Hole. Four levels, then a boss.
-import { music } from './music.js?v=202612121225';
+import { music } from './music.js?v=202612121244';
 
 export default {
   world: 6,
@@ -27,7 +27,7 @@ export default {
     music: music.w6,
   },
   { // Level 30
-    boss: 'final', bossName: 'Dark Star', bossHits: 380, gravity: true, spawnRolls: 2, maxOnScreen: 25, speed: 1.35, splitterChance: 0.15, gunsatChance: 0.06, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 12,
+    boss: 'final', bossName: 'Dark Star', bossHits: 650, gravity: true, spawnRolls: 2, maxOnScreen: 25, speed: 1.35, splitterChance: 0.15, gunsatChance: 0.06, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 20,
     backgroundAPI: { date: '2025-02-07' }, /* Bullseye Galaxy */
     music: music.final,
   },

@@ -1,6 +1,6 @@
 // The player's ship: which Mark it is, how big it's drawn, and how it fires.
-import { G } from './state.js?v=202612121225';
-import { shipImages } from './art.js?v=202612121225';
+import { G } from './state.js?v=202612121244';
+import { shipImages } from './art.js?v=202612121244';
 
 export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI'];
 export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest'];
@@ -39,7 +39,7 @@ export function shotPattern() {
   // Spread Shot power-up (the only way to get the wide fan): two wide shots
   // on each side for a few seconds.
   if (performance.now() < (G.spreadUntil || 0)) {
-    shots.push({ dx: -w * 0.3, a: -16 * deg }, { dx: w * 0.3, a: 16 * deg }, { dx: -w * 0.36, a: -28 * deg }, { dx: w * 0.36, a: 28 * deg });
+    shots.push({ dx: -w * 0.3, a: -16 * deg, extra: true }, { dx: w * 0.3, a: 16 * deg, extra: true }, { dx: -w * 0.36, a: -28 * deg, extra: true }, { dx: w * 0.36, a: 28 * deg, extra: true });
   }
   return shots;
 }
