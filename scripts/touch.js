@@ -3,21 +3,21 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121429';
-import { canvas } from './canvas.js?v=202612121429';
-import { targetRadius } from './config.js?v=202612121429';
-import { levels, isBossLevel } from './levels/index.js?v=202612121429';
-import { decks } from './levels/music.js?v=202612121429';
-import { fadeMusic } from './sfx.js?v=202612121429';
-import { unlockTitleMusic } from './audio.js?v=202612121429';
-import { startGame } from './input.js?v=202612121429';
-import { shipBounds } from './player.js?v=202612121429';
-import { fireWeapon } from './weapons.js?v=202612121429';
-import { fireVictoryLaser } from './screens.js?v=202612121429';
-import { fireInterval } from './ship.js?v=202612121429';
-import { advanceStory } from './story.js?v=202612121429';
-import { initialsTap } from './scoreboard.js?v=202612121429';
-import * as sounds from './sounds.js?v=202612121429';
+import { G } from './state.js?v=202612121434';
+import { canvas } from './canvas.js?v=202612121434';
+import { targetRadius } from './config.js?v=202612121434';
+import { levels, isBossLevel } from './levels/index.js?v=202612121434';
+import { decks } from './levels/music.js?v=202612121434';
+import { fadeMusic } from './sfx.js?v=202612121434';
+import { unlockTitleMusic } from './audio.js?v=202612121434';
+import { startGame } from './input.js?v=202612121434';
+import { shipBounds } from './player.js?v=202612121434';
+import { fireWeapon } from './weapons.js?v=202612121434';
+import { fireVictoryLaser } from './screens.js?v=202612121434';
+import { fireInterval } from './ship.js?v=202612121434';
+import { advanceStory } from './story.js?v=202612121434';
+import { initialsTap } from './scoreboard.js?v=202612121434';
+import * as sounds from './sounds.js?v=202612121434';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -61,11 +61,13 @@ export function setupTouch() {
     if (G.storyActive) { advanceStory(); return; }
     if (!G.gameStarted && !G.starting && !G.victoryScreenActive) {
       // "New game" button on the title screen (when there's saved progress).
-      const r = G.newGameRect;
-      if (r) {
+      const r = G.newGameRect, rc = G.continueRect;
+      const inside = (q, cx, cy) => q && cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h;
+      if (r || rc) {
         const box = canvas.getBoundingClientRect();
         const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
-        if (cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h) { if (G.continueOffered) G.continueGame = true; else G.newGameButton = true; }
+        if (inside(rc, cx, cy)) G.continueGame = true;
+        else if (inside(r, cx, cy)) G.newGameButton = true;
       }
       startGame();
     }

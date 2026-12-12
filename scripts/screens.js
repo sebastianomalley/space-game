@@ -1,15 +1,15 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121429';
-import { playTitleMusic } from './audio.js?v=202612121429';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121429';
-import { drawCover } from './effects.js?v=202612121429';
-import { fireCooldown } from './config.js?v=202612121429';
-import { shipImages } from './art.js?v=202612121429';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121429';
-import { highScore, saveScore } from './progress.js?v=202612121429';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612121429';
-import { drawBankedShip } from './player.js?v=202612121429';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121429';
+import { G } from './state.js?v=202612121434';
+import { playTitleMusic } from './audio.js?v=202612121434';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121434';
+import { drawCover } from './effects.js?v=202612121434';
+import { fireCooldown } from './config.js?v=202612121434';
+import { shipImages } from './art.js?v=202612121434';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121434';
+import { highScore, saveScore } from './progress.js?v=202612121434';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612121434';
+import { drawBankedShip } from './player.js?v=202612121434';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121434';
 
 // ===========================
 // Game Over Handling
