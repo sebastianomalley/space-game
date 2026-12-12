@@ -3,18 +3,20 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612120710';
-import { canvas } from './canvas.js?v=202612120710';
-import { targetRadius } from './config.js?v=202612120710';
-import { levels, isBossLevel } from './levels/index.js?v=202612120710';
-import { decks } from './levels/music.js?v=202612120710';
-import { fadeMusic } from './sfx.js?v=202612120710';
-import { unlockTitleMusic } from './audio.js?v=202612120710';
-import { startGame } from './input.js?v=202612120710';
-import { shipBounds } from './player.js?v=202612120710';
-import { fireWeapon } from './weapons.js?v=202612120710';
-import { fireVictoryLaser } from './screens.js?v=202612120710';
-import * as sounds from './sounds.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas } from './canvas.js?v=202612120807';
+import { targetRadius } from './config.js?v=202612120807';
+import { levels, isBossLevel } from './levels/index.js?v=202612120807';
+import { decks } from './levels/music.js?v=202612120807';
+import { fadeMusic } from './sfx.js?v=202612120807';
+import { unlockTitleMusic } from './audio.js?v=202612120807';
+import { startGame } from './input.js?v=202612120807';
+import { shipBounds } from './player.js?v=202612120807';
+import { fireWeapon } from './weapons.js?v=202612120807';
+import { fireVictoryLaser } from './screens.js?v=202612120807';
+import { fireInterval } from './ship.js?v=202612120807';
+import { advanceStory } from './story.js?v=202612120807';
+import * as sounds from './sounds.js?v=202612120807';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -49,7 +51,17 @@ export function setupTouch() {
       victoryHold = setInterval(fireVictoryLaser, 200); // Holding keeps firing.
       return;
     }
-    if (!G.gameStarted && !G.starting && !G.victoryScreenActive) startGame();
+    if (G.storyActive) { advanceStory(); return; }
+    if (!G.gameStarted && !G.starting && !G.victoryScreenActive) {
+      // "New game" button on the title screen (when there's saved progress).
+      const r = G.newGameRect;
+      if (r) {
+        const box = canvas.getBoundingClientRect();
+        const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
+        if (cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h) G.newGame = true;
+      }
+      startGame();
+    }
   }, { passive: false });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -67,8 +79,9 @@ export function setupTouch() {
 
     // Stay between the top display and, on boss levels, the NASA bar.
     const { top, bottom } = shipBounds();
-    G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx));
-    G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy));
+    const slow = G.slowFactor || 1; // Nebula clouds slow the engines.
+    G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx * slow));
+    G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy * slow));
   }, { passive: false });
 
   const end = () => { dragging = false; clearInterval(victoryHold); victoryHold = null; };
@@ -76,11 +89,12 @@ export function setupTouch() {
   canvas.addEventListener('pointercancel', end);
 
   // Constant fire while playing.
-  setInterval(() => {
-    if (document.hidden) return;
-    if (G.victoryScreenActive) return; // Victory lasers fire on tap instead.
-    if (G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
-  }, AUTO_FIRE_MS);
+  // Fire rate depends on the ship's Mark and the Rapid Fire power-up.
+  const autoFire = () => {
+    if (!document.hidden && !G.victoryScreenActive && !G.storyActive && G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
+    setTimeout(autoFire, fireInterval());
+  };
+  setTimeout(autoFire, AUTO_FIRE_MS);
 }
 
 // iPhones only let a page play a sound that was first started by a tap.

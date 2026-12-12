@@ -11,6 +11,8 @@ export const music = {
   world2: track('world2_music.mp3'),
   world3: track('world3_music.mp3'),
   world4: track('world4_music.mp3'),
+  world5: track('world5_music.mp3'),
+  world6: track('world6_music.mp3'),
   final: track('final_music.mp3'),
 };
 

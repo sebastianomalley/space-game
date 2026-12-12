@@ -1,20 +1,27 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612120710';
-import { stopGameMusic } from './audio.js?v=202612120710';
-import { canvas, ctx } from './canvas.js?v=202612120710';
-import { freezeDuration, targetRadius } from './config.js?v=202612120710';
-import { createExplosion } from './effects.js?v=202612120710';
-import { freezeRocket } from './player.js?v=202612120710';
-import { displayVictoryScreen } from './screens.js?v=202612120710';
-import { bossExplosionSound } from './sounds.js?v=202612120710';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120710';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120710';
-import { showLevelText } from './hud.js?v=202612120710';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120710';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120710';
-import { backgroundImage } from './images.js?v=202612120710';
-import { loadLevel } from './levels.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { stopGameMusic } from './audio.js?v=202612120807';
+import { canvas, ctx } from './canvas.js?v=202612120807';
+import { freezeDuration, targetRadius } from './config.js?v=202612120807';
+import { createExplosion } from './effects.js?v=202612120807';
+import { freezeRocket } from './player.js?v=202612120807';
+import { displayVictoryScreen } from './screens.js?v=202612120807';
+import { bossExplosionSound } from './sounds.js?v=202612120807';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120807';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120807';
+import { showLevelText } from './hud.js?v=202612120807';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120807';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120807';
+import { backgroundImage } from './images.js?v=202612120807';
+import { art } from './art.js?v=202612120807';
+import { spawnDroneAt } from './asteroids.js?v=202612120807';
+import { addScore } from './progress.js?v=202612120807';
+import { saveScore, saveWorldReached } from './progress.js?v=202612120807';
+import { ENDING, briefing, showStory } from './story.js?v=202612120807';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120807';
+import { chime } from './sfx.js?v=202612120807';
+import { loadLevel } from './levels.js?v=202612120807';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -74,6 +81,7 @@ function body(x, y, radius, hp) {
 }
 
 export function spawnBossAsteroid() {
+  G.damageBoss = damageBoss; // (Nova power-up reaches bosses through this.)
   const level = levelConfig(G.currentLevel);
   const kind = level.boss || 'lightning';
   const hits = level.bossHits || 50;
@@ -98,6 +106,12 @@ export function spawnBossAsteroid() {
   } else {
     boss.bodies = [body(canvas.width / 2, 100, kind === 'final' ? 120 : kind === 'comet' ? 80 : 100, hits)];
   }
+  if (kind === 'ring') {
+    boss.bodies[0].radius = 85;
+    boss.shards = Array.from({ length: 12 }, (_, i) => ({ a: (i / 12) * Math.PI * 2, hp: 3, alive: true }));
+    boss.spin = 0; boss.flingIn = 5; boss.regrowIn = 1.5;
+  }
+  if (kind === 'queen') { boss.bodies[0].radius = 105; boss.spawnIn = 3; boss.fanIn = 2.5; }
   if (kind === 'comet') boss.modeTime = 3;
   if (kind === 'final') { boss.mode = 'storm'; boss.modeTime = 8; }
   G.bossAsteroid = boss;
@@ -110,11 +124,13 @@ const alive = () => (G.bossAsteroid ? G.bossAsteroid.bodies.filter((b) => b.aliv
 // Damage
 // ===========================
 export function damageBoss(amount, target) {
+  G.damageBoss = damageBoss; // (Nova power-up reaches bosses through this.)
   const boss = G.bossAsteroid;
   if (!boss || boss.isDestroyed) return;
   const b = target || alive()[0];
   if (!b) return;
   const dealt = Math.min(amount, b.hp);
+  addScore(Math.round(dealt * 10));
   b.hp -= dealt;
   boss.currentHits = Math.min(boss.currentHits + dealt, boss.hitsRequired);
   b.flash = 10; // Hit effect: shake, hot glow and crackles (see drawBossAsteroid).
@@ -162,20 +178,38 @@ function bossDefeated() {
   G.bossProjectiles = [];
   G.enemyShots = [];
 
+  addScore(1000 * (levelConfig(G.currentLevel).world || 1));
+
   if (isFinalLevel(G.currentLevel)) {
-    // The last boss: on to the victory screen.
-    if (G.gameMusic) stopGameMusic();
-    setTimeout(() => displayVictoryScreen(), 3000);
+    // The last boss: the ending, then the victory screen.
+    saveScore();
+    G.levelAdvancing = true;
+    setTimeout(() => {
+      G.asteroids = [];
+      showStory(ENDING, () => {
+        if (G.gameMusic) stopGameMusic();
+        displayVictoryScreen();
+      });
+    }, 2500);
     return;
   }
 
-  // Any other boss: a bonus life, then a stage reset before the next level.
+  // Any other boss: a bonus life, a ship upgrade, the next world's briefing,
+  // then the next level.
   G.lives++;
   G.lifeImages.push(G.lifeImages[0] || true);
   showLevelText('BOSS DEFEATED!', '+1 LIFE', 150);
   const next = G.currentLevel + 1;
   G.levelAdvancing = true;
+  saveWorldReached(levelConfig(next).world);
   const later = (ms, fn) => setTimeout(() => { if (!G.isGameOver) fn(); }, ms);
+  // Ship upgrade: a bright flash around the ship and the new Mark's name.
+  later(2600, () => {
+    G.shipMark = levelConfig(next).world;
+    G.upgradeFlash = 1;
+    chime('life');
+    showLevelText(`DEFENDER ${MARK_NAMES[G.shipMark]}`, MARK_PERKS[G.shipMark], 170);
+  });
 
   // 1. Everything left on screen pops, and the next level's photo comes in.
   later(900, () => {
@@ -185,11 +219,13 @@ function bossDefeated() {
     G.bossProjectiles = [];
     fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
   });
-  // 2. Straight into the next level (its banner and music).
-  later(3000, () => {
+  // 2. The next world's briefing, then into its first level.
+  later(5600, () => {
     G.bossAsteroid = null;
-    loadLevel(next);
-    G.levelAdvancing = false;
+    showStory([briefing(levelConfig(next).world)], () => {
+      loadLevel(next, true);
+      G.levelAdvancing = false;
+    });
   });
 }
 
@@ -304,6 +340,38 @@ function drawCometBody(b, boss) {
   if (warn) aimMarker(boss, b);
 }
 
+// The Ring Guardian: an icy core circled by a spinning ring of ice shards
+// that block your lasers. Shoot shards away to open gaps.
+const RING_R = 140;
+function shardPos(boss, s, b) {
+  const a = s.a + boss.spin;
+  return { x: b.x + Math.cos(a) * RING_R, y: b.y + Math.sin(a) * RING_R * 0.8 };
+}
+function drawRingGuardian(b, boss) {
+  glowAt('rgba(120, 220, 255, 0.35)', b.x, b.y, b.radius * 1.5 + Math.sin(Date.now() / 200) * 8);
+  sphere(b, 'ringG', '#ffffff', '#9fe6ff', '#1d4f7a');
+  boss.shards.forEach((s) => {
+    if (!s.alive) return;
+    const p = shardPos(boss, s, b);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(s.a * 3 + boss.spin * 2);
+    if (art.ice.complete) ctx.drawImage(art.ice, -24, -24, 48, 48);
+    ctx.restore();
+  });
+}
+
+// The Swarm Queen: a giant drone that launches smaller drones and fans of bolts.
+function drawSwarmQueen(b, boss) {
+  const enraged = boss.currentHits > boss.hitsRequired / 2;
+  glowAt(enraged ? 'rgba(255, 40, 120, 0.4)' : 'rgba(170, 60, 255, 0.4)', b.x, b.y, b.radius * 1.6 + Math.sin(Date.now() / 150) * 10);
+  const img = art.drone;
+  if (img.complete) {
+    const w = b.radius * 2.6, h = w * img.naturalHeight / img.naturalWidth;
+    ctx.drawImage(img, b.x - w / 2, b.y - h / 2, w, h);
+  }
+}
+
 function drawTwinBody(b) {
   glowAt(b.hue === 'purple' ? 'rgba(170, 60, 255, 0.3)' : 'rgba(255, 110, 30, 0.3)', b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6);
   if (b.hue === 'purple') sphere(b, 'twinP', '#e2b0ff', '#7a22c8', '#1a0030');
@@ -342,7 +410,9 @@ export function drawBossAsteroid() {
     const hit = b.flash > 0;
     const ox = hit ? (Math.random() - 0.5) * 8 : 0, oy = hit ? (Math.random() - 0.5) * 8 : 0;
     b.x += ox; b.y += oy;
-    if (boss.kind === 'comet') drawCometBody(b, boss);
+    if (boss.kind === 'ring') drawRingGuardian(b, boss);
+    else if (boss.kind === 'queen') drawSwarmQueen(b, boss);
+    else if (boss.kind === 'comet') drawCometBody(b, boss);
     else if (boss.kind === 'twin') drawTwinBody(b);
     else if (boss.kind === 'final') drawDarkStar(b, boss);
     else drawStormBody(b);
@@ -613,6 +683,53 @@ function updateDarkStar(boss, dt) {
   }
 }
 
+function updateRingGuardian(boss, dt) {
+  const b = alive()[0];
+  const enraged = boss.currentHits > boss.hitsRequired / 2;
+  bounce(b, 2.5, 3.5, dt);
+  boss.spin += (enraged ? 0.028 : 0.018) * dt;
+  // Fling a few shards at you, then grow them back.
+  boss.flingIn -= sec(dt);
+  if (boss.flingIn <= 0 && G.bossLightningReady) {
+    const ready = boss.shards.filter((s) => s.alive).sort((p, q) => shardPos(boss, q, b).y - shardPos(boss, p, b).y).slice(0, enraged ? 4 : 3);
+    ready.forEach((s, i) => { const p = shardPos(boss, s, b); s.alive = false; throwRock(p.x, p.y, (i - 1) * 0.12, enraged ? 6.5 : 5.5, art.ice); });
+    boss.flingIn = enraged ? 3.5 : 5;
+  }
+  boss.regrowIn -= sec(dt);
+  if (boss.regrowIn <= 0) {
+    const dead = boss.shards.find((s) => !s.alive);
+    if (dead) { dead.alive = true; dead.hp = 3; }
+    boss.regrowIn = 1.0;
+  }
+  // Shards hurt if you fly into them.
+  for (const s of boss.shards) {
+    if (!s.alive) continue;
+    const p = shardPos(boss, s, b);
+    if (boss.contactCooldown <= 0 && Math.hypot(G.targetX - p.x, G.targetY - p.y) < 24 + targetRadius) {
+      boss.contactCooldown = 0.6; hurtRocket(12); break;
+    }
+  }
+}
+
+function updateSwarmQueen(boss, dt) {
+  const b = alive()[0];
+  const enraged = boss.currentHits > boss.hitsRequired / 2;
+  bounce(b, enraged ? 3.5 : 2.5, enraged ? 4.5 : 3.5, dt);
+  if (!G.bossLightningReady) return;
+  boss.spawnIn -= sec(dt);
+  if (boss.spawnIn <= 0) {
+    const drones = G.asteroids.filter((a) => a.kind === 'drone' && !a.isDestroyed).length;
+    if (drones < (enraged ? 6 : 4)) { spawnDroneAt(b.x - 70, b.y + 40); spawnDroneAt(b.x + 70, b.y + 40); }
+    boss.spawnIn = enraged ? 4 : 6;
+  }
+  boss.fanIn -= sec(dt);
+  if (boss.fanIn <= 0) {
+    const n = enraged ? 5 : 3;
+    for (let i = 0; i < n; i++) fireEnemyShot(b.x, b.y + b.radius * 0.6, (i - (n - 1) / 2) * 0.22, enraged ? 6 : 5, 'purple');
+    boss.fanIn = enraged ? 2 : 2.8;
+  }
+}
+
 // ===========================
 // Boss Update Function
 // ===========================
@@ -620,7 +737,9 @@ export function updateBossAsteroid(deltaTime) {
   const boss = G.bossAsteroid;
   if (!boss || boss.isDestroyed) return;
 
-  if (boss.kind === 'comet') updateComet(boss, deltaTime);
+  if (boss.kind === 'ring') updateRingGuardian(boss, deltaTime);
+  else if (boss.kind === 'queen') updateSwarmQueen(boss, deltaTime);
+  else if (boss.kind === 'comet') updateComet(boss, deltaTime);
   else if (boss.kind === 'twin') updateTwins(boss, deltaTime);
   else if (boss.kind === 'final') updateDarkStar(boss, deltaTime);
   else updateStorm(boss, deltaTime);
@@ -637,10 +756,21 @@ export function updateBossAsteroid(deltaTime) {
 
   // Lasers that reach a boss body.
   G.laserPositions = G.laserPositions.filter((laser) => {
+    if (boss.shards) {
+      const b0 = alive()[0];
+      const s = b0 && boss.shards.find((sh) => sh.alive && (() => { const p = shardPos(boss, sh, b0); return Math.hypot(p.x - laser.x, p.y - laser.y) < 26; })());
+      if (s) {
+        const p = shardPos(boss, s, b0);
+        createExplosion(p.x, p.y, 12, 8, 8);
+        s.hp -= laser.dmg || 1;
+        if (s.hp <= 0) { s.alive = false; addScore(20, p.x, p.y); }
+        return false; // Blocked by the ice.
+      }
+    }
     const hit = alive().find((b) => Math.hypot(b.x - laser.x, b.y - laser.y) < b.radius);
     if (!hit || boss.isDestroyed) return true;
     createExplosion(laser.x, laser.y, hit.radius / 3, 8, 14); // Small burst per hit.
-    damageBoss(1, hit);
+    damageBoss(laser.dmg || 1, hit);
     return false; // Remove the laser.
   });
 }

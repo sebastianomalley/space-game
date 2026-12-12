@@ -1,10 +1,11 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612120710';
-import { playTitleMusic } from './audio.js?v=202612120710';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120710';
-import { drawCover } from './effects.js?v=202612120710';
-import { fireCooldown } from './config.js?v=202612120710';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { playTitleMusic } from './audio.js?v=202612120807';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120807';
+import { drawCover } from './effects.js?v=202612120807';
+import { fireCooldown } from './config.js?v=202612120807';
+import { highScore, saveScore } from './progress.js?v=202612120807';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120807';
 
 // ===========================
 // Game Over Handling
@@ -49,6 +50,16 @@ export function gameOver() {
   ctx.textAlign = 'center';
   ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
 
+  // Score, and the best so far.
+  const best = saveScore();
+  ctx.font = '44px "Nasalization", sans-serif';
+  ctx.fillStyle = 'white';
+  ctx.fillText(`SCORE ${(G.score || 0).toLocaleString()}`, canvas.width / 2, canvas.height / 2 + 110);
+  ctx.font = '34px "Nasalization", sans-serif';
+  ctx.fillStyle = best ? '#ffe14d' : 'rgba(255, 255, 255, 0.7)';
+  ctx.fillText(best ? 'NEW HIGH SCORE!!' : `HIGH SCORE ${highScore().toLocaleString()}`, canvas.width / 2, canvas.height / 2 + 170);
+  canvas.style.transform = '';
+
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
 
@@ -89,6 +100,7 @@ export function preloadVictoryVideo() {
 }
 
 export async function displayVictoryScreen() {
+  saveScore(); // Keep the final score.
   if (G.victoryScreenActive) {
     console.log("Victory screen already active. Skipping duplicate call.");
     return;

@@ -1,12 +1,16 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612120710';
-import { G } from './state.js?v=202612120710';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612120710';
-import { stopTitleMusic } from './audio.js?v=202612120710';
-import { gameLoop } from './gameLoop.js?v=202612120710';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612120710';
-import { fireVictoryLaser } from './screens.js?v=202612120710';
-import { fireWeapon } from './weapons.js?v=202612120710';
+import { levels } from './levels/index.js?v=202612120807';
+import { G } from './state.js?v=202612120807';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612120807';
+import { stopTitleMusic } from './audio.js?v=202612120807';
+import { gameLoop } from './gameLoop.js?v=202612120807';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612120807';
+import { fireVictoryLaser } from './screens.js?v=202612120807';
+import { savedWorld } from './progress.js?v=202612120807';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612120807';
+import { firstLevelOfWorld } from './levels/index.js?v=202612120807';
+import { showLevelBanner } from './levels.js?v=202612120807';
+import { fireWeapon } from './weapons.js?v=202612120807';
 
 // ===========================
 // Event Handlers
@@ -33,6 +37,8 @@ export function handleKeyDown(e) {
     return; // Do not process further if on the victory screen.
   }
 
+  if (G.storyActive && (e.keyCode === 32 || e.keyCode === 13)) { e.preventDefault(); advanceStory(); return; }
+  if (!G.gameStarted && e.keyCode === 78) { G.newGame = true; startGame(); return; } // N: new game.
   if (!G.gameStarted) {
     console.log("Not in game, handling title screen input.");
     if (e.keyCode === 32) { // Spacebar to start the game.
@@ -65,9 +71,14 @@ export async function startGame() {
   if (G.starting) return;
   G.starting = true;
   G.loading = true;
-  // Testing shortcut: add ?level=6 to the address to start on level 6.
+  // Where to start: a new game at level 1, or continue at the start of the
+  // furthest world reached. (Testing shortcut: ?level=6 starts on level 6.)
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
-  const first = pick >= 1 && pick <= levels.length ? pick : 1;
+  const world = G.newGame ? 1 : savedWorld();
+  const first = pick >= 1 && pick <= levels.length ? pick : firstLevelOfWorld(world);
+  G.shipMark = levels[first - 1].world;
+  G.score = 0;
+  if (!pick && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
   // Swap title music for level music right now, during the tap.
   stopTitleMusic();
   switchLevelMusic(first);
@@ -79,6 +90,17 @@ export async function startGame() {
 
   loadLevel(first);
   G.gameStarted = true;
+
+  // Story first: the opening for a new game, the world briefing when continuing.
+  if (!pick) {
+    const pages = first === 1 ? [...INTRO, briefing(1)] : [briefing(world)];
+    G.levelAdvancing = true;
+    G.levelTextDisplayTime = 0;
+    showStory(pages, () => {
+      G.levelAdvancing = false;
+      showLevelBanner(first);
+    });
+  }
 
   if (G.starsAnimationFrameId !== null) {
     cancelAnimationFrame(G.starsAnimationFrameId);

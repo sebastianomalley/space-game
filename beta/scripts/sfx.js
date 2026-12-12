@@ -109,3 +109,30 @@ export function fadeMusic(el, to, ms) {
     if (i >= steps) clearInterval(timer);
   }, ms / steps);
 }
+
+// Short synthesized sounds for power-ups (no audio files needed).
+const CHIMES = {
+  shield: [[523, 0], [784, 0.08], [1047, 0.16]],
+  rapid: [[880, 0], [1175, 0.05], [880, 0.1], [1175, 0.15]],
+  spread: [[659, 0], [988, 0.07], [1319, 0.14]],
+  life: [[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]],
+  nova: [[220, 0], [440, 0.06], [880, 0.12], [1760, 0.18]],
+  shieldBreak: [[700, 0], [500, 0.05], [320, 0.1], [200, 0.15]],
+};
+export function chime(kind) {
+  if (!ctx || ctx.state !== 'running') return;
+  const notes = CHIMES[kind] || CHIMES.shield;
+  const t0 = ctx.currentTime;
+  notes.forEach(([f, at]) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = kind === 'shieldBreak' ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(f, t0 + at);
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.25, t0 + at + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.22);
+    o.connect(g).connect(ctx.destination);
+    o.start(t0 + at);
+    o.stop(t0 + at + 0.25);
+  });
+}

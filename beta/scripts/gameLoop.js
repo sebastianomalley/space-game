@@ -1,16 +1,22 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612120710';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120710';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120710';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120710';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120710';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120710';
-import { loadLevel } from './levels.js?v=202612120710';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120710';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612120710';
-import { displayVictoryScreen } from './screens.js?v=202612120710';
-import { drawTitleScreen } from './titleScreen.js?v=202612120710';
-import { updateLasers } from './weapons.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120807';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120807';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120807';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120807';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120807';
+import { loadLevel } from './levels.js?v=202612120807';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120807';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612120807';
+import { displayVictoryScreen } from './screens.js?v=202612120807';
+import { drawTitleScreen } from './titleScreen.js?v=202612120807';
+import { updateHazards } from './hazards.js?v=202612120807';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612120807';
+import { addScore, drawPopups } from './progress.js?v=202612120807';
+import { drawStory } from './story.js?v=202612120807';
+import { spawnIceWave } from './asteroids.js?v=202612120807';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612120807';
+import { updateLasers } from './weapons.js?v=202612120807';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -89,8 +95,10 @@ export function gameLoop(timestamp) {
   // Clear the canvas at the start of each frame.
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Draw the background.
+  // Draw the background (drifting), then this world's hazards under everything.
   drawBackground();
+  const spawning = !G.levelAdvancing && !G.storyActive;
+  updateHazards(deltaTime, levelConfig(G.currentLevel), spawning);
 
   // Update the rocket's position if the game is not frozen and not over.
   if (!G.rocketFrozen && !G.isGameOver) {
@@ -111,8 +119,8 @@ export function gameLoop(timestamp) {
       drawLives();
       drawBossHealthBar();
       drawRocketHealthBar();
-    } else if (G.bossAsteroid && G.bossAsteroid.isDestroyed && G.currentLevel >= levels.length) {
-      // Final boss down: the victory screen takes over.
+    } else if (G.victoryScreenActive) {
+      // Final boss down and the ending shown: the victory screen takes over.
       return;
     } else {
       // Boss beaten: keep flying while the next level gets ready.
@@ -130,6 +138,8 @@ export function gameLoop(timestamp) {
     }
     if (G.levelDone && G.currentLevel < levels.length) {
       G.levelDone = false;
+      // Level clear bonus (bigger if you weren't hit).
+      addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
       loadLevel(G.currentLevel + 1);
     }
 
@@ -137,10 +147,13 @@ export function gameLoop(timestamp) {
     updateAsteroids(deltaTime);
   }
   updateEnemyShots(deltaTime);
+  updatePowerups(deltaTime);
 
   // Draw the rocket only if the game is not over.
   if (!G.isGameOver) {
     G.drawTarget();
+    drawUpgradeFlash(deltaTime);
+    drawPowerupEffects(deltaTime);
     drawHurtEffects(); // Red flare and screen edges after a hit.
   }
 
@@ -153,7 +166,12 @@ export function gameLoop(timestamp) {
   // Spawn asteroids randomly. The extra loop copies each rolled this chance
   // too (2 on level 1, 3 on level 2, 4 on level 3), so roll that many times
   // to keep the same number of asteroids.
-  if (!G.levelAdvancing) {
+  if (spawning) {
+    timedDrops(deltaTime, settings.powerupEvery);
+    if (settings.waveEvery) {
+      G.waveTimer = (G.waveTimer ?? settings.waveEvery * 0.6) - deltaTime / 60;
+      if (G.waveTimer <= 0) { spawnIceWave(); G.waveTimer = settings.waveEvery * (0.85 + Math.random() * 0.3); }
+    }
     // A zoomed-in (narrower) screen gets fewer new asteroids, so it's just as crowded as before.
     const spawnChance = 0.02 * Math.min(1, canvas.width / 1000);
     for (let roll = 0; roll < (settings.spawnRolls || 2); roll++) {
@@ -183,9 +201,13 @@ export function gameLoop(timestamp) {
   // Explosion sparks.
   updateParticles();
 
-  // Draw counters and level overlay text.
+  // Draw counters, score, power-up timers, floating points and level text.
   drawCounters();
+  drawScore();
+  drawActivePowerups();
+  drawPopups(deltaTime);
   drawLevelOverlayText();
+  drawStory();
   if (SHOW_FPS) drawFps(timestamp);
   keepMusicPlaying(timestamp);
 

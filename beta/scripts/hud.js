@@ -1,11 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612120710';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120710';
-import { maxRocketHealth } from './config.js?v=202612120710';
-import { targetImage } from './images.js?v=202612120710';
-import { isBossLevel } from './levels/index.js?v=202612120710';
-import { sprite } from './sprites.js?v=202612120710';
-import { rocketHitSound } from './sounds.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120807';
+import { maxRocketHealth } from './config.js?v=202612120807';
+import { targetImage } from './images.js?v=202612120807';
+import { isBossLevel } from './levels/index.js?v=202612120807';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612120807';
+import { shipImage, shipSize } from './ship.js?v=202612120807';
+import { rocketHitSound } from './sounds.js?v=202612120807';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -40,7 +41,7 @@ export function drawRocketHealthBar() {
   ctx.lineWidth = 2;
   ctx.strokeRect((canvas.width - barWidth) / 2, barY, barWidth, barHeight);
 
-  // "NASA" label below the bar.
+  // "DEFENDER" label below the bar (your ship's hull).
   const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
   gradient.addColorStop(0, "#001f3f"); // Deep Space Blue.
   gradient.addColorStop(0.5, "#00aced"); // Light Astral Blue.
@@ -48,7 +49,7 @@ export function drawRocketHealthBar() {
   ctx.font = '60px "Nasalization", sans-serif';
   ctx.fillStyle = gradient;
   ctx.textAlign = 'center';
-  ctx.fillText('NASA', canvas.width / 2, textY);
+  ctx.fillText('DEFENDER', canvas.width / 2, textY);
 }
 
 /**
@@ -74,8 +75,8 @@ export function drawLives() {
   // Narrow (zoomed-in phone) screens: smaller icons on their own row, with
   // the counters on the row below, so nothing overlaps.
   const narrow = canvas.width < 1000;
-  const iconWidth = narrow ? 30 : 50; // Size of the extra lives icons.
-  const iconHeight = narrow ? 54 : 90;
+  const iconHeight = narrow ? 44 : 64; // Size of the extra lives icons (the current ship).
+  const iconWidth = iconHeight * (shipSize().w / shipSize().h);
   const margin = narrow ? 8 : 10; // Space between extra lives icons.
   const top = narrow ? 12 : 20;
   
@@ -88,7 +89,7 @@ export function drawLives() {
 
   // Draw each extra life icon.
   G.lifeImages.forEach((_, index) => {
-    ctx.drawImage(targetImage, startX + (iconWidth + margin) * index, top, iconWidth, iconHeight);
+    ctx.drawImage(shipImage(), startX + (iconWidth + margin) * index, top, iconWidth, iconHeight);
   });
 }
 
@@ -236,4 +237,37 @@ export function drawLevelOverlayText() {
     ctx.restore();
     G.levelTextDisplayTime--;
   }
+}
+
+// Score: centered below the counters (top left during boss fights).
+export function drawScore() {
+  const text = `SCORE ${(G.score || 0).toLocaleString()}`;
+  ctx.save();
+  ctx.font = '30px "Nasalization", sans-serif';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillStyle = '#ffe680';
+  if (isBossLevel(G.currentLevel)) {
+    ctx.textAlign = 'left';
+    ctx.strokeText(text, 20, 40); ctx.fillText(text, 20, 40);
+  } else {
+    ctx.textAlign = 'center';
+    const y = canvas.width < 1000 ? 165 : canvas.height * 0.07 + 55;
+    ctx.strokeText(text, canvas.width / 2, y); ctx.fillText(text, canvas.width / 2, y);
+  }
+  ctx.restore();
+}
+
+// Ship upgrade: a golden burst around the ship.
+export function drawUpgradeFlash(dt) {
+  if (!(G.upgradeFlash > 0)) return;
+  const t = G.upgradeFlash;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(ctx, glowSprite('255, 210, 90', 0.9), G.targetX, G.targetY, 90 + (1 - t) * 160, t);
+  ctx.strokeStyle = `rgba(255, 240, 180, ${t})`;
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(G.targetX, G.targetY, 60 + (1 - t) * 260, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  G.upgradeFlash -= dt / 90;
 }
