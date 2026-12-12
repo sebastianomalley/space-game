@@ -1,13 +1,13 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612112043';
-import { canvas, ctx } from './canvas.js?v=202612112043';
-import { targetRadius } from './config.js?v=202612112043';
-import { asteroidImages, satelliteImage } from './images.js?v=202612112043';
-import { flashTarget, loseLife } from './player.js?v=202612112043';
-import { gameOver } from './screens.js?v=202612112043';
-import { rocketHitSound } from './sounds.js?v=202612112043';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112043';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612112043';
+import { G } from './state.js?v=202612112048';
+import { canvas, ctx } from './canvas.js?v=202612112048';
+import { targetRadius } from './config.js?v=202612112048';
+import { asteroidImages, satelliteImage } from './images.js?v=202612112048';
+import { flashTarget, loseLife } from './player.js?v=202612112048';
+import { gameOver } from './screens.js?v=202612112048';
+import { rocketHitSound } from './sounds.js?v=202612112048';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112048';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612112048';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -233,7 +233,7 @@ function drawComet(c) {
 }
 
 // Armed satellite's blinking red light (pre-drawn).
-const gunLight = sprite('gunLight', 30, 30, (c) => {
+const gunLight = () => sprite('gunLight', 30, 30, (c) => {
   c.beginPath(); c.arc(15, 15, 14, 0, Math.PI * 2); c.fillStyle = 'rgba(255, 0, 0, 0.35)'; c.fill();
   c.beginPath(); c.arc(15, 15, 6, 0, Math.PI * 2); c.fillStyle = '#ff3030'; c.fill();
 });
@@ -282,7 +282,7 @@ export function drawAsteroid(asteroid) {
 
     // Armed satellites carry a blinking red light.
     if (asteroid.kind === 'gunsat' && Math.floor(Date.now() / 250) % 2 === 0) {
-      drawCentered(ctx, gunLight, asteroid.x, asteroid.y);
+      drawCentered(ctx, gunLight(), asteroid.x, asteroid.y);
     }
   }
 

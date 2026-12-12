@@ -1,20 +1,40 @@
 // Pre-drawn pictures for anything with glows or gradients. Gradients, soft
 // glows and big text are slow to draw on phones every frame, so each one is
 // drawn once into a small hidden canvas and then copied (fast) every frame.
+//
+// iPhones can wipe hidden canvases to free memory (for example after you
+// switch apps). A wiped sprite would draw as nothing, so every sprite is
+// checked before use and simply redrawn if it was wiped.
 const cache = new Map();
+const MAX_SPRITES = 120;
+
+export const canvasLost = (c2d) => !!(c2d && c2d.isContextLost && c2d.isContextLost());
 
 // Get (or make once) a sprite: draw(ctx, w, h) paints it.
 export function sprite(key, w, h, draw) {
-  let c = cache.get(key);
-  if (!c) {
-    c = document.createElement('canvas');
+  let entry = cache.get(key);
+  if (entry && (entry.lost || canvasLost(entry.ctx))) { cache.delete(key); entry = null; }
+  if (!entry) {
+    const c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w));
     c.height = Math.max(1, Math.ceil(h));
-    draw(c.getContext('2d'), c.width, c.height);
-    cache.set(key, c);
+    entry = { c, ctx: c.getContext('2d'), lost: false };
+    c.addEventListener('contextlost', () => { entry.lost = true; });
+    draw(entry.ctx, c.width, c.height);
+    cache.set(key, entry);
+    // Keep memory small: forget the oldest sprites (they redraw if needed).
+    while (cache.size > MAX_SPRITES) cache.delete(cache.keys().next().value);
   }
-  return c;
+  return entry.c;
 }
+
+// Start fresh (all sprites redraw on next use).
+export function resetSprites() { cache.clear(); }
+
+// Coming back to the game after switching apps: redraw everything fresh.
+const onReturn = () => { if (document.visibilityState === 'visible') { resetSprites(); window.dispatchEvent(new Event('sprites-reset')); } };
+document.addEventListener('visibilitychange', onReturn);
+window.addEventListener('pageshow', onReturn);
 
 // A shaded ball (bosses), with its glow ring, centered in the sprite.
 export function ballSprite(key, radius, inner, mid, outer, glow, glowExtra = 16) {

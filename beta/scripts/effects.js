@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612112043';
-import { canvas, ctx } from './canvas.js?v=202612112043';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112043';
-import { backgroundImage } from './images.js?v=202612112043';
+import { G } from './state.js?v=202612112048';
+import { canvas, ctx } from './canvas.js?v=202612112048';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, canvasLost } from './sprites.js?v=202612112048';
+import { backgroundImage } from './images.js?v=202612112048';
 
 // ===========================
 // Explosion Effects
@@ -39,10 +39,11 @@ export function createExplosion(x, y, radius, duration, particleCount = 50) {
 }
 
 // Five spark colors from red to yellow, drawn once.
-const SPARKS = [0, 64, 128, 192, 255].map((g) => dotSprite(`rgb(255, ${g}, 0)`, 8));
+const sparkSprites = () => [0, 64, 128, 192, 255].map((g) => dotSprite(`rgb(255, ${g}, 0)`, 8));
 
 // Move and draw every spark one step.
 export function updateParticles() {
+  const SPARKS = sparkSprites(); // Looked up each frame so a wiped one gets redrawn.
   for (let i = particles.length - 1; i >= 0; i--) {
     const particle = particles[i];
     if (particle.life > 0) {
@@ -100,17 +101,21 @@ export function drawContain(img) {
 // Scaling a big photo every frame is slow on phones, so it's scaled to the
 // screen once (per photo and screen size) and each frame just copies it.
 const bgCache = document.createElement('canvas');
+const bgCtx = bgCache.getContext('2d', { alpha: false });
 let bgKey = '';
+bgCache.addEventListener('contextlost', () => { bgKey = ''; });
+window.addEventListener('sprites-reset', () => { bgKey = ''; });
 export function drawBackground() {
   if (!G.imagesLoaded.background) return;
   const img = backgroundImage;
   if (!img.complete || !img.naturalWidth) { drawCover(img); return; }
   const key = img.src + '|' + canvas.width + 'x' + canvas.height;
+  if (canvasLost(bgCtx)) bgKey = ''; // Wiped by the phone to save memory: redraw it.
   if (key !== bgKey) {
     bgKey = key;
     bgCache.width = canvas.width;
     bgCache.height = canvas.height;
-    const c = bgCache.getContext('2d', { alpha: false });
+    const c = bgCtx;
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const scale = Math.max(canvas.width / iw, canvas.height / ih);
     const sw = canvas.width / scale, sh = canvas.height / scale;
