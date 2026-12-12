@@ -1,11 +1,11 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121017';
-import { playTitleMusic } from './audio.js?v=202612121017';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121017';
-import { drawCover } from './effects.js?v=202612121017';
-import { fireCooldown } from './config.js?v=202612121017';
-import { highScore, saveScore } from './progress.js?v=202612121017';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121017';
+import { G } from './state.js?v=202612121022';
+import { playTitleMusic } from './audio.js?v=202612121022';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121022';
+import { drawCover } from './effects.js?v=202612121022';
+import { fireCooldown } from './config.js?v=202612121022';
+import { highScore, saveScore } from './progress.js?v=202612121022';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121022';
 
 // ===========================
 // Game Over Handling
@@ -52,12 +52,12 @@ export function gameOver() {
 
   // Score, and the best so far.
   const best = saveScore();
-  ctx.font = '44px "Nasalization", sans-serif';
-  ctx.fillStyle = 'white';
-  ctx.fillText(`SCORE ${(G.score || 0).toLocaleString()}`, canvas.width / 2, canvas.height / 2 + 110);
-  ctx.font = '34px "Nasalization", sans-serif';
-  ctx.fillStyle = best ? '#ffe14d' : 'rgba(255, 255, 255, 0.7)';
-  ctx.fillText(best ? 'NEW HIGH SCORE!!' : `HIGH SCORE ${highScore().toLocaleString()}`, canvas.width / 2, canvas.height / 2 + 170);
+  const px = Math.min(30, canvas.width / 24);
+  const pad = (n) => String(n || 0).padStart(6, '0');
+  const arcade = (text, y, color) => { ctx.fillStyle = '#000'; ctx.fillText(text, canvas.width / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, y); };
+  ctx.font = `${px}px "Arcade", monospace`;
+  arcade(`SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
+  arcade(best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, canvas.height / 2 + 110 + px * 2.2, best ? '#ffe14d' : '#ff4848');
   canvas.style.transform = '';
 
   // Play game over sound.

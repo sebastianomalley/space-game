@@ -1,9 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121017';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121017';
-import { drawCover } from './effects.js?v=202612121017';
-import { highScore, savedWorld } from './progress.js?v=202612121017';
-import { titleBackgroundImage } from './images.js?v=202612121017';
+import { G } from './state.js?v=202612121022';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121022';
+import { drawCover } from './effects.js?v=202612121022';
+import { highScore, savedWorld } from './progress.js?v=202612121022';
+import { titleBackgroundImage } from './images.js?v=202612121022';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -87,11 +87,12 @@ export function drawTitleScreen() {
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
     outlinedText("LOADING\u2026", canvas.width / 2, promptY());
-  } else {
-    ctx.font = '30px "Nasalization", sans-serif';
-    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 400);
-    outlinedText(G.touchMode ? (G.soundReady ? "TAP TO PLAY" : "TAP FOR SOUND") : "PRESS SPACE TO PLAY", canvas.width / 2, promptY());
-    ctx.globalAlpha = 1;
+  } else if (Math.floor(performance.now() / 600) % 2 === 0) {
+    // Blinks on and off, like an old arcade cabinet.
+    ctx.font = `${Math.min(26, canvas.width / 26)}px "Arcade", monospace`;
+    ctx.fillStyle = '#ffe14d';
+    ctx.textAlign = 'center';
+    arcadeText(G.touchMode ? (G.soundReady ? "TAP TO START" : "TAP FOR SOUND") : "PRESS SPACE TO START", canvas.width / 2, promptY(), '#ffe14d');
   }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -102,24 +103,25 @@ export function drawTitleScreen() {
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
-  // One quiet line under the prompt: where you'll start and your best score.
-  // A small New Game button sits low on the screen once there's progress.
+  // Arcade-style score panel: HI-SCORE in red over a big zero-padded number,
+  // then where "start" picks up.
   const world = savedWorld(), best = highScore();
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
-  const parts = [];
-  if (pick > 0) parts.push(`TEST START: LEVEL ${pick}`);
-  else if (world > 1) parts.push(`CONTINUES AT WORLD ${world}`);
-  if (best) parts.push(`BEST GAME ${best.toLocaleString('en-US')}`);
   ctx.textAlign = 'center';
-  if (parts.length) {
-    ctx.font = '22px "Nasalization", sans-serif';
-    ctx.globalAlpha = 0.8;
-    outlinedText(parts.join('  \u00b7  '), canvas.width / 2, promptY() + 52);
-    ctx.globalAlpha = 1;
-  }
+  const px = Math.min(22, canvas.width / 30);
+  let y = promptY() + px * 3.2;
+  ctx.font = `${px}px "Arcade", monospace`;
+  arcadeText('HI-SCORE', canvas.width / 2, y, '#ff4848');
+  y += px * 2;
+  ctx.font = `${Math.round(px * 1.6)}px "Arcade", monospace`;
+  arcadeText(String(best || 0).padStart(6, '0'), canvas.width / 2, y, '#ffffff');
+  y += px * 2.4;
+  ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
+  if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
+  else if (world > 1) arcadeText(`CONTINUE: WORLD ${world}`, canvas.width / 2, y, '#5fe8ff');
   if (world > 1 && !(pick > 0)) {
     const label = G.touchMode ? 'NEW GAME' : 'PRESS N FOR A NEW GAME';
-    ctx.font = '20px "Nasalization", sans-serif';
+    ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
     const w = ctx.measureText(label).width + 36, h = 44;
     const x = canvas.width / 2 - w / 2, y = canvas.height - barHeight - 30 - h;
     G.newGameRect = { x, y, w, h };
@@ -127,7 +129,7 @@ export function drawTitleScreen() {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x, y, w, h);
     ctx.globalAlpha = 0.7;
-    outlinedText(label, canvas.width / 2, y + 30);
+    arcadeText(label, canvas.width / 2, y + 28, '#ffffff');
     ctx.globalAlpha = 1;
   } else {
     G.newGameRect = null;
@@ -178,6 +180,15 @@ function promptY() {
 }
 
 // White text with a thin dark edge so it reads over any photo.
+// Pixel-font text with a hard black drop shadow, like an arcade screen.
+function arcadeText(text, x, y, color) {
+  const d = Math.max(2, Math.round(parseInt(ctx.font, 10) / 8));
+  ctx.fillStyle = '#000';
+  ctx.fillText(text, x + d, y + d);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
 function outlinedText(text, x, y) {
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
