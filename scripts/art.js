@@ -34,3 +34,27 @@ export const bossImages = {
   queen: loadWebp('bosses/queen'),
   darkstar: loadWebp('bosses/darkstar'),
 };
+
+// Painted effects on black: drawn with additive blending, so the black
+// disappears and only the glowing gas shows.
+const loadJpg = (path) => { const img = new Image(); img.src = `assets/images/art/${path}.jpg`; return img; };
+export const fxImages = {
+  vortex: loadJpg('fx/vortex'),
+  gas: loadJpg('fx/gas'),
+  storm: loadJpg('fx/storm'),
+  frost: loadJpg('fx/frost'),
+};
+export const ready = (img) => img && img.complete && img.naturalWidth > 0;
+// Draw an effect image centered at (x, y), d wide, turned by rot, added as light.
+export function drawFx(ctx, img, x, y, d, rot = 0, alpha = 1) {
+  if (!ready(img)) return false;
+  const h = d * img.naturalHeight / img.naturalWidth;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.drawImage(img, -d / 2, -h / 2, d, h);
+  ctx.restore();
+  return true;
+}

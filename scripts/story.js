@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612120837';
-import { canvas, ctx } from './canvas.js?v=202612120837';
-import { worlds } from './levels/index.js?v=202612120837';
-import { shipImages } from './art.js?v=202612120837';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120837';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120837';
-import { arrival } from './sfx.js?v=202612120837';
+import { G } from './state.js?v=202612120843';
+import { canvas, ctx } from './canvas.js?v=202612120843';
+import { worlds } from './levels/index.js?v=202612120843';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612120843';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120843';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120843';
+import { arrival } from './sfx.js?v=202612120843';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {
@@ -109,31 +109,17 @@ function drawWorldFx(fx, W, H, t, fade, ty) {
       ctx.lineTo(W, y + 40); ctx.lineTo(0, y + 40); ctx.fill();
     }
   } else if (fx === 'frost') {
-    // Frost creeping in from all four corners.
+    // Frost creeping in from all four corners (the painted frost, mirrored).
     const grow = Math.min(1, t / 1.5);
-    [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([cx, cy, sx, sy]) => {
-      const reach = Math.min(W, H) * 0.42 * grow;
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
-      g.addColorStop(0, `rgba(220, 245, 255, ${0.45 * fade})`); g.addColorStop(1, 'rgba(220, 245, 255, 0)');
-      ctx.fillStyle = g; ctx.fillRect(cx - reach, cy - reach, reach * 2, reach * 2);
-      ctx.strokeStyle = `rgba(235, 250, 255, ${0.6 * fade})`;
-      ctx.lineWidth = 1.5;
-      FROST.forEach(([a, b, c]) => {
-        const ang = (a * 0.5 + 0.02) * Math.PI;
-        const len = reach * (0.4 + 0.6 * b);
-        const ex = cx + sx * Math.cos(ang) * len, ey = cy + sy * Math.sin(ang) * len;
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
-        for (let k = 1; k <= 3; k++) { // Little feathery side branches.
-          const px = cx + (ex - cx) * k / 4, py = cy + (ey - cy) * k / 4;
-          const bl = len * 0.12 * (1 - k / 5);
-          [-0.6, 0.6].forEach((o) => {
-            const ba = Math.atan2(ey - cy, ex - cx) + o;
-            ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(ba) * bl, py + Math.sin(ba) * bl);
-          });
-        }
-        ctx.stroke();
+    const img = fxImages.frost;
+    if (ready(img)) {
+      const w = Math.min(W, H) * 0.62 * (0.6 + 0.4 * grow), h = w * img.naturalHeight / img.naturalWidth;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * grow;
+      [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(sx, sy); ctx.drawImage(img, 0, 0, w, h); ctx.restore();
       });
-    });
+    }
   } else if (fx === 'gas') {
     // Soft clouds of nebula gas drifting slowly.
     ctx.globalCompositeOperation = 'lighter';
@@ -142,20 +128,10 @@ function drawWorldFx(fx, W, H, t, fade, ty) {
       drawGlow(ctx, glowSprite(i % 2 ? '200, 80, 255' : '255, 80, 200', 0.5), x, y, 120 + c * 220, 0.45 * fade);
     });
   } else if (fx === 'hole') {
-    // A slow whirlpool turning behind the words.
-    const cx = W / 2, cy = ty;
-    drawGlow(ctx, glowSprite('120, 40, 200', 0.6), cx, cy, Math.min(W, H) * 0.5, 0.7 * fade);
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 6; k++) {
-      ctx.beginPath();
-      for (let r = Math.min(W, H) * 0.45; r > 20; r -= 6) {
-        const ang = -t * 0.6 + k * Math.PI / 3 + (Math.min(W, H) * 0.45 - r) * 0.012;
-        const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r * 0.6;
-        if (r === Math.min(W, H) * 0.45) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.strokeStyle = k % 2 ? `rgba(255, 140, 60, ${0.22 * fade})` : `rgba(170, 90, 255, ${0.25 * fade})`;
-      ctx.lineWidth = 3;
-      ctx.stroke();
+    // The painted whirlpool turning slowly behind the words.
+    const d = Math.min(W, H) * 1.05;
+    if (!drawFx(ctx, fxImages.vortex, W / 2, ty, d, t * 0.35, 0.8 * fade)) {
+      drawGlow(ctx, glowSprite('120, 40, 200', 0.6), W / 2, ty, Math.min(W, H) * 0.5, 0.7 * fade);
     }
   }
   ctx.restore();
