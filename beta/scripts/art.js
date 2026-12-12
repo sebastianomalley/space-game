@@ -23,3 +23,14 @@ export const powerupImages = {
   spread: load('powerups/spread'),
   nova: load('powerups/nova'),
 };
+
+// Boss bodies (painted; the game adds the moving effects on top).
+const loadWebp = (path) => { const img = new Image(); img.src = `assets/images/art/${path}.webp`; return img; };
+export const bossImages = {
+  storm: loadWebp('bosses/storm'),
+  comet: loadWebp('bosses/comet'),
+  twins: [loadWebp('bosses/twin_a'), loadWebp('bosses/twin_b')],
+  ring: loadWebp('bosses/ring'),
+  queen: loadWebp('bosses/queen'),
+  darkstar: loadWebp('bosses/darkstar'),
+};
