@@ -76,7 +76,7 @@ export class Sfx {
 // Music fades. iPhones ignore an <audio> element's volume setting, so music
 // is routed through a Web Audio volume control that works everywhere.
 const musicGains = new Map();
-function gainFor(el) {
+export function gainFor(el) {
   if (!ctx) return null;
   if (!musicGains.has(el)) {
     try {
@@ -152,4 +152,22 @@ export function chime(kind) {
     o.start(t0 + at);
     o.stop(t0 + at + 0.25);
   });
+}
+
+// A soft fade-in that doesn't depend on the audio clock: the volume is
+// stepped up a little at a time. Used for the title music, which starts on
+// the very first tap while the phone is still waking its audio up.
+export function softStart(el, to = 1, ms = 4000) {
+  const gain = gainFor(el);
+  const set = (v) => { if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.value = v; } else el.volume = Math.min(1, v * 0.4); };
+  set(0);
+  const p = el.play();
+  if (p && p.catch) p.catch(() => {});
+  const t0 = performance.now();
+  clearInterval(el._softTimer);
+  el._softTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    set(to * k * k);   // Eases in: very quiet at first.
+    if (k >= 1) clearInterval(el._softTimer);
+  }, 50);
 }
