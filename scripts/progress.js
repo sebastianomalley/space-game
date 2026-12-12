@@ -1,6 +1,6 @@
 // Score, high score and saved progress (which world you've reached).
-import { G } from './state.js?v=202612121009';
-import { ctx } from './canvas.js?v=202612121009';
+import { G } from './state.js?v=202612121017';
+import { ctx } from './canvas.js?v=202612121017';
 
 const KEY = 'defender-progress';
 

@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612121009';
-import { G } from './state.js?v=202612121009';
-import { preloadVictoryVideo } from './screens.js?v=202612121009';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121009';
-import { spawnBossAsteroid } from './boss.js?v=202612121009';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121009';
-import { showLevelText } from './hud.js?v=202612121009';
-import { backgroundImage } from './images.js?v=202612121009';
-import { decks } from './levels/music.js?v=202612121009';
-import { resetHazards } from './hazards.js?v=202612121009';
-import { resetPowerups } from './powerups.js?v=202612121009';
-import { createExplosion } from './effects.js?v=202612121009';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121009';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121017';
+import { G } from './state.js?v=202612121017';
+import { preloadVictoryVideo } from './screens.js?v=202612121017';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121017';
+import { spawnBossAsteroid } from './boss.js?v=202612121017';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121017';
+import { showLevelText } from './hud.js?v=202612121017';
+import { backgroundImage } from './images.js?v=202612121017';
+import { decks } from './levels/music.js?v=202612121017';
+import { resetHazards } from './hazards.js?v=202612121017';
+import { resetPowerups } from './powerups.js?v=202612121017';
+import { createExplosion } from './effects.js?v=202612121017';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121017';
 
 // ===========================
 // Level Loading Function
@@ -154,5 +154,7 @@ export function checkLevelMusic() {
   const m = G.gameMusic;
   if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
   if (m.paused) m.play().catch(() => {});
-  fadeMusic(m, 1, 300);
+  if (!m._fadeTimer && musicLevel(m) < 0.95) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back.
+  if (G.debugAudio !== undefined) G.debugAudio = { ctx: audioState(), track: (m.track || '').split('/').pop(), paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };
 }
+window.addEventListener('music-check', () => { if (G.gameStarted && !G.storyActive) checkLevelMusic(); });
