@@ -1,22 +1,22 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612120830';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120830';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120830';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120830';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120830';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120830';
-import { loadLevel } from './levels.js?v=202612120830';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120830';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612120830';
-import { displayVictoryScreen } from './screens.js?v=202612120830';
-import { drawTitleScreen } from './titleScreen.js?v=202612120830';
-import { updateHazards } from './hazards.js?v=202612120830';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612120830';
-import { addScore, drawPopups } from './progress.js?v=202612120830';
-import { drawStory } from './story.js?v=202612120830';
-import { spawnIceWave } from './asteroids.js?v=202612120830';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612120830';
-import { updateLasers } from './weapons.js?v=202612120830';
+import { G } from './state.js?v=202612120850';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120850';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120850';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120850';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120850';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120850';
+import { loadLevel } from './levels.js?v=202612120850';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120850';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612120850';
+import { displayVictoryScreen } from './screens.js?v=202612120850';
+import { drawTitleScreen } from './titleScreen.js?v=202612120850';
+import { updateHazards } from './hazards.js?v=202612120850';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612120850';
+import { addScore, drawPopups } from './progress.js?v=202612120850';
+import { drawStory } from './story.js?v=202612120850';
+import { spawnIceWave } from './asteroids.js?v=202612120850';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612120850';
+import { updateLasers } from './weapons.js?v=202612120850';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -46,8 +46,28 @@ function drawFps(t) {
   ctx.fillText(`${fpsShown} fps  worst ${G.fpsWorstShown || 0}ms`, 20, canvas.height - 26);
 }
 
-// Modify the game loop to include the level text overlay.
+// One frame of the game. If anything in a frame goes wrong, the game keeps
+// running (the next frame still comes) instead of freezing on screen, and on
+// the beta the error is shown small in the corner so it can be reported.
 export function gameLoop(timestamp) {
+  try {
+    frame(timestamp);
+  } catch (e) {
+    G.lastError = (e && e.message ? e.message : String(e)) + (e && e.stack ? ' @ ' + String(e.stack).split('\n')[1] : '');
+    try {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'; ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+      ctx.fillStyle = '#ff8080'; ctx.font = '20px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(G.lastError.slice(0, 120), 10, canvas.height - 14);
+      ctx.restore();
+    } catch (e2) { /* ignore */ }
+    G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
+  }
+}
+
+function frame(timestamp) {
   if (G.isGameOver) {
     // Clear the canvas and display the Game Over screen.
     ctx.clearRect(0, 0, canvas.width, canvas.height);

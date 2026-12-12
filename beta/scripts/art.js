@@ -1,5 +1,7 @@
 // DEFENDER's original artwork (ships, hazards, power-ups), loaded once.
-const load = (path) => { const img = new Image(); img.src = `assets/images/art/${path}.png`; return img; };
+// If a picture fails to download (a bad connection), try once more.
+function retry(img, src) { img.onerror = () => { img.onerror = null; setTimeout(() => { img.src = src + '?r=' + Date.now(); }, 800); }; }
+const load = (path) => { const img = new Image(); const src = `assets/images/art/${path}.png`; retry(img, src); img.src = src; return img; };
 
 // Six marks of the DEFENDER: one per world, upgraded after each boss.
 export const shipImages = [1, 2, 3, 4, 5, 6].map((n) => load(`ships/mk${n}`));
@@ -25,7 +27,7 @@ export const powerupImages = {
 };
 
 // Boss bodies (painted; the game adds the moving effects on top).
-const loadWebp = (path) => { const img = new Image(); img.src = `assets/images/art/${path}.webp`; return img; };
+const loadWebp = (path) => { const img = new Image(); const src = `assets/images/art/${path}.webp`; retry(img, src); img.src = src; return img; };
 export const bossImages = {
   storm: loadWebp('bosses/storm'),
   comet: loadWebp('bosses/comet'),
@@ -37,7 +39,7 @@ export const bossImages = {
 
 // Painted effects on black: drawn with additive blending, so the black
 // disappears and only the glowing gas shows.
-const loadJpg = (path) => { const img = new Image(); img.src = `assets/images/art/${path}.jpg`; return img; };
+const loadJpg = (path) => { const img = new Image(); const src = `assets/images/art/${path}.jpg`; retry(img, src); img.src = src; return img; };
 export const fxImages = {
   vortex: loadJpg('fx/vortex'),
   gas: loadJpg('fx/gas'),

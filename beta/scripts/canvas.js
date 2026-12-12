@@ -1,5 +1,17 @@
+// Safety net: a picture that hasn't finished downloading (or failed) is
+// simply skipped instead of throwing an error that could stall the game.
+{
+  const proto = CanvasRenderingContext2D.prototype;
+  const drawImage = proto.drawImage;
+  proto.drawImage = function (img, ...rest) {
+    if (!img) return;
+    if (img instanceof HTMLImageElement && (!img.complete || !img.naturalWidth)) return;
+    try { return drawImage.call(this, img, ...rest); } catch (e) { /* skip this one picture */ }
+  };
+}
+
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612120830';
+import { G } from './state.js?v=202612120850';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.

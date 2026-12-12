@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612120837';
-import { canvas, ctx } from './canvas.js?v=202612120837';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120837';
-import { targetImage } from './images.js?v=202612120837';
-import { isBossLevel } from './levels/index.js?v=202612120837';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612120837';
-import { sprite } from './sprites.js?v=202612120837';
-import { hurtEffect } from './effects.js?v=202612120837';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612120837';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120837';
-import { shieldBlocks } from './powerups.js?v=202612120837';
-import { flashSound, freezeSound } from './sounds.js?v=202612120837';
+import { G } from './state.js?v=202612120850';
+import { canvas, ctx } from './canvas.js?v=202612120850';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120850';
+import { targetImage } from './images.js?v=202612120850';
+import { isBossLevel } from './levels/index.js?v=202612120850';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612120850';
+import { sprite } from './sprites.js?v=202612120850';
+import { hurtEffect } from './effects.js?v=202612120850';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612120850';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120850';
+import { shieldBlocks } from './powerups.js?v=202612120850';
+import { flashSound, freezeSound } from './sounds.js?v=202612120850';
 
 
 export function freezeRocket(duration = 1) {
@@ -288,6 +288,8 @@ export function drawTargetNormal() {
   // Engine glow flickering under the ship, then the ship itself.
   const { w, h } = shipSize();
   drawEngines(w, h);
-  ctx.drawImage(shipImage(), G.targetX - w / 2, G.targetY - h / 2, w, h);
+  const ship = shipImage();
+  if (ship.complete && ship.naturalWidth) ctx.drawImage(ship, G.targetX - w / 2, G.targetY - h / 2, w, h);
+  else drawGlow(ctx, glowSprite('120, 220, 255', 0.9), G.targetX, G.targetY, 40); // Still loading: a bright marker.
   drawShield();
 }
