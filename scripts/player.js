@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121152';
-import { canvas, ctx } from './canvas.js?v=202612121152';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121152';
-import { targetImage } from './images.js?v=202612121152';
-import { isBossLevel } from './levels/index.js?v=202612121152';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121152';
-import { sprite } from './sprites.js?v=202612121152';
-import { hurtEffect } from './effects.js?v=202612121152';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121152';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121152';
-import { shieldBlocks } from './powerups.js?v=202612121152';
-import { flashSound, freezeSound } from './sounds.js?v=202612121152';
+import { G } from './state.js?v=202612121225';
+import { canvas, ctx } from './canvas.js?v=202612121225';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121225';
+import { targetImage } from './images.js?v=202612121225';
+import { isBossLevel } from './levels/index.js?v=202612121225';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612121225';
+import { sprite } from './sprites.js?v=202612121225';
+import { hurtEffect } from './effects.js?v=202612121225';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612121225';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121225';
+import { shieldBlocks } from './powerups.js?v=202612121225';
+import { flashSound, freezeSound } from './sounds.js?v=202612121225';
 
 
 export function freezeRocket(duration = 1) {
@@ -277,6 +277,25 @@ export function drawShield() {
   ctx.restore();
 }
 
+// Draw the ship banking into a turn, seen from above: moving right, the
+// left wing lifts (stays full size, catches a little light) and the right
+// wing dips away (foreshortens). Moving left, the opposite.
+export function drawBankedShip(img, cx, cy, w, h, r) {
+  const a = Math.min(1, Math.abs(r || 0) / 0.32);
+  if (a < 0.02) { ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); return; }
+  const iw = img.naturalWidth, ih = img.naturalHeight, half = iw / 2;
+  const up = 1 - 0.06 * a, down = 1 - 0.5 * a;      // Width of the raised and the dipped wing.
+  const rightDips = r > 0;
+  const lw = (w / 2) * (rightDips ? up : down), rw = (w / 2) * (rightDips ? down : up);
+  ctx.drawImage(img, 0, 0, half, ih, cx - lw, cy - h / 2, lw, h);       // Left half.
+  ctx.drawImage(img, half, 0, half, ih, cx, cy - h / 2, rw, h);         // Right half.
+  // A soft sheen on the raised wing.
+  const gx = rightDips ? cx - lw * 0.55 : cx + rw * 0.55;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  drawGlow(ctx, glowSprite('255, 255, 255', 0.25), gx, cy, w * 0.3, 0.35 * a);
+  ctx.restore();
+}
+
 export function drawTargetNormal() {
   // Hidden while the big upgraded ship is on screen.
   // Hidden on the between-worlds screens (ship upgrade, world title).
@@ -294,12 +313,9 @@ export function drawTargetNormal() {
   const want = Math.max(-0.32, Math.min(0.32, dx * 0.04));
   G.shipTilt = (G.shipTilt || 0) + (want - (G.shipTilt || 0)) * 0.18;
   ctx.save();
-  // Like tilting a flat card: it narrows, and the side it turns toward dips.
-  const r = G.shipTilt;
-  ctx.translate(G.targetX, G.targetY); ctx.transform(1 - Math.abs(r) * 0.9, r * 0.35, 0, 1, 0, 0); ctx.translate(-G.targetX, -G.targetY);
   drawEngines(w, h);
   const ship = shipImage();
-  if (ship.complete && ship.naturalWidth) ctx.drawImage(ship, G.targetX - w / 2, G.targetY - h / 2, w, h);
+  if (ship.complete && ship.naturalWidth) drawBankedShip(ship, G.targetX, G.targetY, w, h, G.shipTilt);
   else drawGlow(ctx, glowSprite('120, 220, 255', 0.9), G.targetX, G.targetY, 40); // Still loading: a bright marker.
   ctx.restore();
   drawShield();

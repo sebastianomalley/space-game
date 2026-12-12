@@ -1,21 +1,23 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121152';
-import { G } from './state.js?v=202612121152';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121152';
-import { stopTitleMusic } from './audio.js?v=202612121152';
-import { gameLoop } from './gameLoop.js?v=202612121152';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121152';
-import { fireVictoryLaser } from './screens.js?v=202612121152';
-import { savedWorld } from './progress.js?v=202612121152';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121152';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121152';
-import { showLevelBanner } from './levels.js?v=202612121152';
-import { fireWeapon } from './weapons.js?v=202612121152';
+import { levels } from './levels/index.js?v=202612121225';
+import { G } from './state.js?v=202612121225';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121225';
+import { stopTitleMusic } from './audio.js?v=202612121225';
+import { gameLoop } from './gameLoop.js?v=202612121225';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121225';
+import { fireVictoryLaser } from './screens.js?v=202612121225';
+import { savedWorld } from './progress.js?v=202612121225';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121225';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121225';
+import { showLevelBanner } from './levels.js?v=202612121225';
+import { initialsKey } from './scoreboard.js?v=202612121225';
+import { fireWeapon } from './weapons.js?v=202612121225';
 
 // ===========================
 // Event Handlers
 // ===========================
 export function handleKeyDown(e) {
+  if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
   G.keys[e.keyCode] = true; // Track key state.
 
   console.log(`Key pressed: ${e.keyCode}`);

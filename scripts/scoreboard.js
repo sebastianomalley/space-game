@@ -1,0 +1,156 @@
+// The TOP 5 board: arcade-style high scores with three-letter initials,
+// saved on this device. When a run earns a spot, the player enters their
+// initials (tap the arrows, or use the arrow keys and Enter).
+import { G } from './state.js?v=202612121225';
+import { canvas, ctx } from './canvas.js?v=202612121225';
+
+const KEY = 'defender-top';
+const LAST = 'defender-initials';
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SIZE = 5;
+
+function load() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { list = []; }
+  if (!list.length) {
+    // Carry over a best score saved before the board existed.
+    try {
+      const old = (JSON.parse(localStorage.getItem('defender-progress')) || {}).highScore;
+      if (old > 0) list = [{ i: '---', s: old }];
+    } catch (e) { /* nothing saved */ }
+  }
+  return list.sort((a, b) => b.s - a.s).slice(0, SIZE);
+}
+function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* private mode */ } }
+
+export const topScores = () => load();
+export const bestScore = () => (load()[0] || { s: 0 }).s;
+export function qualifies(score) {
+  if (!(score > 0)) return false;
+  const t = load();
+  return t.length < SIZE || score > t[t.length - 1].s;
+}
+export function addTop(initials, score) {
+  const t = load();
+  const entry = { i: initials, s: score, d: Date.now() };
+  t.push(entry);
+  t.sort((a, b) => b.s - a.s || (a === entry ? -1 : 1));
+  const top = t.slice(0, SIZE);
+  save(top);
+  try { localStorage.setItem(LAST, initials); } catch (e) { /* fine */ }
+  return top.indexOf(entry);
+}
+
+// ---------------------------------------------------------------- Drawing
+function arcade(text, x, y, color, size, align = 'center') {
+  ctx.font = `${size}px "Arcade", monospace`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  const d = Math.max(2, Math.round(size / 9));
+  ctx.fillStyle = '#000'; ctx.fillText(text, x + d, y + d);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const RANK = ['1ST', '2ND', '3RD', '4TH', '5TH'];
+const RANK_COLORS = ['#ffe14d', '#ffffff', '#ff9d4d', '#5fe8ff', '#c08cff'];
+
+// The board itself. Returns the height it used.
+export function drawBoard(cx, top, px, highlight = -1) {
+  const list = load();
+  const W = canvas.width;
+  arcade('HI-SCORES', cx, top, '#ff4848', px);
+  if (!list.length) { arcade('000000', cx, top + px * 2.2, '#ffffff', Math.round(px * 1.3)); return px * 3.2; }
+  const row = px * 1.75;
+  const colW = Math.min(W * 0.8, px * 17);
+  list.forEach((e, i) => {
+    const y = top + px * 2.2 + i * row;
+    const on = i === highlight && Math.floor(performance.now() / 300) % 2 === 0;
+    const c = on ? '#ffffff' : RANK_COLORS[i];
+    if (i === highlight) {
+      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = RANK_COLORS[i];
+      ctx.fillRect(cx - colW / 2 - px * 0.6, y - row * 0.45, colW + px * 1.2, row * 0.9); ctx.restore();
+    }
+    arcade(RANK[i], cx - colW / 2, y, c, px, 'left');
+    arcade(e.i, cx - colW * 0.08, y, c, px, 'center');
+    arcade(String(e.s).padStart(6, '0'), cx + colW / 2, y, c, px, 'right');
+  });
+  ctx.textAlign = 'center';
+  return px * 2.2 + list.length * row;
+}
+
+// ---------------------------------------------------------------- Initials entry
+export function startInitials(score, done) {
+  let last = 'AAA';
+  try { last = (localStorage.getItem(LAST) || 'AAA').toUpperCase().replace(/[^A-Z]/g, 'A').padEnd(3, 'A').slice(0, 3); } catch (e) { /* default */ }
+  G.initials = { score, letters: [...last].map((c) => ABC.indexOf(c)), pos: 0, done, rects: [], t0: performance.now() };
+}
+function finish() {
+  const e = G.initials; if (!e) return;
+  const name = e.letters.map((i) => ABC[i]).join('');
+  const rank = addTop(name, e.score);
+  G.initials = null;
+  e.done(rank, name);
+}
+function bump(slot, dir) {
+  const e = G.initials;
+  e.pos = slot;
+  e.letters[slot] = (e.letters[slot] + dir + ABC.length) % ABC.length;
+}
+export function initialsKey(code) {
+  const e = G.initials; if (!e) return false;
+  if (code === 38) bump(e.pos, -1);          // Up.
+  else if (code === 40) bump(e.pos, 1);      // Down.
+  else if (code === 37) e.pos = Math.max(0, e.pos - 1);
+  else if (code === 39) e.pos = Math.min(2, e.pos + 1);
+  else if (code === 13 || code === 32) { if (e.pos < 2 && code === 32) e.pos++; else finish(); }
+  else if (code >= 65 && code <= 90) { e.letters[e.pos] = code - 65; e.pos = Math.min(2, e.pos + 1); }
+  return true;
+}
+export function initialsTap(x, y) {
+  const e = G.initials; if (!e) return false;
+  const hit = e.rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  if (!hit) return true;
+  if (hit.ok) finish();
+  else if (hit.dir) bump(hit.slot, hit.dir);
+  else e.pos = hit.slot;
+  return true;
+}
+export function drawInitials() {
+  const e = G.initials; if (!e) return;
+  const W = canvas.width, H = canvas.height;
+  const t = (performance.now() - e.t0) / 1000;
+  const k = Math.min(1, t / 0.3);
+  ctx.save();
+  ctx.globalAlpha = k;
+  ctx.fillStyle = 'rgba(0, 0, 12, 0.82)';
+  ctx.fillRect(0, 0, W, H);
+  const px = Math.min(26, W / 26);
+  const cy = H * 0.42;
+  arcade('NEW HIGH SCORE!', W / 2, cy - px * 9, Math.floor(t * 3) % 2 ? '#ffe14d' : '#ffffff', Math.round(px * 1.3));
+  arcade(String(e.score).padStart(6, '0'), W / 2, cy - px * 6.6, '#ffffff', Math.round(px * 1.3));
+  arcade('ENTER YOUR INITIALS', W / 2, cy - px * 4, '#5fe8ff', Math.round(px * 0.8));
+  // Three letters, each with an up and a down arrow.
+  const L = Math.round(Math.min(96, W / 8)), gap = L * 1.7;
+  e.rects = [];
+  for (let i = 0; i < 3; i++) {
+    const x = W / 2 + (i - 1) * gap;
+    const sel = i === e.pos;
+    arcade('▲', x, cy - L * 1.05, sel ? '#ffe14d' : '#8890a8', Math.round(L * 0.45));
+    arcade(ABC[e.letters[i]], x, cy, sel ? '#ffe14d' : '#ffffff', L);
+    arcade('▼', x, cy + L * 1.05, sel ? '#ffe14d' : '#8890a8', Math.round(L * 0.45));
+    if (sel && Math.floor(t * 2.5) % 2 === 0) { ctx.fillStyle = '#ffe14d'; ctx.fillRect(x - L * 0.45, cy + L * 0.6, L * 0.9, 6); }
+    e.rects.push({ x: x - gap / 2, y: cy - L * 1.6, w: gap, h: L * 1.1, slot: i, dir: -1 });
+    e.rects.push({ x: x - gap / 2, y: cy + L * 0.5, w: gap, h: L * 1.1, slot: i, dir: 1 });
+    e.rects.push({ x: x - gap / 2, y: cy - L * 0.5, w: gap, h: L, slot: i });
+  }
+  // OK button.
+  const bw = px * 8, bh = px * 2.6, bx = W / 2 - bw / 2, by = cy + L * 2.1;
+  const face = ctx.createLinearGradient(0, by, 0, by + bh);
+  face.addColorStop(0, '#ff5cf0'); face.addColorStop(1, '#8a2cff');
+  ctx.fillStyle = '#5a1180'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by + 6, bw, bh, 12) : ctx.rect(bx, by + 6, bw, bh); ctx.fill();
+  ctx.fillStyle = face; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 12) : ctx.rect(bx, by, bw, bh); ctx.fill();
+  ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.stroke();
+  arcade('OK', W / 2, by + bh / 2 + 2, '#ffffff', px);
+  e.rects.push({ x: bx, y: by, w: bw, h: bh + 6, ok: true });
+  arcade(G.touchMode ? 'TAP THE ARROWS, THEN OK' : 'ARROWS TO PICK · ENTER WHEN DONE', W / 2, by + bh + px * 2.4, '#8890a8', Math.round(px * 0.7));
+  ctx.restore();
+}

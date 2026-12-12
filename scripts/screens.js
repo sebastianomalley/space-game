@@ -1,13 +1,15 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121152';
-import { playTitleMusic } from './audio.js?v=202612121152';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121152';
-import { drawCover } from './effects.js?v=202612121152';
-import { fireCooldown } from './config.js?v=202612121152';
-import { shipImages } from './art.js?v=202612121152';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121152';
-import { highScore, saveScore } from './progress.js?v=202612121152';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121152';
+import { G } from './state.js?v=202612121225';
+import { playTitleMusic } from './audio.js?v=202612121225';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121225';
+import { drawCover } from './effects.js?v=202612121225';
+import { fireCooldown } from './config.js?v=202612121225';
+import { shipImages } from './art.js?v=202612121225';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121225';
+import { highScore, saveScore } from './progress.js?v=202612121225';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612121225';
+import { drawBankedShip } from './player.js?v=202612121225';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121225';
 
 // ===========================
 // Game Over Handling
@@ -64,6 +66,30 @@ export function gameOver() {
 
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
+
+  // A top-5 score: enter initials, see the board, then back to the title.
+  if (qualifies(G.score)) {
+    setTimeout(() => {
+      startInitials(G.score, (rank) => {
+        G.boardRank = rank; G.boardAt = performance.now();
+        setTimeout(() => location.reload(), 6000);
+      });
+      const loop = () => {
+        if (!G.initials && G.boardAt === undefined) return;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = '90px "Nasalization", sans-serif'; fitFont('GAME OVER', canvas.width * 0.7);
+        ctx.fillStyle = 'red'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height * 0.18);
+        ctx.restore();
+        if (G.initials) drawInitials();
+        else drawBoard(canvas.width / 2, canvas.height * 0.32, Math.min(30, canvas.width / 24), G.boardRank);
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }, 2500);
+    return;
+  }
 
   // Reload the game after a delay.
   setTimeout(() => {
@@ -206,9 +232,8 @@ function drawVictoryLap(lt, W, H) {
     if (G.victoryShip) Object.assign(G.victoryShip, { y, h });
     ctx.save();
     ctx.translate(x, y); ctx.rotate(ang);
-    if (tilt) ctx.transform(1 - Math.abs(tilt) * 0.9, tilt * 0.35, 0, 1, 0, 0);   // Banks like a tilted card.
     drawGlow(ctx, glowSprite('255, 170, 60', 0.9), 0, h * 0.45, 26 + Math.random() * 6, 0.9);
-    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    drawBankedShip(img, 0, 0, w, h, tilt);   // Banks into turns: the outside wing lifts.
     ctx.restore();
   }
 
@@ -232,7 +257,14 @@ function drawVictoryLap(lt, W, H) {
   if (count < 1 && Math.floor(st * 12) > lapTicks) { lapTicks = Math.floor(st * 12); }
   if (count >= 1) {
     const sl = st - 1.6;
-    if (victoryNewBest) {
+    if (!G.initialsAsked && sl > 2.6 && qualifies(G.score)) {
+      G.initialsAsked = true;
+      startInitials(G.score, (rank) => { G.victoryBoard = rank; });
+    }
+    if (G.victoryBoard !== undefined) {
+      ctx.textBaseline = 'middle';
+      drawBoard(W / 2, H * 0.33, px * 0.9, G.victoryBoard);
+    } else if (victoryNewBest) {
       if (!lapSlammed) {
         lapSlammed = true;
         lapBurst(W, H, W * 0.15, H * 0.42, 50); lapBurst(W, H, W * 0.85, H * 0.42, 50); lapBurst(W, H, W * 0.5, H * 0.56, 60);
@@ -345,6 +377,7 @@ export async function displayVictoryScreen() {
   victoryStart = performance.now();
   G.victoryFired = false;
   lapTrail = []; lapSparks = []; lapNextBurst = 0; lapSlammed = false; lapTicks = 0;
+  G.initialsAsked = false; G.victoryBoard = undefined; G.initials = null;
   G.victoryShip = null; G.victoryReady = false; G.victoryHint = 0;
   if (G.victoryScreenActive) {
     console.log("Victory screen already active. Skipping duplicate call.");
@@ -418,6 +451,7 @@ export async function displayVictoryScreen() {
     });
 
     drawVictoryText((performance.now() - victoryStart) / 1000, frameCount);
+    drawInitials();
     // Request the next animation frame.
     frameCount++;
     requestAnimationFrame(drawVictoryScreen);
@@ -459,8 +493,9 @@ export async function displayVictoryScreen() {
   flashSound.pause(); 
   flashSound.currentTime = 0;
 
-  // Reset scene after victory screen.
-  setTimeout(() => {
+  // Reset scene after victory screen (not while initials are being entered).
+  const later = (fn, ms) => setTimeout(() => (G.initials ? later(fn, 3000) : fn()), ms);
+  later(() => {
     console.log("Resetting scene...");
     G.victoryScreenActive = false; // Allow re-triggering if necessary.
   playTitleMusic(); // Start title music for the next screen.
@@ -475,7 +510,7 @@ export function fireVictoryLaser() {
     console.warn("Victory screen not active, cannot fire laser.");
     return; 
   }
-  if (!G.victoryReady || !G.victoryShip) return;   // Only once the lap is done.
+  if (!G.victoryReady || !G.victoryShip || G.initials) return;   // Only once the lap is done.
   const now = Date.now(); // Current time in milliseconds.
   if (now - G.lastFireTime < fireCooldown) {
     return; // Too soon to fire another laser.

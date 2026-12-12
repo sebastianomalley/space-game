@@ -1,10 +1,11 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121152';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121152';
-import { drawCover } from './effects.js?v=202612121152';
-import { highScore, savedWorld } from './progress.js?v=202612121152';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121152';
-import { titleBackgroundImage } from './images.js?v=202612121152';
+import { G } from './state.js?v=202612121225';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121225';
+import { drawCover } from './effects.js?v=202612121225';
+import { highScore, savedWorld } from './progress.js?v=202612121225';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121225';
+import { drawBoard } from './scoreboard.js?v=202612121225';
+import { titleBackgroundImage } from './images.js?v=202612121225';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -112,13 +113,10 @@ export function drawTitleScreen() {
   const px = Math.min(22, canvas.width / 30);
   // Placed lower, with room above (the logo and photo) and below (the button).
   const btnTop = canvas.height - 100 - 30 - 60;
-  let y = promptY() + Math.max(px * 4.5, (btnTop - promptY()) * 0.3);
-  ctx.font = `${px}px "Arcade", monospace`;
-  arcadeText('HI-SCORE', canvas.width / 2, y, '#ff4848');
-  y += px * 2;
-  ctx.font = `${Math.round(px * 1.6)}px "Arcade", monospace`;
-  arcadeText(String(best || 0).padStart(6, '0'), canvas.width / 2, y, '#ffffff');
-  y += px * 2.4;
+  let y = promptY() + Math.max(px * 4, (btnTop - promptY()) * 0.2);
+  // The TOP 5 board (initials and scores).
+  y += drawBoard(canvas.width / 2, y, px) + px * 1.4;
+  ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
   else if (world > 1) arcadeText(`CONTINUE: WORLD ${world}`, canvas.width / 2, y, '#5fe8ff');
