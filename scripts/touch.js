@@ -3,15 +3,16 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612111937';
-import { canvas } from './canvas.js?v=202612111937';
-import { targetRadius } from './config.js?v=202612111937';
-import { levels, isBossLevel } from './levels/index.js?v=202612111937';
-import { unlockTitleMusic } from './audio.js?v=202612111937';
-import { startGame } from './input.js?v=202612111937';
-import { fireWeapon } from './weapons.js?v=202612111937';
-import { fireVictoryLaser } from './screens.js?v=202612111937';
-import * as sounds from './sounds.js?v=202612111937';
+import { G } from './state.js?v=202612111945';
+import { canvas } from './canvas.js?v=202612111945';
+import { targetRadius } from './config.js?v=202612111945';
+import { levels, isBossLevel } from './levels/index.js?v=202612111945';
+import { fadeMusic } from './sfx.js?v=202612111945';
+import { unlockTitleMusic } from './audio.js?v=202612111945';
+import { startGame } from './input.js?v=202612111945';
+import { fireWeapon } from './weapons.js?v=202612111945';
+import { fireVictoryLaser } from './screens.js?v=202612111945';
+import * as sounds from './sounds.js?v=202612111945';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -89,15 +90,22 @@ export function setupTouch() {
 // On the first tap, start every sound silently and stop it right away so the
 // game can play them later.
 function primeSounds() {
+  // iPhones only let a track play later if it has been started once during a
+  // tap. Each track is started and stopped here with its volume at zero (not
+  // just muted, which could let a tiny blip through as it stopped).
   const all = [...new Set([...Object.values(sounds), ...levels.map((l) => l.music)])];
   all.forEach((a) => {
     if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic) return;
+    fadeMusic(a, 0, 0);
     a.muted = true;
     const p = a.play();
     const done = () => {
+      if (a === G.gameMusic) { a.muted = false; return; } // Music that just started for real.
+      a.pause();
+      a.currentTime = 0;
       a.muted = false;
-      if (a !== G.gameMusic) { a.pause(); a.currentTime = 0; } // Don't stop music that just started.
+      setTimeout(() => { if (a !== G.gameMusic && a.paused) fadeMusic(a, 1, 0); }, 150); // Ready at full volume.
     };
-    if (p && p.then) p.then(done, () => { a.muted = false; }); else done();
+    if (p && p.then) p.then(done, () => { a.muted = false; fadeMusic(a, 1, 0); }); else done();
   });
 }

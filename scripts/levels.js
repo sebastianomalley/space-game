@@ -1,13 +1,13 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612111937';
-import { G } from './state.js?v=202612111937';
-import { preloadVictoryVideo } from './screens.js?v=202612111937';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612111937';
-import { spawnBossAsteroid } from './boss.js?v=202612111937';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111937';
-import { showLevelText } from './hud.js?v=202612111937';
-import { backgroundImage } from './images.js?v=202612111937';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612111937';
+import { fadeMusic } from './sfx.js?v=202612111945';
+import { G } from './state.js?v=202612111945';
+import { preloadVictoryVideo } from './screens.js?v=202612111945';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612111945';
+import { spawnBossAsteroid } from './boss.js?v=202612111945';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111945';
+import { showLevelText } from './hud.js?v=202612111945';
+import { backgroundImage } from './images.js?v=202612111945';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612111945';
 
 // ===========================
 // Level Loading Function
