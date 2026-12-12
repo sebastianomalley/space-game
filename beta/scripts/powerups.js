@@ -2,15 +2,15 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { G } from './state.js?v=202612120807';
-import { canvas, ctx } from './canvas.js?v=202612120807';
-import { powerupImages } from './art.js?v=202612120807';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120807';
-import { createExplosion } from './effects.js?v=202612120807';
-import { showLevelText } from './hud.js?v=202612120807';
-import { chime } from './sfx.js?v=202612120807';
-import { addScore } from './progress.js?v=202612120807';
-import { shipSize } from './ship.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { canvas, ctx } from './canvas.js?v=202612120826';
+import { powerupImages } from './art.js?v=202612120826';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120826';
+import { createExplosion } from './effects.js?v=202612120826';
+import { showLevelText } from './hud.js?v=202612120826';
+import { chime } from './sfx.js?v=202612120826';
+import { addScore } from './progress.js?v=202612120826';
+import { shipSize } from './ship.js?v=202612120826';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', weight: 34 },
@@ -20,7 +20,7 @@ export const POWERUPS = {
   life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', weight: 8 },
 };
 const SIZE = 58; // Capsule size on screen.
-const RAPID_MS = 8000, SPREAD_MS = 10000;
+const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
 
 function pickKind() {
   let r = Math.random() * Object.values(POWERUPS).reduce((t, p) => t + p.weight, 0);
@@ -52,6 +52,7 @@ export function timedDrops(dt, every) {
 
 export function updatePowerups(dt) {
   const now = performance.now();
+  if (G.shield && now > (G.shieldUntil || 0)) G.shield = false; // Shield wears off.
   G.powerups = G.powerups.filter((p) => {
     p.t += dt / 60;
     p.y += 1.1 * dt; // Slow drift so you can get to it.
@@ -82,7 +83,7 @@ function collect(kind, x, y, now) {
   createExplosion(x, y, 30, 12, 20);
   showLevelText(info.label, '', 70);
   addScore(100, x, y);
-  if (kind === 'shield') G.shield = true;
+  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; }
   else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
   else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS;
   else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
@@ -143,7 +144,7 @@ export function drawPowerupEffects(dt) {
 export function drawActivePowerups() {
   const now = performance.now();
   const list = [];
-  if (G.shield) list.push(['shield', 1]);
+  if (G.shield) list.push(['shield', ((G.shieldUntil || now) - now) / SHIELD_MS]);
   if (now < (G.rapidUntil || 0)) list.push(['rapid', (G.rapidUntil - now) / RAPID_MS]);
   if (now < (G.spreadUntil || 0)) list.push(['spread', (G.spreadUntil - now) / SPREAD_MS]);
   const y = canvas.height - (G.bossAsteroid ? 210 : 70);

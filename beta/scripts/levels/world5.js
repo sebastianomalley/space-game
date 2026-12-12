@@ -1,10 +1,10 @@
 // World 5: The Nebula. Four levels, then a boss.
-import { music } from './music.js?v=202612120807';
+import { music } from './music.js?v=202612120826';
 
 export default {
   world: 5,
   name: 'THE NEBULA',
-  briefing: "Energy clouds will slow your engines. Mines and drones guard the way to the source. Five-way spread online.",
+  briefing: "Energy clouds will slow your engines. Mines and drones guard the way to the source. Stronger lasers online.",
   levels: [
   { // Level 21
     goal: { destroy: 18 }, spawnRolls: 3, speed: 1.25, mineChance: 0.06, cloudEvery: 10, powerupEvery: 17,

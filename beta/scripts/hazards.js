@@ -1,12 +1,12 @@
 // World hazards beyond falling objects: lightning storms (Gas Giants),
 // energy clouds that slow the ship (Nebula), the black hole's pull (Black
 // Hole), plus how mines and drones behave once they're on screen.
-import { G } from './state.js?v=202612120807';
-import { canvas, ctx } from './canvas.js?v=202612120807';
-import { createExplosion, hurtEffect } from './effects.js?v=202612120807';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120807';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612120807';
-import { addScore } from './progress.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { canvas, ctx } from './canvas.js?v=202612120826';
+import { createExplosion, hurtEffect } from './effects.js?v=202612120826';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120826';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612120826';
+import { addScore } from './progress.js?v=202612120826';
 
 const sec = (dt) => dt / 60;
 
@@ -105,7 +105,26 @@ function updateGravity(dt, settings) {
   }
   ctx.restore();
   ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(w.x, w.y, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.fill();
+  // Inside: spiral arms whirling inward like a tornado, around a glowing rim.
+  ctx.save();
+  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.clip();
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 4; k++) {
+    ctx.beginPath();
+    for (let r = 44; r > 3; r -= 2) {
+      const a = -w.t * 3.2 + k * Math.PI / 2 + (44 - r) * 0.14;
+      const px = w.x + Math.cos(a) * r, py = w.y + Math.sin(a) * r;
+      if (r === 44) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = k % 2 ? 'rgba(120, 70, 220, 0.75)' : 'rgba(60, 40, 140, 0.8)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255, 150, 70, 0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.stroke();
 
   // Pull the ship (stronger when close), and nudge everything else.
   const dx = w.x - G.targetX, dy = w.y - G.targetY, d = Math.hypot(dx, dy) || 1;

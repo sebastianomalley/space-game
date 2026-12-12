@@ -1,27 +1,27 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612120807';
-import { stopGameMusic } from './audio.js?v=202612120807';
-import { canvas, ctx } from './canvas.js?v=202612120807';
-import { freezeDuration, targetRadius } from './config.js?v=202612120807';
-import { createExplosion } from './effects.js?v=202612120807';
-import { freezeRocket } from './player.js?v=202612120807';
-import { displayVictoryScreen } from './screens.js?v=202612120807';
-import { bossExplosionSound } from './sounds.js?v=202612120807';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120807';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120807';
-import { showLevelText } from './hud.js?v=202612120807';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120807';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120807';
-import { backgroundImage } from './images.js?v=202612120807';
-import { art } from './art.js?v=202612120807';
-import { spawnDroneAt } from './asteroids.js?v=202612120807';
-import { addScore } from './progress.js?v=202612120807';
-import { saveScore, saveWorldReached } from './progress.js?v=202612120807';
-import { ENDING, briefing, showStory } from './story.js?v=202612120807';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120807';
-import { chime } from './sfx.js?v=202612120807';
-import { loadLevel } from './levels.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { stopGameMusic } from './audio.js?v=202612120826';
+import { canvas, ctx } from './canvas.js?v=202612120826';
+import { freezeDuration, targetRadius } from './config.js?v=202612120826';
+import { createExplosion } from './effects.js?v=202612120826';
+import { freezeRocket } from './player.js?v=202612120826';
+import { displayVictoryScreen } from './screens.js?v=202612120826';
+import { bossExplosionSound } from './sounds.js?v=202612120826';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120826';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120826';
+import { showLevelText } from './hud.js?v=202612120826';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120826';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120826';
+import { backgroundImage } from './images.js?v=202612120826';
+import { art } from './art.js?v=202612120826';
+import { spawnDroneAt } from './asteroids.js?v=202612120826';
+import { addScore } from './progress.js?v=202612120826';
+import { saveScore, saveWorldReached } from './progress.js?v=202612120826';
+import { ENDING, briefing, showStory } from './story.js?v=202612120826';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120826';
+import { chime } from './sfx.js?v=202612120826';
+import { loadLevel } from './levels.js?v=202612120826';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -104,7 +104,7 @@ export function spawnBossAsteroid() {
     boss.bodies = [body(canvas.width / 2 - 160, 300, 75, hits / 2), body(canvas.width / 2 + 160, 300, 75, hits / 2)];
     boss.bodies[1].hue = 'purple';
   } else {
-    boss.bodies = [body(canvas.width / 2, 100, kind === 'final' ? 120 : kind === 'comet' ? 80 : 100, hits)];
+    boss.bodies = [body(canvas.width / 2, 100, kind === 'final' ? 130 : kind === 'comet' ? 80 : 100, hits)];
   }
   if (kind === 'ring') {
     boss.bodies[0].radius = 85;
@@ -182,7 +182,7 @@ function bossDefeated() {
 
   if (isFinalLevel(G.currentLevel)) {
     // The last boss: the ending, then the victory screen.
-    saveScore();
+    G.finalNewBest = saveScore();
     G.levelAdvancing = true;
     setTimeout(() => {
       G.asteroids = [];
@@ -378,19 +378,74 @@ function drawTwinBody(b) {
   else sphere(b, 'twinO', '#ffd090', '#d0461a', '#300a00');
 }
 
+// Dark Star: a black, burning monstrosity. A ring of fire licks around a
+// pitch-black core split by glowing molten cracks, with orange lightning
+// crackling off it. Once it's badly hurt the fire turns white-hot red.
+function darkStarCracks(boss, r) {
+  if (!boss.cracks) {
+    boss.cracks = Array.from({ length: 7 }, () => {
+      let a = Math.random() * Math.PI * 2, d = r * (0.15 + Math.random() * 0.3);
+      const pts = [[Math.cos(a) * d, Math.sin(a) * d]];
+      for (let j = 0; j < 5; j++) { a += (Math.random() - 0.5) * 0.9; d = Math.min(r * 0.92, d + r * 0.14); pts.push([Math.cos(a) * d, Math.sin(a) * d]); }
+      return pts;
+    });
+  }
+  return boss.cracks;
+}
 function drawDarkStar(b, boss) {
   const enraged = boss.currentHits > boss.hitsRequired / 2;
-  glowAt(enraged ? 'rgba(255, 30, 60, 0.35)' : 'rgba(150, 40, 255, 0.3)', b.x, b.y, b.radius + 18 + Math.sin(Date.now() / 140) * 10);
-  sphere(b, enraged ? 'darkR' : 'darkP', enraged ? '#ff5050' : '#b04cff', '#3a0a40', '#000000');
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.5;
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x + Math.cos(angle) * (b.radius + 40), b.y + Math.sin(angle) * (b.radius + 40));
+  const t = Date.now() / 1000;
+  const r = b.radius;
+  const fire = enraged ? ['255, 60, 30', '255, 230, 200'] : ['255, 120, 20', '255, 200, 60'];
+
+  // Deep red haze behind it.
+  drawGlow(ctx, glowSprite(enraged ? '200, 20, 10' : '150, 30, 0', 0.6), b.x, b.y, r * 2.3, 0.9);
+
+  // Ring of fire: flame tongues circling and flickering around the edge.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + t * (enraged ? 0.9 : 0.5);
+    const flick = 0.75 + 0.25 * Math.sin(t * 9 + i * 1.7) + Math.random() * 0.15;
+    const d = r * (1.02 + 0.08 * Math.sin(t * 4 + i));
+    drawGlow(ctx, glowSprite(fire[i % 2], 0.85), b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, r * 0.42 * flick, 0.8);
   }
-  ctx.strokeStyle = `rgba(210, 120, 255, ${Math.random() * 0.5 + 0.5})`;
-  ctx.lineWidth = Math.random() * 2 + 1;
+  ctx.restore();
+
+  // The pitch-black core, with only a thin ember rim where the fire meets it.
+  const core = ctx.createRadialGradient(b.x - r * 0.25, b.y - r * 0.25, r * 0.1, b.x, b.y, r);
+  core.addColorStop(0, '#0d0503');
+  core.addColorStop(0.85, '#020000');
+  core.addColorStop(1, '#3a0d00');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = enraged ? 'rgba(255, 70, 40, 0.9)' : 'rgba(255, 150, 40, 0.85)';
+  ctx.lineWidth = 3;
   ctx.stroke();
+
+  // Molten cracks pulsing across the surface.
+  const glowA = 0.55 + 0.45 * Math.sin(t * 5);
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  darkStarCracks(boss, r).forEach((pts) => {
+    for (const [w, c] of [[7, `rgba(255, 110, 20, ${0.35 * glowA})`], [2.5, `rgba(255, 210, 90, ${0.9 * glowA})`]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(b.x + px, b.y + py) : ctx.moveTo(b.x + px, b.y + py)));
+      ctx.stroke();
+    }
+  });
+
+  // Orange lightning crackling off the edge.
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < (enraged ? 5 : 3); k++) {
+    let a = Math.random() * Math.PI * 2, d = r * 0.95;
+    ctx.beginPath(); ctx.moveTo(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d);
+    for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * 0.5; d += 14 + Math.random() * 16; ctx.lineTo(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d); }
+    ctx.strokeStyle = `rgba(255, ${enraged ? 120 : 190}, 60, ${0.5 + Math.random() * 0.5})`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+  ctx.restore();
   if (boss.mode === 'windup') aimMarker(boss, b);
 }
 
@@ -421,8 +476,10 @@ export function drawBossAsteroid() {
       const t = b.flash / 10;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow(ctx, glowSprite('255, 110, 20', 0.9), b.x, b.y, b.radius * 1.7, t * 0.9);
-      drawGlow(ctx, glowSprite('255, 235, 200', 0.8), b.x, b.y, b.radius * 0.95, t * 0.55);
+      // The Dark Star stays black when hit: only its cracks and edge flare.
+      const dark = boss.kind === 'final';
+      drawGlow(ctx, glowSprite('255, 110, 20', 0.9), b.x, b.y, b.radius * 1.7, t * (dark ? 0.25 : 0.9));
+      if (!dark) drawGlow(ctx, glowSprite('255, 235, 200', 0.8), b.x, b.y, b.radius * 0.95, t * 0.55);
       ctx.strokeStyle = `rgba(255, 190, 80, ${t})`;
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
@@ -531,11 +588,13 @@ export function drawBossLightning(projectile) {
   });
 
   // Blue glow (a wide faint stroke), then the bright bolt on top.
+  // Blue for the Storm; fiery orange for the Dark Star.
+  const fiery = G.bossAsteroid && G.bossAsteroid.kind === 'final';
   ctx.lineWidth = 14;
-  ctx.strokeStyle = 'rgba(0, 0, 255, 0.25)';
+  ctx.strokeStyle = fiery ? 'rgba(255, 90, 0, 0.3)' : 'rgba(0, 0, 255, 0.25)';
   ctx.stroke();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(173, 216, 230, 0.8)'; // Lightning color.
+  ctx.strokeStyle = fiery ? 'rgba(255, 220, 120, 0.9)' : 'rgba(173, 216, 230, 0.8)'; // Lightning color.
   ctx.stroke();
   ctx.restore();
 }

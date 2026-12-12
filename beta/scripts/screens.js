@@ -1,11 +1,11 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612120807';
-import { playTitleMusic } from './audio.js?v=202612120807';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120807';
-import { drawCover } from './effects.js?v=202612120807';
-import { fireCooldown } from './config.js?v=202612120807';
-import { highScore, saveScore } from './progress.js?v=202612120807';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { playTitleMusic } from './audio.js?v=202612120826';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120826';
+import { drawCover } from './effects.js?v=202612120826';
+import { fireCooldown } from './config.js?v=202612120826';
+import { highScore, saveScore } from './progress.js?v=202612120826';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120826';
 
 // ===========================
 // Game Over Handling
@@ -99,8 +99,95 @@ export function preloadVictoryVideo() {
   return victoryVideo;
 }
 
+// The words build one at a time, so the win lands as a moment:
+// CONGRATULATIONS, then EARTH IS SAFE, THANKS TO YOU, DEFENDER, then
+// YOU'RE THE HERO and the final score. One simple hint sits at the bottom
+// until the player fires their first celebration shot, then it fades away.
+let victoryStart = 0, victoryNewBest = false;
+const VICTORY_LINES = [
+  { at: 1.6, text: 'EARTH IS SAFE', size: 64, color: '255, 255, 255', y: 0.40 },
+  { at: 3.4, text: 'THANKS TO YOU, DEFENDER', size: 44, color: '200, 235, 255', y: 0.49 },
+  { at: 5.4, text: "YOU'RE THE HERO!!", size: 80, color: '255, 205, 70', y: 0.60, glow: true },
+];
+function fadeIn(t, at, dur = 0.8) { return Math.max(0, Math.min(1, (t - at) / dur)); }
+function drawVictoryText(t, frameCount) {
+  const W = canvas.width, H = canvas.height;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // A soft dark band behind the words so they read over the video.
+  const band = ctx.createLinearGradient(0, 0, 0, H * 0.8);
+  band.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+  band.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, 0, W, H * 0.8);
+
+  // CONGRATULATIONS!! punches in, then keeps shimmering through the colors.
+  const pop = fadeIn(t, 0, 0.5);
+  const scale = 1.6 - 0.6 * (1 - Math.pow(1 - pop, 3)) + 0.03 * Math.sin(t * 4);
+  const hue = (frameCount * 2) % 360;
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, `hsl(${hue}, 100%, 60%)`);
+  grad.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
+  grad.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 60%)`);
+  ctx.globalAlpha = pop;
+  ctx.font = '130px "Nasalization", sans-serif';
+  fitFont('CONGRATULATIONS!!', W * 0.9);
+  ctx.translate(W / 2, H * 0.27); ctx.scale(scale, scale);
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.6)'; ctx.shadowBlur = 25;
+  ctx.fillStyle = grad;
+  ctx.fillText('CONGRATULATIONS!!', 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // The lines that follow, each rising gently into place.
+  VICTORY_LINES.forEach((line) => {
+    const a = fadeIn(t, line.at);
+    if (!a) return;
+    ctx.globalAlpha = a;
+    ctx.font = `${line.size}px "Nasalization", sans-serif`;
+    fitFont(line.text, W * 0.88);
+    ctx.shadowColor = line.glow ? 'rgba(255, 170, 40, 0.9)' : 'rgba(0, 0, 0, 0.8)';
+    ctx.shadowBlur = line.glow ? 30 + 10 * Math.sin(t * 3) : 12;
+    ctx.fillStyle = `rgb(${line.color})`;
+    ctx.fillText(line.text, W / 2, H * line.y + (1 - a) * 30);
+  });
+
+  // Final score.
+  const s = fadeIn(t, 7.2);
+  if (s) {
+    ctx.globalAlpha = s;
+    ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+    const score = 'FINAL SCORE ' + (G.score || 0).toLocaleString('en-US');
+    ctx.font = '34px "Nasalization", sans-serif';
+    fitFont(score, W * 0.85);
+    ctx.fillStyle = 'white';
+    ctx.fillText(score, W / 2, H * 0.69);
+    if (victoryNewBest) {
+      ctx.font = '28px "Nasalization", sans-serif';
+      ctx.fillStyle = `hsl(${hue}, 100%, 70%)`;
+      ctx.fillText('NEW HIGH SCORE!!', W / 2, H * 0.69 + 44);
+    }
+  }
+
+  // One simple hint, gone once they start celebrating.
+  if (!G.victoryFired) G.victoryHint = Math.min(1, fadeIn(t, 2.2));
+  else G.victoryHint = Math.max(0, (G.victoryHint || 0) - 0.04);
+  if (G.victoryHint > 0) {
+    const hint = G.touchMode ? 'TAP TO CELEBRATE \u00b7 DRAG TO AIM' : 'SPACE TO CELEBRATE \u00b7 ARROWS TO AIM';
+    ctx.globalAlpha = G.victoryHint * (0.6 + 0.4 * Math.sin(t * 3));
+    ctx.shadowBlur = 8;
+    ctx.font = '28px "Nasalization", sans-serif';
+    fitFont(hint, W * 0.85);
+    ctx.fillStyle = 'white';
+    ctx.fillText(hint, W / 2, H * 0.86);
+  }
+  ctx.restore();
+}
+
 export async function displayVictoryScreen() {
-  saveScore(); // Keep the final score.
+  victoryNewBest = saveScore() || !!G.finalNewBest; // Keep the final score.
+  victoryStart = performance.now();
+  G.victoryFired = false;
   if (G.victoryScreenActive) {
     console.log("Victory screen already active. Skipping duplicate call.");
     return;
@@ -174,33 +261,7 @@ export async function displayVictoryScreen() {
       return true;
     });
 
-    // Draw the victory message.
-    const baseHue = (frameCount * 2) % 360; // Animate the gradient hue.
-    const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-    gradient.addColorStop(0, `hsl(${baseHue}, 100%, 50%)`);
-    gradient.addColorStop(0.5, `hsl(${(baseHue + 120) % 360}, 100%, 50%)`);
-    gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
-
-    ctx.font = '150px "Nasalization", sans-serif';
-    fitFont("CONGRATULATIONS!!", canvas.width * 0.94);
-    ctx.fillStyle = gradient;
-    ctx.textAlign = "center";
-    ctx.fillText("CONGRATULATIONS!!", canvas.width / 2, canvas.height / 2 - 60);
-
-    // Blinking text below the victory message.
-    if (frameCount % 60 < 30) {
-      ctx.font = '35px "Nasalization", sans-serif';
-      fitFont("CELEBRATE WITH YOUR LASERS!", canvas.width * 0.92);
-      ctx.fillStyle = "white";
-      ctx.fillText("CELEBRATE WITH YOUR LASERS!", canvas.width / 2, canvas.height / 2 + 40);
-    }
-    // Phones: show how to aim, since there are no arrow keys.
-    if (G.touchMode) {
-      ctx.font = '30px "Nasalization", sans-serif';
-      fitFont("TAP TO FIRE \u00b7 HOLD AND DRAG TO AIM", canvas.width * 0.9);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.fillText("TAP TO FIRE \u00b7 HOLD AND DRAG TO AIM", canvas.width / 2, canvas.height / 2 + 110);
-    }
+    drawVictoryText((performance.now() - victoryStart) / 1000, frameCount);
     // Request the next animation frame.
     frameCount++;
     requestAnimationFrame(drawVictoryScreen);
@@ -253,6 +314,7 @@ export async function displayVictoryScreen() {
 
 
 export function fireVictoryLaser() {
+  G.victoryFired = true; // Hides the hint.
   if (!G.victoryScreenActive) {
     console.warn("Victory screen not active, cannot fire laser.");
     return; 
