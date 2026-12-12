@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612121022';
-import { canvas, ctx } from './canvas.js?v=202612121022';
-import { worlds } from './levels/index.js?v=202612121022';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612121022';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121022';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121022';
-import { arrival } from './sfx.js?v=202612121022';
+import { G } from './state.js?v=202612121033';
+import { canvas, ctx } from './canvas.js?v=202612121033';
+import { worlds } from './levels/index.js?v=202612121033';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612121033';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121033';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121033';
+import { arrival } from './sfx.js?v=202612121033';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {
@@ -268,20 +268,59 @@ export function drawStory() {
     drawIcicles(W / 2 - tw / 2 + 6, W / 2 + tw / 2 - 6, titleY + size * 0.08, fade, age);
   }
 
-  // The text, typed out letter by letter, in a soft off-white.
-  ctx.font = `${Math.min(40, W / 20)}px sans-serif`;
-  ctx.fillStyle = '#f1f4f8';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; ctx.shadowBlur = 8;
-  const shown = page.text.slice(0, Math.floor(age * 45));
-  wrap(shown, W * 0.82).forEach((line, i) => ctx.fillText(line, W / 2, ty + 90 + i * 52));
+  // The text arrives like an incoming transmission: a framed panel in the
+  // world's color, a small arcade-style header, and the words typing out
+  // with a blinking cursor.
+  const acc = theme ? theme.accent : '120, 220, 255';
+  const fs = Math.min(32, W / 22);
+  ctx.font = `${fs}px "Nasalization", sans-serif`;
+  const lines = wrap(page.text, W * 0.76);
+  const lh = fs * 1.55;
+  const px = W * 0.07, pw = W * 0.86, py = ty + 48, ph = lines.length * lh + fs * 3.2;
   ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(4, 8, 24, 0.72)';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 14) : ctx.rect(px, py, pw, ph); ctx.fill();
+  ctx.strokeStyle = `rgba(${acc}, 0.55)`; ctx.lineWidth = 2;
+  ctx.stroke();
+  // Corner brackets.
+  ctx.strokeStyle = `rgb(${acc})`; ctx.lineWidth = 4;
+  const k = 22;
+  [[px, py, 1, 1], [px + pw, py, -1, 1], [px, py + ph, 1, -1], [px + pw, py + ph, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    ctx.beginPath(); ctx.moveTo(cx, cy + sy * k); ctx.lineTo(cx, cy); ctx.lineTo(cx + sx * k, cy); ctx.stroke();
+  });
+  // Header.
+  const hs = Math.min(15, W / 48);
+  ctx.font = `${hs}px "Arcade", monospace`;
+  ctx.fillStyle = `rgb(${acc})`;
+  ctx.fillText(theme ? 'INCOMING TRANSMISSION' : 'DEFENDER LOG', W / 2, py + hs * 2.2);
+  // Body, typed out.
+  ctx.font = `${fs}px "Nasalization", sans-serif`;
+  ctx.fillStyle = '#eef6ff';
+  ctx.shadowColor = `rgba(${acc}, 0.45)`; ctx.shadowBlur = 10;
+  let left = Math.floor(age * 45);
+  const top = py + hs * 2.2 + fs * 1.6;
+  let cursorAt = null;
+  lines.forEach((line, i) => {
+    if (left <= 0) return;
+    const part = line.slice(0, left);
+    left -= line.length + 1;
+    ctx.fillText(part, W / 2, top + i * lh);
+    cursorAt = { x: W / 2 + ctx.measureText(part).width / 2 + 6, y: top + i * lh, done: part.length === line.length };
+  });
+  ctx.shadowBlur = 0;
+  if (cursorAt && Math.floor(age * 3) % 2 === 0) {
+    ctx.fillStyle = `rgb(${acc})`;
+    ctx.fillRect(cursorAt.x, cursorAt.y - fs * 0.75, fs * 0.45, fs * 0.85);
+  }
 
-  // Prompt, in the world's color, gently pulsing (it waits for you).
-  if (age > 1.2) {
-    ctx.globalAlpha = fade * (0.55 + 0.45 * Math.sin(age * 3));
-    ctx.font = `${Math.min(30, W / 26)}px "Nasalization", sans-serif`;
-    ctx.fillStyle = theme ? `rgb(${theme.accent})` : 'rgba(255, 255, 255, 0.85)';
-    ctx.fillText(G.touchMode ? 'TAP TO CONTINUE' : 'PRESS SPACE TO CONTINUE', W / 2, H * 0.8);
+  // Prompt: arcade font in the world's color, blinking (it waits for you).
+  if (age > 1.2 && Math.floor(age * 1.7) % 2 === 0) {
+    ctx.globalAlpha = fade;
+    ctx.font = `${Math.min(20, W / 34)}px "Arcade", monospace`;
+    const p = G.touchMode ? 'TAP TO CONTINUE' : 'PRESS SPACE TO CONTINUE';
+    const yy = Math.max(H * 0.8, py + ph + 70);
+    ctx.fillStyle = '#000'; ctx.fillText(p, W / 2 + 2, yy + 2);
+    ctx.fillStyle = `rgb(${acc})`; ctx.fillText(p, W / 2, yy);
   }
   ctx.restore();
 }

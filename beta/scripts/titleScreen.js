@@ -1,9 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121022';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121022';
-import { drawCover } from './effects.js?v=202612121022';
-import { highScore, savedWorld } from './progress.js?v=202612121022';
-import { titleBackgroundImage } from './images.js?v=202612121022';
+import { G } from './state.js?v=202612121033';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121033';
+import { drawCover } from './effects.js?v=202612121033';
+import { highScore, savedWorld } from './progress.js?v=202612121033';
+import { titleBackgroundImage } from './images.js?v=202612121033';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -109,7 +109,9 @@ export function drawTitleScreen() {
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
   ctx.textAlign = 'center';
   const px = Math.min(22, canvas.width / 30);
-  let y = promptY() + px * 3.2;
+  // Placed lower, with room above (the logo and photo) and below (the button).
+  const btnTop = canvas.height - 100 - 30 - 60;
+  let y = promptY() + Math.max(px * 4.5, (btnTop - promptY()) * 0.3);
   ctx.font = `${px}px "Arcade", monospace`;
   arcadeText('HI-SCORE', canvas.width / 2, y, '#ff4848');
   y += px * 2;
@@ -120,17 +122,30 @@ export function drawTitleScreen() {
   if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
   else if (world > 1) arcadeText(`CONTINUE: WORLD ${world}`, canvas.width / 2, y, '#5fe8ff');
   if (world > 1 && !(pick > 0)) {
-    const label = G.touchMode ? 'NEW GAME' : 'PRESS N FOR A NEW GAME';
-    ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
-    const w = ctx.measureText(label).width + 36, h = 44;
-    const x = canvas.width / 2 - w / 2, y = canvas.height - barHeight - 30 - h;
-    G.newGameRect = { x, y, w, h };
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x, y, w, h);
-    ctx.globalAlpha = 0.7;
-    arcadeText(label, canvas.width / 2, y + 28, '#ffffff');
-    ctx.globalAlpha = 1;
+    // A chunky arcade button: bright gradient face, a darker base for depth,
+    // and a soft pulsing glow.
+    const label = G.touchMode ? 'NEW GAME' : 'PRESS N: NEW GAME';
+    ctx.font = `${Math.round(px * 0.9)}px "Arcade", monospace`;
+    const w = ctx.measureText(label).width + 64, h = 60;
+    const x = canvas.width / 2 - w / 2, by = canvas.height - 100 - 30 - h;
+    G.newGameRect = { x, y: by, w, h };
+    const rr = (yy, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yy, w, hh, r) : ctx.rect(x, yy, w, hh); };
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 500);
+    ctx.save();
+    ctx.shadowColor = `rgba(255, 60, 240, ${0.35 + 0.35 * pulse})`; ctx.shadowBlur = 24;
+    ctx.fillStyle = '#5a1180'; rr(by + 6, h, 14); ctx.fill();          // Base.
+    ctx.shadowBlur = 0;
+    const face = ctx.createLinearGradient(0, by, 0, by + h);
+    face.addColorStop(0, '#ff5cf0'); face.addColorStop(1, '#8a2cff');
+    ctx.fillStyle = face; rr(by, h, 14); ctx.fill();                    // Face.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2;  // Shine along the top.
+    ctx.beginPath(); ctx.moveTo(x + 16, by + 6); ctx.lineTo(x + w - 16, by + 6); ctx.stroke();
+    ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; rr(by, h, 14); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    arcadeText(label, canvas.width / 2, by + h / 2 + 2, '#ffffff');
+    ctx.textBaseline = 'alphabetic';
   } else {
     G.newGameRect = null;
   }
