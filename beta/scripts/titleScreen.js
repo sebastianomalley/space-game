@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121638';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121638';
-import { drawCover } from './effects.js?v=202612121638';
-import { highScore, savedWorld } from './progress.js?v=202612121638';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121638';
-import { drawBoard } from './scoreboard.js?v=202612121638';
-import { titleBackgroundImage } from './images.js?v=202612121638';
-import { destroySound } from './sounds.js?v=202612121638';
+import { G } from './state.js?v=202612121645';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121645';
+import { drawCover } from './effects.js?v=202612121645';
+import { highScore, savedWorld } from './progress.js?v=202612121645';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121645';
+import { drawBoard } from './scoreboard.js?v=202612121645';
+import { titleBackgroundImage } from './images.js?v=202612121645';
+import { destroySound } from './sounds.js?v=202612121645';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -200,7 +200,10 @@ function drawTitlePhoto() {
   const img = titleBackgroundImage;
   const iw = img.naturalWidth, ih = img.naturalHeight;
   if (!iw || !ih) { photo = null; return; }
-  const upright = G.touchMode && canvas.height > canvas.width;
+  // Sized by the screen's shape, not by whether it's a touchscreen, so an
+  // upright phone always gets the fitted Saturn (it can't come out huge if
+  // the phone isn't recognized as one).
+  const upright = canvas.height > canvas.width;
   const scale = upright
     ? Math.min(canvas.width / iw, canvas.height / ih) * 0.95
     : Math.max(canvas.width / iw, canvas.height / ih);
@@ -221,8 +224,8 @@ function drawTitlePhoto() {
 // part of Saturn, with DEFENDER just above; on computers it stays where it
 // always was.
 function promptY() {
-  if (G.touchMode && photo) {
-    const upright = canvas.height > canvas.width;
+  const upright = canvas.height > canvas.width;
+  if (photo && (G.touchMode || upright)) {
     return photo.y + photo.h * (upright ? 0.68 : 0.64); // A bit higher when sideways.
   }
   return canvas.height / 2 - 40;
