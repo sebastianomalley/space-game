@@ -1,16 +1,16 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612112059';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612112059';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612112059';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112059';
-import { drawBackground, updateParticles } from './effects.js?v=202612112059';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612112059';
-import { loadLevel } from './levels.js?v=202612112059';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612112059';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612112059';
-import { displayVictoryScreen } from './screens.js?v=202612112059';
-import { drawTitleScreen } from './titleScreen.js?v=202612112059';
-import { updateLasers } from './weapons.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120657';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120657';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120657';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120657';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120657';
+import { loadLevel } from './levels.js?v=202612120657';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120657';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612120657';
+import { displayVictoryScreen } from './screens.js?v=202612120657';
+import { drawTitleScreen } from './titleScreen.js?v=202612120657';
+import { updateLasers } from './weapons.js?v=202612120657';
 
 // Add ?fps to the address to see the frame rate in the corner (for testing).
 const SHOW_FPS = new URLSearchParams(location.search).has('fps');
@@ -129,6 +129,7 @@ export function gameLoop(timestamp) {
   // Draw the rocket only if the game is not over.
   if (!G.isGameOver) {
     G.drawTarget();
+    drawHurtEffects(); // Red flare and screen edges after a hit.
   }
 
   // Check collisions and draw lives only if the game is not over.

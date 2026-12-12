@@ -1,12 +1,13 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612112059';
-import { canvas, ctx } from './canvas.js?v=202612112059';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112059';
-import { targetImage } from './images.js?v=202612112059';
-import { isBossLevel } from './levels/index.js?v=202612112059';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612112059';
-import { sprite } from './sprites.js?v=202612112059';
-import { flashSound, freezeSound } from './sounds.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { canvas, ctx } from './canvas.js?v=202612120657';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120657';
+import { targetImage } from './images.js?v=202612120657';
+import { isBossLevel } from './levels/index.js?v=202612120657';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612120657';
+import { sprite } from './sprites.js?v=202612120657';
+import { hurtEffect } from './effects.js?v=202612120657';
+import { flashSound, freezeSound } from './sounds.js?v=202612120657';
 
 
 export function freezeRocket(duration = 1) {
@@ -97,6 +98,7 @@ export function freezeRocket(duration = 1) {
 // Life Management Functions
 // ===========================
 export function loseLife(damage = 20) {
+  hurtEffect(); // Red flare and shake so you feel the hit.
   if (!isBossLevel(G.currentLevel)) {
     // Regular levels: Life-based system.
     G.lives--; // Decrease lives.

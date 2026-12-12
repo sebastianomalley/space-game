@@ -1,20 +1,20 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612112059';
-import { stopGameMusic } from './audio.js?v=202612112059';
-import { canvas, ctx } from './canvas.js?v=202612112059';
-import { freezeDuration, targetRadius } from './config.js?v=202612112059';
-import { createExplosion } from './effects.js?v=202612112059';
-import { freezeRocket } from './player.js?v=202612112059';
-import { displayVictoryScreen } from './screens.js?v=202612112059';
-import { bossExplosionSound } from './sounds.js?v=202612112059';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112059';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112059';
-import { showLevelText } from './hud.js?v=202612112059';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112059';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112059';
-import { backgroundImage } from './images.js?v=202612112059';
-import { loadLevel } from './levels.js?v=202612112059';
+import { G } from './state.js?v=202612120657';
+import { stopGameMusic } from './audio.js?v=202612120657';
+import { canvas, ctx } from './canvas.js?v=202612120657';
+import { freezeDuration, targetRadius } from './config.js?v=202612120657';
+import { createExplosion } from './effects.js?v=202612120657';
+import { freezeRocket } from './player.js?v=202612120657';
+import { displayVictoryScreen } from './screens.js?v=202612120657';
+import { bossExplosionSound } from './sounds.js?v=202612120657';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120657';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120657';
+import { showLevelText } from './hud.js?v=202612120657';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120657';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120657';
+import { backgroundImage } from './images.js?v=202612120657';
+import { loadLevel } from './levels.js?v=202612120657';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -117,7 +117,7 @@ export function damageBoss(amount, target) {
   const dealt = Math.min(amount, b.hp);
   b.hp -= dealt;
   boss.currentHits = Math.min(boss.currentHits + dealt, boss.hitsRequired);
-  b.flash = 6;
+  b.flash = 10; // Hit effect: shake, hot glow and crackles (see drawBossAsteroid).
   if (b.hp <= 0.001) {
     b.alive = false;
     createExplosion(b.x, b.y, b.radius, 40);
@@ -231,29 +231,6 @@ function aimMarker(boss, b) {
   ctx.restore();
 }
 
-// The Comet's tail: a tapered, softly glowing plume (drawn once).
-function cometTailSprite(r) {
-  const L = 700, H = Math.round(r * 2.6);
-  return sprite('cometPlume:' + Math.round(r), L + H, H + 40, (c, w, h) => {
-    const cy = h / 2, x0 = H / 2;
-    const plume = (width, inner, outer) => {
-      const g = c.createLinearGradient(x0, 0, w, 0);
-      g.addColorStop(0, inner); g.addColorStop(0.35, outer.replace(/[\d.]+\)$/, (v) => (parseFloat(v) * 0.6) + ')')); g.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
-      c.fillStyle = g;
-      c.beginPath();
-      c.moveTo(x0, cy - width / 2);
-      c.bezierCurveTo(x0 + w * 0.25, cy - width * 0.55, x0 + w * 0.6, cy - width * 0.15, w, cy);
-      c.bezierCurveTo(x0 + w * 0.6, cy + width * 0.15, x0 + w * 0.25, cy + width * 0.55, x0, cy + width / 2);
-      c.arc(x0, cy, width / 2, Math.PI / 2, -Math.PI / 2);
-      c.fill();
-    };
-    c.shadowColor = 'rgba(120, 190, 255, 0.9)';
-    c.shadowBlur = 24;
-    plume(H, 'rgba(170, 220, 255, 0.55)', 'rgba(80, 140, 255, 0.4)');
-    c.shadowBlur = 0;
-    plume(H * 0.45, 'rgba(235, 250, 255, 0.9)', 'rgba(160, 215, 255, 0.7)');
-  });
-}
 
 function drawStormBody(b) {
   // Flashing blue glow around the boss.
@@ -296,25 +273,27 @@ function drawCometBody(b, boss) {
   let diff = want - b.tailAngle;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   b.tailAngle += diff * 0.12;
-  const len = b.radius * (boss.mode === 'dive' ? 7 : 4.5) * (1 + Math.sin(Date.now() / 230) * 0.05);
-  drawTail(ctx, cometTailSprite(b.radius), b.x, b.y, b.tailAngle, len);
-
-  // Sparkling ice drifting off the tail.
+  // The tail is all moving sparkles: glowing ice streaming back off the
+  // head, big and bright near it, shrinking and fading further out.
   b.trail = b.trail || [];
-  for (let i = 0; i < 2; i++) {
-    const side = (Math.random() - 0.5) * b.radius * 1.2;
+  const diving = boss.mode === 'dive';
+  for (let i = 0; i < (diving ? 6 : 4); i++) {
+    const side = (Math.random() - 0.5) * b.radius * 1.3;
+    const speed = (diving ? 3 : 2) + Math.random() * 3;
     b.trail.push({
-      x: b.x + Math.cos(b.tailAngle) * b.radius * 0.8 - Math.sin(b.tailAngle) * side,
-      y: b.y + Math.sin(b.tailAngle) * b.radius * 0.8 + Math.cos(b.tailAngle) * side,
-      vx: Math.cos(b.tailAngle) * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5),
-      vy: Math.sin(b.tailAngle) * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5),
-      life: 40, size: 4 + Math.random() * 8,
+      x: b.x + Math.cos(b.tailAngle) * b.radius * 0.6 - Math.sin(b.tailAngle) * side,
+      y: b.y + Math.sin(b.tailAngle) * b.radius * 0.6 + Math.cos(b.tailAngle) * side,
+      vx: Math.cos(b.tailAngle) * speed + (Math.random() - 0.5) * 0.8,
+      vy: Math.sin(b.tailAngle) * speed + (Math.random() - 0.5) * 0.8,
+      life: 55, max: 55, size: 8 + Math.random() * 16,
+      hue: Math.random() < 0.25 ? '255, 255, 255' : Math.random() < 0.5 ? '160, 220, 255' : '110, 170, 255',
     });
   }
-  const spark = glowSprite('210, 240, 255', 0.9);
+  if (b.trail.length > 320) b.trail.splice(0, b.trail.length - 320);
   b.trail = b.trail.filter((p) => {
     p.x += p.vx; p.y += p.vy; p.life--;
-    drawGlow(ctx, spark, p.x, p.y, p.size * (0.5 + p.life / 80), p.life / 40);
+    const t = p.life / p.max;
+    drawGlow(ctx, glowSprite(p.hue, 0.85), p.x, p.y, p.size * (0.35 + t * 0.75), t);
     return p.life > 0;
   });
 
@@ -359,14 +338,38 @@ export function drawBossAsteroid() {
     ctx.stroke();
   }
   alive().forEach((b) => {
+    // Just hit: the body shudders a few pixels.
+    const hit = b.flash > 0;
+    const ox = hit ? (Math.random() - 0.5) * 8 : 0, oy = hit ? (Math.random() - 0.5) * 8 : 0;
+    b.x += ox; b.y += oy;
     if (boss.kind === 'comet') drawCometBody(b, boss);
     else if (boss.kind === 'twin') drawTwinBody(b);
     else if (boss.kind === 'final') drawDarkStar(b, boss);
     else drawStormBody(b);
-    if (b.flash > 0) {
-      glowAt('rgba(255, 255, 255, 0.25)', b.x, b.y, b.radius);
+    if (hit) {
+      // Hot orange flare with a white-hot core and crackling sparks on the surface.
+      const t = b.flash / 10;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, glowSprite('255, 110, 20', 0.9), b.x, b.y, b.radius * 1.7, t * 0.9);
+      drawGlow(ctx, glowSprite('255, 235, 200', 0.8), b.x, b.y, b.radius * 0.95, t * 0.55);
+      ctx.strokeStyle = `rgba(255, 190, 80, ${t})`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        let a = Math.random() * Math.PI * 2, r = b.radius * 0.9;
+        ctx.moveTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
+        for (let j = 0; j < 3; j++) {
+          a += (Math.random() - 0.5) * 0.5; r += 10 + Math.random() * 14;
+          ctx.lineTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
       b.flash--;
     }
+    b.x -= ox; b.y -= oy;
   });
 }
 
@@ -571,10 +574,10 @@ function updateTwins(boss, dt) {
   bodies.forEach((b) => {
     b.fireIn -= sec(dt);
     if (b.fireIn <= 0 && G.bossLightningReady) {
-      if (b.hue === 'purple') fireEnemyShot(b.x, b.y, 0, angry ? 9 : 7, 'purple');
-      else throwRock(b.x, b.y, 0, angry ? 9 : 7);
-      if (angry) fireEnemyShot(b.x, b.y, 0.25, 8, 'purple');
-      b.fireIn = angry ? 0.9 + Math.random() * 0.8 : 2 + Math.random() * 1.5;
+      if (b.hue === 'purple') fireEnemyShot(b.x, b.y, 0, angry ? 7 : 5.5, 'purple');
+      else throwRock(b.x, b.y, 0, angry ? 7 : 5.5);
+      if (angry && Math.random() < 0.4) fireEnemyShot(b.x, b.y, 0.25, 6.5, 'purple');
+      b.fireIn = angry ? 1.6 + Math.random() * 1 : 2.8 + Math.random() * 1.4;
     }
   });
 }
