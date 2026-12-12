@@ -1,15 +1,15 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121335';
-import { playTitleMusic } from './audio.js?v=202612121335';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121335';
-import { drawCover } from './effects.js?v=202612121335';
-import { fireCooldown } from './config.js?v=202612121335';
-import { shipImages } from './art.js?v=202612121335';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121335';
-import { highScore, saveScore } from './progress.js?v=202612121335';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612121335';
-import { drawBankedShip } from './player.js?v=202612121335';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121335';
+import { G } from './state.js?v=202612121411';
+import { playTitleMusic } from './audio.js?v=202612121411';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121411';
+import { drawCover } from './effects.js?v=202612121411';
+import { fireCooldown } from './config.js?v=202612121411';
+import { shipImages } from './art.js?v=202612121411';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121411';
+import { highScore, saveScore } from './progress.js?v=202612121411';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612121411';
+import { drawBankedShip } from './player.js?v=202612121411';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121411';
 
 // ===========================
 // Game Over Handling
@@ -18,6 +18,14 @@ import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } f
 /**
  * Trigger the game over sequence.
  */
+// Back to the title after a game ends: a fresh page with any test-level
+// link removed, so the next tap can't drop you into a level by surprise.
+function backToTitle() {
+  const url = new URL(location.href);
+  url.searchParams.delete('level');
+  location.replace(url.toString());
+}
+
 export function gameOver() {
   console.log("Game Over!");
 
@@ -72,7 +80,7 @@ export function gameOver() {
     setTimeout(() => {
       startInitials(G.score, (rank) => {
         G.boardRank = rank; G.boardAt = performance.now();
-        setTimeout(() => location.reload(), 6000);
+        setTimeout(() => backToTitle(), 6000);
       });
       const loop = () => {
         if (!G.initials && G.boardAt === undefined) return;
@@ -93,7 +101,7 @@ export function gameOver() {
 
   // Reload the game after a delay.
   setTimeout(() => {
-    location.reload();
+    backToTitle();
   }, 10000); // Adjust delay to match the game over sound duration.
 }
 
@@ -132,11 +140,6 @@ export function preloadVictoryVideo() {
 // YOU'RE THE HERO and the final score. One simple hint sits at the bottom
 // until the player fires their first celebration shot, then it fades away.
 let victoryStart = 0, victoryNewBest = false;
-const VICTORY_LINES = [
-  { at: 1.6, text: 'EARTH IS SAFE', size: 64, color: '255, 255, 255', y: 0.40 },
-  { at: 3.4, text: 'THANKS TO YOU, DEFENDER', size: 44, color: '200, 235, 255', y: 0.49 },
-  { at: 5.4, text: "YOU'RE THE HERO!!", size: 80, color: '255, 205, 70', y: 0.60, glow: true },
-];
 function fadeIn(t, at, dur = 0.8) { return Math.max(0, Math.min(1, (t - at) / dur)); }
 // Big display text with a shiny two-tone fill, a dark outline and a soft glow.
 export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
@@ -499,7 +502,7 @@ export async function displayVictoryScreen() {
     console.log("Resetting scene...");
     G.victoryScreenActive = false; // Allow re-triggering if necessary.
   playTitleMusic(); // Start title music for the next screen.
-    location.reload(); // Reload the game.
+    backToTitle(); // Reload the game.
   }, 65000); // Reset after 65 seconds.
 }
 

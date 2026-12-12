@@ -3,21 +3,21 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121335';
-import { canvas } from './canvas.js?v=202612121335';
-import { targetRadius } from './config.js?v=202612121335';
-import { levels, isBossLevel } from './levels/index.js?v=202612121335';
-import { decks } from './levels/music.js?v=202612121335';
-import { fadeMusic } from './sfx.js?v=202612121335';
-import { unlockTitleMusic } from './audio.js?v=202612121335';
-import { startGame } from './input.js?v=202612121335';
-import { shipBounds } from './player.js?v=202612121335';
-import { fireWeapon } from './weapons.js?v=202612121335';
-import { fireVictoryLaser } from './screens.js?v=202612121335';
-import { fireInterval } from './ship.js?v=202612121335';
-import { advanceStory } from './story.js?v=202612121335';
-import { initialsTap } from './scoreboard.js?v=202612121335';
-import * as sounds from './sounds.js?v=202612121335';
+import { G } from './state.js?v=202612121411';
+import { canvas } from './canvas.js?v=202612121411';
+import { targetRadius } from './config.js?v=202612121411';
+import { levels, isBossLevel } from './levels/index.js?v=202612121411';
+import { decks } from './levels/music.js?v=202612121411';
+import { fadeMusic } from './sfx.js?v=202612121411';
+import { unlockTitleMusic } from './audio.js?v=202612121411';
+import { startGame } from './input.js?v=202612121411';
+import { shipBounds } from './player.js?v=202612121411';
+import { fireWeapon } from './weapons.js?v=202612121411';
+import { fireVictoryLaser } from './screens.js?v=202612121411';
+import { fireInterval } from './ship.js?v=202612121411';
+import { advanceStory } from './story.js?v=202612121411';
+import { initialsTap } from './scoreboard.js?v=202612121411';
+import * as sounds from './sounds.js?v=202612121411';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -43,6 +43,7 @@ export function setupTouch() {
       initialsTap((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height);
       return;
     }
+    if (!G.gameStarted && performance.now() < 1200) return;   // Just loaded: ignore stray taps.
     if (!primed) {
       primed = true; unlockTitleMusic(); primeSounds();
       // On the title screen, the first tap just turns the sound on (so the
