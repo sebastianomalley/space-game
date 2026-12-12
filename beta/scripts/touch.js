@@ -3,20 +3,20 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121101';
-import { canvas } from './canvas.js?v=202612121101';
-import { targetRadius } from './config.js?v=202612121101';
-import { levels, isBossLevel } from './levels/index.js?v=202612121101';
-import { decks } from './levels/music.js?v=202612121101';
-import { fadeMusic } from './sfx.js?v=202612121101';
-import { unlockTitleMusic } from './audio.js?v=202612121101';
-import { startGame } from './input.js?v=202612121101';
-import { shipBounds } from './player.js?v=202612121101';
-import { fireWeapon } from './weapons.js?v=202612121101';
-import { fireVictoryLaser } from './screens.js?v=202612121101';
-import { fireInterval } from './ship.js?v=202612121101';
-import { advanceStory } from './story.js?v=202612121101';
-import * as sounds from './sounds.js?v=202612121101';
+import { G } from './state.js?v=202612121112';
+import { canvas } from './canvas.js?v=202612121112';
+import { targetRadius } from './config.js?v=202612121112';
+import { levels, isBossLevel } from './levels/index.js?v=202612121112';
+import { decks } from './levels/music.js?v=202612121112';
+import { fadeMusic } from './sfx.js?v=202612121112';
+import { unlockTitleMusic } from './audio.js?v=202612121112';
+import { startGame } from './input.js?v=202612121112';
+import { shipBounds } from './player.js?v=202612121112';
+import { fireWeapon } from './weapons.js?v=202612121112';
+import { fireVictoryLaser } from './screens.js?v=202612121112';
+import { fireInterval } from './ship.js?v=202612121112';
+import { advanceStory } from './story.js?v=202612121112';
+import * as sounds from './sounds.js?v=202612121112';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -30,7 +30,6 @@ export function setupTouch() {
   // Victory screen: aim at the finger's left/right position.
   const aimAt = (clientX) => {
     const x = clientX * G.viewScale;
-    if (G.victoryShip) G.victoryShip.tx = x;   // After the lap: the finger flies the ship.
     const aim = Math.max(-0.985, Math.min(0.985, (x - canvas.width / 2) / (canvas.width * 0.45)));
     G.laserAngle = Math.asin(aim);
   };
@@ -73,7 +72,8 @@ export function setupTouch() {
     lastX = e.clientX; lastY = e.clientY;
 
     if (G.victoryScreenActive) {
-      aimAt(e.clientX);
+      // After the lap, dragging flies the ship (left/right and forward/back).
+      if (G.victoryShip) { G.victoryShip.tx += dx; G.victoryShip.ty += dy; }
       return;
     }
     if (!G.gameStarted || G.gameOverFlag || G.rocketFrozen) return;

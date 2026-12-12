@@ -1,3 +1,38 @@
+// Glows without canvas shadows: iPhones draw a text shadow blur as a
+// visible band across the screen. Text with a glow is drawn with a few soft
+// outlines in the glow color instead; shapes simply skip the shadow.
+{
+  const proto = CanvasRenderingContext2D.prototype;
+  const fillText = proto.fillText, strokeText = proto.strokeText;
+  const clear = (c) => !c || /rgba\([^)]*,\s*0(\.0+)?\s*\)$/.test(c) || c === 'transparent';
+  proto.fillText = function (text, x, y, maxWidth) {
+    const blur = this.shadowBlur;
+    if (!(blur > 0) || clear(this.shadowColor) || this.canvas.id !== 'gameCanvas') return fillText.call(this, text, x, y, maxWidth);
+    const color = this.shadowColor;
+    this.save();
+    this.shadowBlur = 0; this.shadowColor = 'transparent';
+    this.lineJoin = 'round'; this.strokeStyle = color;
+    const a = this.globalAlpha;
+    [[blur * 1.1, 0.18], [blur * 0.7, 0.28], [blur * 0.35, 0.45]].forEach(([w, k]) => {
+      this.globalAlpha = a * k; this.lineWidth = w;
+      maxWidth === undefined ? strokeText.call(this, text, x, y) : strokeText.call(this, text, x, y, maxWidth);
+    });
+    this.globalAlpha = a;
+    maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth);
+    this.restore();
+  };
+  for (const name of ['fill', 'fillRect', 'stroke', 'strokeText']) {
+    const orig = proto[name];
+    proto[name] = function (...args) {
+      if (this.shadowBlur > 0 && this.canvas.id === 'gameCanvas') {
+        const b = this.shadowBlur; this.shadowBlur = 0;
+        try { return orig.apply(this, args); } finally { this.shadowBlur = b; }
+      }
+      return orig.apply(this, args);
+    };
+  }
+}
+
 // Safety net: a picture that hasn't finished downloading (or failed) is
 // simply skipped instead of throwing an error that could stall the game.
 {
@@ -11,7 +46,7 @@
 }
 
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612121101';
+import { G } from './state.js?v=202612121112';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.

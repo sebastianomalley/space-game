@@ -1,9 +1,10 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121101';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121101';
-import { drawCover } from './effects.js?v=202612121101';
-import { highScore, savedWorld } from './progress.js?v=202612121101';
-import { titleBackgroundImage } from './images.js?v=202612121101';
+import { G } from './state.js?v=202612121112';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121112';
+import { drawCover } from './effects.js?v=202612121112';
+import { highScore, savedWorld } from './progress.js?v=202612121112';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121112';
+import { titleBackgroundImage } from './images.js?v=202612121112';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -132,7 +133,7 @@ export function drawTitleScreen() {
     const rr = (yy, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yy, w, hh, r) : ctx.rect(x, yy, w, hh); };
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 500);
     ctx.save();
-    ctx.shadowColor = `rgba(255, 60, 240, ${0.35 + 0.35 * pulse})`; ctx.shadowBlur = 24;
+    drawGlow(ctx, glowSprite('255, 60, 240', 0.6), canvas.width / 2, by + h / 2, w * 0.7, 0.35 + 0.35 * pulse);   // Soft pulsing glow.
     ctx.fillStyle = '#5a1180'; rr(by + 6, h, 14); ctx.fill();          // Base.
     ctx.shadowBlur = 0;
     const face = ctx.createLinearGradient(0, by, 0, by + h);
