@@ -78,7 +78,7 @@ def riser(s, part, b, beats=4, top=84):
     """A rising swoosh (reverse cymbal) into the next section."""
     s.n(part, b, beats, top, 70, human=False)
 
-def world_track(w, variant, out):
+def world_track(w, variant, out, plan=None):
     """Level `variant` (0-3) of world `w`: its own key, tempo, lead and shape,
     all on the shared theme. Later levels in a world push harder."""
     cfg = WORLDS[w]; random.seed(w * 100 + variant * 7)
@@ -91,6 +91,7 @@ def world_track(w, variant, out):
     bass = s.part('bass', cfg['bass'], vol=106, rev=10)
     lead = s.part('lead', LEADS[w][variant], vol=104, rev=55, cho=20)
     lead2 = s.part('lead2', cfg['lead2'], vol=80, pan=85, rev=70)
+    leadB = s.part('leadB', LEADS[w][1], vol=104, rev=55, cho=20)
     strg = s.part('strings', cfg['strings'], vol=80, rev=70)
     brass = s.part('brass', cfg['brass'], vol=86 + int(push * 12), pan=45, rev=55)
     arp = s.part('arp', cfg['arp'] if cfg['arp'] is not None else 81, vol=76 if cfg['arp'] is not None else 64, pan=40, rev=50, cho=30)
@@ -127,7 +128,7 @@ def world_track(w, variant, out):
 
     b = 0
     # Pickup (2 bars): straight in, with a drum build and a swoosh.
-    for i in range(2):
+    for i in range(0 if plan else 2):
         c = prog[i]
         arp_bar(s, arp, arpPat, b, c, R, sc, 52 + i * 8)
         s.chord(pad, b, 4, triad(c, B3, sc), 58)
@@ -145,18 +146,26 @@ def world_track(w, variant, out):
         ['groove', 'develop', 'theme', 'bigtheme', 'groove'],
         ['bigtheme', 'groove', 'develop', 'bigtheme', 'groove'],
     ]
-    for sec in plans[variant]:
+    sections = plan or [(x, 0, False) for x in plans[variant]]
+    base_R = R
+    for si, (sec, shift, useB) in enumerate(sections):
+        R = base_R + shift; B3, B2 = R - 12, R - 24
+        if plan:
+            push = si / max(1, len(sections) - 1)
+            variant = 3 if push > 0.5 else 2
+        ld = leadB if useB else lead
         if sec == 'groove':
             for i in range(8):
                 c = prog[i % 4]
                 bed(b, c, chug=(i >= 2), sixteen=variant >= 2)
                 drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i == 0))
                 if variant >= 1: hats16(b)
+                if plan and i == 0 and si == 0: s.n(dr, b, 2, CRASH, 110)
                 s.n(lead2, b, 1.5, pitch(c + 4, R + 12, sc), 56); s.n(lead2, b + 2, 1.5, pitch(c + 2, R + 12, sc), 50)
                 if i == 7: riser(s, swoosh, b, 4)
                 b += 4
         elif sec == 'theme':
-            s.melody(lead, b, theme, R, sc, vel=100)
+            s.melody(ld, b, theme, R, sc, vel=100)
             for i, c in enumerate(THEME_CHORDS):
                 bed(b, c, sixteen=variant >= 2); drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i % 4 == 0))
                 if i == 7: riser(s, swoosh, b, 4)
@@ -165,7 +174,7 @@ def world_track(w, variant, out):
             # The theme's opening bar, passed up through the chords: tension rising.
             frag = THEME[:4]
             for i, c in enumerate([0, 3, 5, 4, 0, 3, 1, 4]):
-                s.melody(lead, b, frag, R, sc, shift=c, vel=96)
+                s.melody(ld, b, frag, R, sc, shift=c, vel=96)
                 s.melody(lead2, b + 2, frag[:2], R + 12, sc, shift=c, vel=70)
                 bed(b, c, 64, 12 if i >= 4 else 0, sixteen=True)
                 drums(s, dr, cfg['kit'], b, fill=(i in (3, 7)), crash=(i == 0))
@@ -187,7 +196,7 @@ def world_track(w, variant, out):
                     riser(s, swoosh, b, 4)
                 b += 4
         elif sec == 'bigtheme':
-            s.melody(lead, b, theme, R, sc, vel=108)
+            s.melody(ld, b, theme, R, sc, vel=108)
             s.melody(brass, b, THEME, R - 12, sc, vel=86)
             s.melody(strg, b, THEME, R + 12, sc, vel=64)
             for i, c in enumerate(THEME_CHORDS):
@@ -330,6 +339,15 @@ def victory(out):
     s.melody(bell, 112, THEME[14:21], R + 12, sc, vel=64)
     return s.render(out, room=0.3)
 
+def world_long(w, out):
+    """One continuous track for a whole world: it starts already moving,
+    and lifts key and intensity as it goes, so momentum keeps building
+    from level to level instead of restarting."""
+    plan = [('groove', 0, False), ('theme', 0, False), ('develop', 0, False), ('bigtheme', 0, False),
+            ('groove', 2, True), ('theme', 2, True), ('bigtheme', 2, True),
+            ('develop', 5, False), ('bigtheme', 5, False), ('groove', 0, False)]
+    return world_track(w, 0, out, plan=plan)
+
 def boss_win(out):
     random.seed(5)
     R = 62; sc = MAJOR
@@ -353,7 +371,9 @@ if __name__ == '__main__':
     OUT = sys.argv[1]
     jobs = sys.argv[2:]
     for j in jobs:
-        if j.startswith('w') and j != 'win':
+        if j.startswith('long'):
+            w = int(j[4]); t = world_long(w, f'{OUT}/world{w}.mp3')
+        elif j.startswith('w') and j != 'win':
             w, v = int(j[1]), 'abcd'.index(j[2])
             t = world_track(w, v, f'{OUT}/world{w}{"abcd"[v]}.mp3')
         elif j.startswith('b'):

@@ -1,16 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612120922';
-import { G } from './state.js?v=202612120922';
-import { preloadVictoryVideo } from './screens.js?v=202612120922';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120922';
-import { spawnBossAsteroid } from './boss.js?v=202612120922';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120922';
-import { showLevelText } from './hud.js?v=202612120922';
-import { backgroundImage } from './images.js?v=202612120922';
-import { decks } from './levels/music.js?v=202612120922';
-import { resetHazards } from './hazards.js?v=202612120922';
-import { resetPowerups } from './powerups.js?v=202612120922';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120922';
+import { fadeMusic } from './sfx.js?v=202612120944';
+import { G } from './state.js?v=202612120944';
+import { preloadVictoryVideo } from './screens.js?v=202612120944';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120944';
+import { spawnBossAsteroid } from './boss.js?v=202612120944';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120944';
+import { showLevelText } from './hud.js?v=202612120944';
+import { backgroundImage } from './images.js?v=202612120944';
+import { decks } from './levels/music.js?v=202612120944';
+import { resetHazards } from './hazards.js?v=202612120944';
+import { resetPowerups } from './powerups.js?v=202612120944';
+import { createExplosion } from './effects.js?v=202612120944';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120944';
 
 // ===========================
 // Level Loading Function
@@ -21,6 +22,7 @@ export async function loadLevel(level) {
   G.targetAsteroids = settings.goal ? (settings.goal.destroy || 0) : 1; // Boss levels: the boss.
   G.surviveLeft = settings.goal && settings.goal.survive ? settings.goal.survive : 0;
   G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
+  G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 8, 6)); // Leftovers sparkle away.
   G.asteroids = []; // Clear existing asteroids.
   G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
   G.enemyShots = [];
@@ -110,10 +112,10 @@ export function switchLevelMusic(level) {
   // Use the other player for the new track, so the old one can fade out.
   const next = previous === decks[0] ? decks[1] : decks[0];
   if (previous) {
-    fadeMusic(previous, 0, 500);
+    fadeMusic(previous, 0, 1800);   // A real crossfade: the old track fades under the new one.
     setTimeout(() => {
       if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; }
-    }, 550);
+    }, 1900);
   }
 
   const start = settings.musicStart || 0;
@@ -135,5 +137,5 @@ export function switchLevelMusic(level) {
   G.gameMusic = next;
   fadeMusic(next, 0, 0);
   next.play().catch((err) => console.error("Error playing game music:", err));
-  fadeMusic(next, 1, 700);
+  fadeMusic(next, 1, 900);
 }
