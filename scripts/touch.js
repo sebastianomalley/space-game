@@ -3,17 +3,18 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612112034';
-import { canvas } from './canvas.js?v=202612112034';
-import { targetRadius } from './config.js?v=202612112034';
-import { levels, isBossLevel } from './levels/index.js?v=202612112034';
-import { fadeMusic } from './sfx.js?v=202612112034';
-import { unlockTitleMusic } from './audio.js?v=202612112034';
-import { startGame } from './input.js?v=202612112034';
-import { shipBounds } from './player.js?v=202612112034';
-import { fireWeapon } from './weapons.js?v=202612112034';
-import { fireVictoryLaser } from './screens.js?v=202612112034';
-import * as sounds from './sounds.js?v=202612112034';
+import { G } from './state.js?v=202612112043';
+import { canvas } from './canvas.js?v=202612112043';
+import { targetRadius } from './config.js?v=202612112043';
+import { levels, isBossLevel } from './levels/index.js?v=202612112043';
+import { decks } from './levels/music.js?v=202612112043';
+import { fadeMusic } from './sfx.js?v=202612112043';
+import { unlockTitleMusic } from './audio.js?v=202612112043';
+import { startGame } from './input.js?v=202612112043';
+import { shipBounds } from './player.js?v=202612112043';
+import { fireWeapon } from './weapons.js?v=202612112043';
+import { fireVictoryLaser } from './screens.js?v=202612112043';
+import * as sounds from './sounds.js?v=202612112043';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -89,7 +90,7 @@ function primeSounds() {
   // iPhones only let a track play later if it has been started once during a
   // tap. Each track is started and stopped here with its volume at zero (not
   // just muted, which could let a tiny blip through as it stopped).
-  const all = [...new Set([...Object.values(sounds), ...levels.map((l) => l.music)])];
+  const all = [...Object.values(sounds), ...decks];
   all.forEach((a) => {
     if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic) return;
     fadeMusic(a, 0, 0);

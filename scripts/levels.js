@@ -1,13 +1,14 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612112034';
-import { G } from './state.js?v=202612112034';
-import { preloadVictoryVideo } from './screens.js?v=202612112034';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612112034';
-import { spawnBossAsteroid } from './boss.js?v=202612112034';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612112034';
-import { showLevelText } from './hud.js?v=202612112034';
-import { backgroundImage } from './images.js?v=202612112034';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612112034';
+import { fadeMusic } from './sfx.js?v=202612112043';
+import { G } from './state.js?v=202612112043';
+import { preloadVictoryVideo } from './screens.js?v=202612112043';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612112043';
+import { spawnBossAsteroid } from './boss.js?v=202612112043';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612112043';
+import { showLevelText } from './hud.js?v=202612112043';
+import { backgroundImage } from './images.js?v=202612112043';
+import { decks } from './levels/music.js?v=202612112043';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612112043';
 
 // ===========================
 // Level Loading Function
@@ -66,24 +67,40 @@ export async function loadLevel(level) {
 // share a track keep it playing without a break.
 export function switchLevelMusic(level) {
   const settings = levelConfig(level);
-  const next = settings.music;
-  if (!next) {
+  const url = settings.music;
+  if (!url) {
     console.warn(`Music for level ${level} is missing or undefined.`);
     return;
   }
   const previous = G.gameMusic;
-  if (previous === next && !next.paused) return;
-  if (previous && previous !== next) {
+  if (previous && previous.track === url && !previous.paused) return; // Same track: keep playing.
+
+  // Use the other player for the new track, so the old one can fade out.
+  const next = previous === decks[0] ? decks[1] : decks[0];
+  if (previous) {
     fadeMusic(previous, 0, 500);
     setTimeout(() => {
-      previous.pause();
-      previous.currentTime = 0; // Reset to the beginning.
+      if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; }
     }, 550);
   }
 
-  G.gameMusic = next;
-  next.currentTime = settings.musicStart || 0;
+  const start = settings.musicStart || 0;
+  if (next.track !== url) {
+    // "#t=5" starts the track 5 seconds in, even before it has loaded.
+    next.src = start ? `${url}#t=${start}` : url;
+    next.track = url;
+  } else {
+    try { next.currentTime = start; } catch (e) { /* not ready yet */ }
+  }
+  // Some browsers ignore "#t=": jump there once it's actually playing.
+  if (start) {
+    next.addEventListener('playing', () => {
+      if (next.track === url && next.currentTime < start - 0.3) { try { next.currentTime = start; } catch (e) {} }
+    }, { once: true });
+  }
   next.loop = true;
+  next.muted = false;
+  G.gameMusic = next;
   fadeMusic(next, 0, 0);
   next.play().catch((err) => console.error("Error playing game music:", err));
   fadeMusic(next, 1, 700);
