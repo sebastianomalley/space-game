@@ -3,21 +3,21 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121650';
-import { canvas } from './canvas.js?v=202612121650';
-import { targetRadius } from './config.js?v=202612121650';
-import { levels, isBossLevel } from './levels/index.js?v=202612121650';
-import { decks, stingDeck } from './levels/music.js?v=202612121650';
-import { fadeMusic } from './sfx.js?v=202612121650';
-import { unlockTitleMusic } from './audio.js?v=202612121650';
-import { startGame, chooseMenu } from './input.js?v=202612121650';
-import { shipBounds } from './player.js?v=202612121650';
-import { fireWeapon } from './weapons.js?v=202612121650';
-import { fireVictoryLaser } from './screens.js?v=202612121650';
-import { fireInterval } from './ship.js?v=202612121650';
-import { advanceStory } from './story.js?v=202612121650';
-import { initialsTap } from './scoreboard.js?v=202612121650';
-import * as sounds from './sounds.js?v=202612121650';
+import { G } from './state.js?v=202612121703';
+import { canvas } from './canvas.js?v=202612121703';
+import { targetRadius } from './config.js?v=202612121703';
+import { levels, isBossLevel } from './levels/index.js?v=202612121703';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612121703';
+import { fadeMusic } from './sfx.js?v=202612121703';
+import { unlockTitleMusic } from './audio.js?v=202612121703';
+import { startGame, chooseMenu } from './input.js?v=202612121703';
+import { shipBounds } from './player.js?v=202612121703';
+import { fireWeapon } from './weapons.js?v=202612121703';
+import { fireVictoryLaser } from './screens.js?v=202612121703';
+import { fireInterval } from './ship.js?v=202612121703';
+import { advanceStory } from './story.js?v=202612121703';
+import { initialsTap } from './scoreboard.js?v=202612121703';
+import * as sounds from './sounds.js?v=202612121703';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -110,22 +110,24 @@ export function setupTouch() {
 // On the first tap, start every sound silently and stop it right away so the
 // game can play them later.
 function primeSounds() {
-  // iPhones only let a track play later if it has been started once during a
-  // tap. Each track is started and stopped here with its volume at zero (not
-  // just muted, which could let a tiny blip through as it stopped).
+  // iPhones only let a player play later if it has been started once during
+  // a tap. Each player is started here on a tenth of a second of silence
+  // (never its real track, so nothing can be heard), then given its track
+  // back. The title music is left alone: it's starting for real.
   const all = [...Object.values(sounds), ...decks, stingDeck];
   all.forEach((a) => {
-    if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic) return;
-    fadeMusic(a, 0, 0);
+    if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic || a === G.gameMusic || !a.paused) return;
+    const real = a.getAttribute('src') ? a.src : '';
     a.muted = true;
+    a.src = SILENT;
     const p = a.play();
     const done = () => {
-      if (a === G.gameMusic) { a.muted = false; return; } // Music that just started for real.
+      if (a === G.gameMusic) return;   // Taken over by the game meanwhile: leave it be.
       a.pause();
-      a.currentTime = 0;
       a.muted = false;
-      setTimeout(() => { if (a !== G.gameMusic && a.paused) fadeMusic(a, 1, 0); }, 150); // Ready at full volume.
+      if (real) { a.src = real; try { a.load(); } catch (e) { /* fine */ } }
+      fadeMusic(a, 1, 0);
     };
-    if (p && p.then) p.then(done, () => { a.muted = false; fadeMusic(a, 1, 0); }); else done();
+    if (p && p.then) p.then(done, done); else done();
   });
 }

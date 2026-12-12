@@ -1,7 +1,7 @@
 // Keeps a copy of every NASA photo the game has shown on this device, so the
 // title photo and level backgrounds load instantly (and the same way every
 // time) after the first visit, even when NASA's servers are slow.
-const CACHE = 'defender-photos-v2';
+const CACHE = 'defender-photos-v3';
 // (Also the DEFENDER logo font's website, so the logo is ready right away too.)
 const PHOTO_HOSTS = ['images.weserv.nl', 'assets.science.nasa.gov', 'web.archive.org', 'apod.nasa.gov', 'fonts.cdnfonts.com'];
 const MAX_PHOTOS = 60;
@@ -26,6 +26,19 @@ self.addEventListener('fetch', (e) => {
       if (res.ok || res.type === 'opaque') {
         cache.put(req, res.clone()).then(() => trim(cache)).catch(() => {});
       }
+      return res;
+    }));
+    return;
+  }
+
+  // The game's music: whole-file downloads are saved (the players' partial
+  // "range" requests go straight to the network).
+  if (url.origin === self.location.origin && url.pathname.includes('/assets/sound_fx/') && !req.headers.has('range')) {
+    e.respondWith(caches.open(CACHE).then(async (cache) => {
+      const saved = await cache.match(req);
+      if (saved) return saved;
+      const res = await fetch(req);
+      if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});
       return res;
     }));
     return;

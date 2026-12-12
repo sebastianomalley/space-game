@@ -1,8 +1,8 @@
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612121650';
-import { canvas, ctx } from './canvas.js?v=202612121650';
+import { G } from './state.js?v=202612121703';
+import { canvas, ctx } from './canvas.js?v=202612121703';
 
 const KEY = 'defender-top';
 const LAST = 'defender-initials';
@@ -84,10 +84,10 @@ export function drawBoard(cx, top, px, highlight = -1, slots = 0) {
     const e = list[i];
     const y = top + px * 2.2 + i * row;
     if (!e) {
-      ctx.save(); ctx.globalAlpha = 0.3;
-      arcade(RANK[i], x0, y, '#8a93b8', px, 'left');
-      arcade('---', cx - colW * 0.08, y, '#8a93b8', px, 'center');
-      arcade('000000', x1, y, '#8a93b8', px, 'right');
+      ctx.save(); ctx.globalAlpha = 0.6;
+      arcade(RANK[i], x0, y, '#b8c0dc', px, 'left');
+      arcade('---', cx - colW * 0.08, y, '#b8c0dc', px, 'center');
+      arcade('000000', x1, y, '#b8c0dc', px, 'right');
       ctx.restore();
       continue;
     }
