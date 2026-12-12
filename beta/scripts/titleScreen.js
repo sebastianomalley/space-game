@@ -1,11 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121504';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121504';
-import { drawCover } from './effects.js?v=202612121504';
-import { highScore, savedWorld } from './progress.js?v=202612121504';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121504';
-import { drawBoard } from './scoreboard.js?v=202612121504';
-import { titleBackgroundImage } from './images.js?v=202612121504';
+import { G } from './state.js?v=202612121613';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121613';
+import { drawCover } from './effects.js?v=202612121613';
+import { highScore, savedWorld } from './progress.js?v=202612121613';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121613';
+import { drawBoard } from './scoreboard.js?v=202612121613';
+import { titleBackgroundImage } from './images.js?v=202612121613';
+import { destroySound } from './sounds.js?v=202612121613';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -118,34 +119,38 @@ export function drawTitleScreen() {
   y += drawBoard(canvas.width / 2, y, px) + px * 1.4;
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
-  // The menu, Contra style: CONTINUE, then OR, then START NEW GAME, centered,
-  // both in the same style. Tap (or click) either one. On a computer the
-  // up/down keys pick one (shown in yellow) and Enter starts it.
+  // The menu, Contra style: CONTINUE above START NEW GAME, centered, both in
+  // the same style. Each word cycles through the DEFENDER logo's rainbow with
+  // a light sweeping across it. Tap (or click) either one and it bursts into
+  // pixels, then the game starts. On a computer the up/down keys pick one
+  // (the other is dimmed) and Enter bursts it.
   const items = [];
   if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
   else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
   items.push({ label: 'START NEW GAME', action: 'new' });
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
-  const ms = Math.round(px * 1.25), step = ms * 2.4;
-  const rows = items.length === 2 ? [items[0], null, items[1]] : items;   // null = the "OR" line.
-  const top = canvas.height - 100 - 40 - step * (rows.length - 1) - ms * 0.5;
+  const ms = Math.round(px * 1.25), step = ms * 2.6;
+  const top = canvas.height - 100 - 40 - step * (items.length - 1) - ms * 0.5;
+  const hue = (G.frameCount || 0) % 360;
+  const now = performance.now(), burst = G.menuBurst;
   G.menuRects = [];
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  rows.forEach((it, r) => {
-    const yy = top + r * step;
-    if (!it) {
-      ctx.font = `${Math.round(ms * 0.6)}px "Arcade", monospace`;
-      ctx.fillStyle = 'rgba(200, 205, 220, 0.6)'; ctx.fillText('OR', canvas.width / 2, yy);
-      return;
-    }
-    const i = items.indexOf(it);
+  items.forEach((it, i) => {
+    const yy = top + i * step;
     ctx.font = `${ms}px "Arcade", monospace`;
     const w = ctx.measureText(it.label).width;
-    const picked = !G.touchMode && i === G.menuSel;
-    arcadeText(it.label, canvas.width / 2, yy, picked ? '#ffe14d' : '#ffffff');
     G.menuRects.push({ x: canvas.width / 2 - w / 2 - ms, y: yy - step * 0.45, w: w + ms * 2, h: step * 0.9, i });
+    let alpha = 1;
+    if (burst) {
+      if (burst.i === i) return;                                       // Already burst into pixels.
+      alpha = Math.max(0, 1 - (now - burst.t0) / 250);                 // The other choice fades out quickly.
+      if (alpha <= 0) return;
+    } else if (!G.touchMode && items.length > 1 && i !== G.menuSel) alpha = 0.45;
+    drawShinyWord(it.label, yy, ms, hue, i, alpha);
+    it.y = yy;
   });
+  if (burst) drawMenuBurst(now);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
 }
 
@@ -192,7 +197,111 @@ function promptY() {
   return canvas.height / 2 - 40;
 }
 
-// White text with a thin dark edge so it reads over any photo.
+// One menu word: a hard black drop shadow, a soft glow, then the letters in
+// the logo's rainbow with a band of light sweeping across them now and then.
+// (Drawn on a small side canvas so the light only lands on the letters.)
+const wordCanvas = document.createElement('canvas');
+function drawShinyWord(label, y, size, hue, index, alpha) {
+  const W = canvas.width, cx = W / 2, H = Math.ceil(size * 2);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${size}px "Arcade", monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const d = Math.max(2, Math.round(size / 8));
+  ctx.fillStyle = '#000';
+  ctx.fillText(label, cx + d, y + d);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = `hsl(${(hue + 60) % 360}, 100%, 60%)`;
+  [[size * 0.5, 0.08], [size * 0.3, 0.14], [size * 0.15, 0.25]].forEach(([lw, a]) => {
+    ctx.globalAlpha = alpha * a; ctx.lineWidth = lw; ctx.strokeText(label, cx, y);
+  });
+  ctx.restore();
+  if (wordCanvas.width !== W || wordCanvas.height !== H) { wordCanvas.width = W; wordCanvas.height = H; }
+  const c = wordCanvas.getContext('2d');
+  c.clearRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  c.font = `${size}px "Arcade", monospace`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const g = c.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, `hsl(${hue}, 100%, 62%)`);
+  g.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 62%)`);
+  g.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 62%)`);
+  c.fillStyle = g;
+  c.fillText(label, cx, H / 2);
+  // The light: crosses every 3.5 seconds, the second word a little after the first.
+  const phase = ((performance.now() / 1000 + index * 0.6) % 3.5) / 3.5;
+  const sx = -W * 0.3 + phase * W * 2.2;   // Past the right edge = a pause between sweeps.
+  c.globalCompositeOperation = 'source-atop';
+  const band = c.createLinearGradient(sx - size * 1.6, 0, sx + size * 1.6, 0);
+  band.addColorStop(0, 'rgba(255,255,255,0)');
+  band.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+  band.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = band;
+  c.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(wordCanvas, 0, Math.round(y - H / 2));
+  ctx.restore();
+}
+
+// Tapping a menu choice: the word bursts into pixels of its own colors (with
+// a faint flash and the explosion sound), and `done` runs about a second later.
+export function burstMenu(i, done) {
+  const it = (G.menuItems || [])[i];
+  if (!it || G.menuBurst) return false;
+  const parts = [];
+  if (wordCanvas.width && it.y !== undefined) {
+    const H = wordCanvas.height, W = wordCanvas.width;
+    const ms = Math.round(Math.min(22, canvas.width / 30) * 1.25);
+    // Draw the word once more, plain rainbow, and turn its pixels into sparks.
+    const c = wordCanvas.getContext('2d');
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, W, H);
+    c.font = `${ms}px "Arcade", monospace`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const hue = (G.frameCount || 0) % 360;
+    const g = c.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, `hsl(${hue}, 100%, 62%)`);
+    g.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 62%)`);
+    g.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 62%)`);
+    c.fillStyle = g;
+    c.fillText(it.label, W / 2, H / 2);
+    const data = c.getImageData(0, 0, W, H).data, gap = Math.max(3, Math.round(ms / 7));
+    const speed = canvas.width / 360;
+    for (let y = 0; y < H; y += gap) for (let x = 0; x < W; x += gap) {
+      const k = (y * W + x) * 4;
+      if (data[k + 3] > 120) {
+        const a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 220) * speed;
+        parts.push({ x, y: it.y - H / 2 + y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40 * speed,
+          color: `rgb(${data[k]},${data[k + 1]},${data[k + 2]})`, size: gap });
+      }
+    }
+  }
+  G.menuBurst = { i, t0: performance.now(), last: performance.now(), parts };
+  try { destroySound.currentTime = 0; destroySound.play().catch(() => {}); } catch (e) { /* no sound is fine */ }
+  setTimeout(done, 1000);
+  return true;
+}
+
+function drawMenuBurst(now) {
+  const b = G.menuBurst;
+  const dt = Math.min(0.05, (now - b.last) / 1000);
+  b.last = now;
+  const life = Math.max(0, 1 - (now - b.t0) / 950);
+  ctx.save();
+  ctx.globalAlpha = life;
+  for (const p of b.parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.94; p.vy *= 0.94;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  // A faint white flash at the moment it bursts.
+  const flash = 0.16 * Math.max(0, 1 - (now - b.t0) / 200);
+  if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.restore();
+}
+
 // Pixel-font text with a hard black drop shadow, like an arcade screen.
 function arcadeText(text, x, y, color) {
   const d = Math.max(2, Math.round(parseInt(ctx.font, 10) / 8));

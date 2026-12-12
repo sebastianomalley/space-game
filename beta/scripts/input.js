@@ -1,17 +1,18 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121504';
-import { G } from './state.js?v=202612121504';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121504';
-import { stopTitleMusic } from './audio.js?v=202612121504';
-import { gameLoop } from './gameLoop.js?v=202612121504';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121504';
-import { fireVictoryLaser } from './screens.js?v=202612121504';
-import { savedWorld } from './progress.js?v=202612121504';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121504';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121504';
-import { showLevelBanner } from './levels.js?v=202612121504';
-import { initialsKey } from './scoreboard.js?v=202612121504';
-import { fireWeapon } from './weapons.js?v=202612121504';
+import { levels } from './levels/index.js?v=202612121613';
+import { G } from './state.js?v=202612121613';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121613';
+import { stopTitleMusic } from './audio.js?v=202612121613';
+import { gameLoop } from './gameLoop.js?v=202612121613';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121613';
+import { fireVictoryLaser } from './screens.js?v=202612121613';
+import { savedWorld } from './progress.js?v=202612121613';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121613';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121613';
+import { showLevelBanner } from './levels.js?v=202612121613';
+import { initialsKey } from './scoreboard.js?v=202612121613';
+import { fireWeapon } from './weapons.js?v=202612121613';
+import { burstMenu } from './titleScreen.js?v=202612121613';
 
 // ===========================
 // Event Handlers
@@ -41,8 +42,9 @@ export function handleKeyDown(e) {
 
   if (G.storyActive && (e.keyCode === 32 || e.keyCode === 13)) { e.preventDefault(); advanceStory(); return; }
   if (!G.gameStarted) {
-    // The title menu: up/down move the arrow, Enter or Space picks.
+    // The title menu: up/down pick a choice, Enter or Space bursts it.
     const items = G.menuItems || [];
+    if (G.menuBurst) { e.preventDefault(); return; }
     if (e.keyCode === 38 || e.keyCode === 40) {
       e.preventDefault();
       G.menuSel = ((G.menuSel || 0) + (e.keyCode === 40 ? 1 : -1) + items.length) % Math.max(1, items.length);
@@ -75,10 +77,15 @@ export function handleKeyUp(e) {
 // A title menu choice: continue at the furthest world, start a new game, or
 // (on a test link) start the test level.
 export function chooseMenu(action) {
-  if (G.starting) return;
-  if (action === 'continue') G.continueGame = true;
-  else if (action === 'new') G.newGameButton = true;
-  startGame();
+  if (G.starting || G.menuBurst) return;
+  // The chosen word bursts first; the game starts when the burst is done.
+  const i = (G.menuItems || []).findIndex((it) => it.action === action);
+  const go = () => {
+    if (action === 'continue') G.continueGame = true;
+    else if (action === 'new') G.newGameButton = true;
+    startGame();
+  };
+  if (!burstMenu(i, go)) go();
 }
 
 // Computers: a mouse click on a title menu word chooses it.
