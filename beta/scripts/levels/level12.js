@@ -1,5 +1,5 @@
 // Level 12: the final boss. Lightning, dives and rock volleys.
-import { music } from './music.js?v=202612112034';
+import { music } from './music.js?v=202612112043';
 
 export default {
   boss: 'final',

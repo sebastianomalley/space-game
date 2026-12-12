@@ -1,16 +1,16 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612112034';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612112034';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612112034';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112034';
-import { drawBackground, updateParticles } from './effects.js?v=202612112034';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612112034';
-import { loadLevel } from './levels.js?v=202612112034';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612112034';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612112034';
-import { displayVictoryScreen } from './screens.js?v=202612112034';
-import { drawTitleScreen } from './titleScreen.js?v=202612112034';
-import { updateLasers } from './weapons.js?v=202612112034';
+import { G } from './state.js?v=202612112043';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612112043';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612112043';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112043';
+import { drawBackground, updateParticles } from './effects.js?v=202612112043';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612112043';
+import { loadLevel } from './levels.js?v=202612112043';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612112043';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612112043';
+import { displayVictoryScreen } from './screens.js?v=202612112043';
+import { drawTitleScreen } from './titleScreen.js?v=202612112043';
+import { updateLasers } from './weapons.js?v=202612112043';
 
 // Add ?fps to the address to see the frame rate in the corner (for testing).
 const SHOW_FPS = new URLSearchParams(location.search).has('fps');

@@ -1,13 +1,13 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612112034';
-import { canvas, ctx } from './canvas.js?v=202612112034';
-import { targetRadius } from './config.js?v=202612112034';
-import { asteroidImages, satelliteImage } from './images.js?v=202612112034';
-import { flashTarget, loseLife } from './player.js?v=202612112034';
-import { gameOver } from './screens.js?v=202612112034';
-import { rocketHitSound } from './sounds.js?v=202612112034';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112034';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612112034';
+import { G } from './state.js?v=202612112043';
+import { canvas, ctx } from './canvas.js?v=202612112043';
+import { targetRadius } from './config.js?v=202612112043';
+import { asteroidImages, satelliteImage } from './images.js?v=202612112043';
+import { flashTarget, loseLife } from './player.js?v=202612112043';
+import { gameOver } from './screens.js?v=202612112043';
+import { rocketHitSound } from './sounds.js?v=202612112043';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112043';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612112043';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);

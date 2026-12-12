@@ -1,20 +1,20 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612112034';
-import { stopGameMusic } from './audio.js?v=202612112034';
-import { canvas, ctx } from './canvas.js?v=202612112034';
-import { freezeDuration, targetRadius } from './config.js?v=202612112034';
-import { createExplosion } from './effects.js?v=202612112034';
-import { freezeRocket } from './player.js?v=202612112034';
-import { displayVictoryScreen } from './screens.js?v=202612112034';
-import { bossExplosionSound } from './sounds.js?v=202612112034';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112034';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112034';
-import { showLevelText } from './hud.js?v=202612112034';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112034';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112034';
-import { backgroundImage } from './images.js?v=202612112034';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612112034';
+import { G } from './state.js?v=202612112043';
+import { stopGameMusic } from './audio.js?v=202612112043';
+import { canvas, ctx } from './canvas.js?v=202612112043';
+import { freezeDuration, targetRadius } from './config.js?v=202612112043';
+import { createExplosion } from './effects.js?v=202612112043';
+import { freezeRocket } from './player.js?v=202612112043';
+import { displayVictoryScreen } from './screens.js?v=202612112043';
+import { bossExplosionSound } from './sounds.js?v=202612112043';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112043';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112043';
+import { showLevelText } from './hud.js?v=202612112043';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112043';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112043';
+import { backgroundImage } from './images.js?v=202612112043';
+import { loadLevel } from './levels.js?v=202612112043';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -185,12 +185,8 @@ function bossDefeated() {
     G.bossProjectiles = [];
     fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
   });
-  // 2. Countdown (the next level's music starts with it).
-  later(2600, () => { switchLevelMusic(next); showLevelText('3', 'Get ready', 50); });
-  later(3400, () => showLevelText('2', 'Get ready', 50));
-  later(4200, () => showLevelText('1', 'Get ready', 50));
-  // 3. Go.
-  later(5000, () => {
+  // 2. Straight into the next level (its banner and music).
+  later(3000, () => {
     G.bossAsteroid = null;
     loadLevel(next);
     G.levelAdvancing = false;
