@@ -1,15 +1,15 @@
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612121719';
-import { canvas, ctx } from './canvas.js?v=202612121719';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121719';
-import { createExplosion } from './effects.js?v=202612121719';
-import { damageBoss } from './boss.js?v=202612121719';
-import { spawnShards } from './asteroids.js?v=202612121719';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612121719';
-import { POINTS, addScore } from './progress.js?v=202612121719';
-import { maybeDrop } from './powerups.js?v=202612121719';
-import { explodeMine } from './hazards.js?v=202612121719';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612121719';
+import { G } from './state.js?v=202612121725';
+import { canvas, ctx } from './canvas.js?v=202612121725';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121725';
+import { createExplosion } from './effects.js?v=202612121725';
+import { damageBoss } from './boss.js?v=202612121725';
+import { spawnShards } from './asteroids.js?v=202612121725';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612121725';
+import { POINTS, addScore } from './progress.js?v=202612121725';
+import { maybeDrop } from './powerups.js?v=202612121725';
+import { explodeMine } from './hazards.js?v=202612121725';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612121725';
 
 // ===========================
 // Weapon Firing Mechanism

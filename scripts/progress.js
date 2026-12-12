@@ -1,7 +1,7 @@
 // Score, high score and saved progress (which world you've reached).
-import { G } from './state.js?v=202612121719';
-import { bestScore } from './scoreboard.js?v=202612121719';
-import { ctx } from './canvas.js?v=202612121719';
+import { G } from './state.js?v=202612121725';
+import { bestScore } from './scoreboard.js?v=202612121725';
+import { ctx } from './canvas.js?v=202612121725';
 
 const KEY = 'defender-progress';
 
