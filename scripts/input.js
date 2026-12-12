@@ -1,16 +1,16 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121017';
-import { G } from './state.js?v=202612121017';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121017';
-import { stopTitleMusic } from './audio.js?v=202612121017';
-import { gameLoop } from './gameLoop.js?v=202612121017';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121017';
-import { fireVictoryLaser } from './screens.js?v=202612121017';
-import { savedWorld } from './progress.js?v=202612121017';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121017';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121017';
-import { showLevelBanner } from './levels.js?v=202612121017';
-import { fireWeapon } from './weapons.js?v=202612121017';
+import { levels } from './levels/index.js?v=202612121022';
+import { G } from './state.js?v=202612121022';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121022';
+import { stopTitleMusic } from './audio.js?v=202612121022';
+import { gameLoop } from './gameLoop.js?v=202612121022';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121022';
+import { fireVictoryLaser } from './screens.js?v=202612121022';
+import { savedWorld } from './progress.js?v=202612121022';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121022';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121022';
+import { showLevelBanner } from './levels.js?v=202612121022';
+import { fireWeapon } from './weapons.js?v=202612121022';
 
 // ===========================
 // Event Handlers

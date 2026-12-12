@@ -1,19 +1,25 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612121017';
-import { canvas, resizeCanvas } from './canvas.js?v=202612121017';
-import { numStars } from './config.js?v=202612121017';
-import { levels } from './levels/index.js?v=202612121017';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121017';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121017';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121017';
-import { unlockTitleMusic } from './audio.js?v=202612121017';
-import { animate } from './titleScreen.js?v=202612121017';
-import { drawTargetNormal } from './player.js?v=202612121017';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612121017';
-import { setupTouch } from './touch.js?v=202612121017';
+import { G } from './state.js?v=202612121022';
+import { canvas, resizeCanvas } from './canvas.js?v=202612121022';
+import { numStars } from './config.js?v=202612121022';
+import { levels } from './levels/index.js?v=202612121022';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121022';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121022';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121022';
+import { unlockTitleMusic } from './audio.js?v=202612121022';
+import { animate } from './titleScreen.js?v=202612121022';
+import { drawTargetNormal } from './player.js?v=202612121022';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612121022';
+import { setupTouch } from './touch.js?v=202612121022';
 
 // Quiet the step-by-step debug messages (they slow phones down).
+// The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
+try {
+  const arcade = new FontFace('Arcade', 'url(assets/fonts/PressStart2P.woff2)');
+  arcade.load().then((f) => document.fonts.add(f)).catch(() => {});
+} catch (e) { /* older browsers: falls back to the regular font */ }
+
 // Add ?debug to the address to see them.
 if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
 else window.G = G; // For poking at the game from the browser console.
