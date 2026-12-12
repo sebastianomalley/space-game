@@ -1,11 +1,11 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121022';
-import { playTitleMusic } from './audio.js?v=202612121022';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121022';
-import { drawCover } from './effects.js?v=202612121022';
-import { fireCooldown } from './config.js?v=202612121022';
-import { highScore, saveScore } from './progress.js?v=202612121022';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121022';
+import { G } from './state.js?v=202612121033';
+import { playTitleMusic } from './audio.js?v=202612121033';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121033';
+import { drawCover } from './effects.js?v=202612121033';
+import { fireCooldown } from './config.js?v=202612121033';
+import { highScore, saveScore } from './progress.js?v=202612121033';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121033';
 
 // ===========================
 // Game Over Handling
@@ -110,6 +110,28 @@ const VICTORY_LINES = [
   { at: 5.4, text: "YOU'RE THE HERO!!", size: 80, color: '255, 205, 70', y: 0.60, glow: true },
 ];
 function fadeIn(t, at, dur = 0.8) { return Math.max(0, Math.min(1, (t - at) / dur)); }
+// Big display text with a shiny two-tone fill, a dark outline and a soft glow.
+export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `${size}px "Nasalization", sans-serif`;
+  fitFont(m.text, W * 0.88);
+  const h = parseInt(ctx.font, 10);
+  ctx.translate(x, y); ctx.scale(scale, scale);
+  const g = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+  g.addColorStop(0, m.top); g.addColorStop(0.55, m.top); g.addColorStop(0.56, m.bottom); g.addColorStop(1, m.bottom);
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = `rgba(${m.glow}, 0.85)`; ctx.shadowBlur = 28;
+  ctx.strokeStyle = 'rgba(10, 10, 30, 0.9)'; ctx.lineWidth = Math.max(4, h * 0.1);
+  ctx.strokeText(m.text, 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = g;
+  ctx.fillText(m.text, 0, 0);
+  ctx.restore();
+}
+
 function drawVictoryText(t, frameCount) {
   const W = canvas.width, H = canvas.height;
   ctx.save();
@@ -139,33 +161,37 @@ function drawVictoryText(t, frameCount) {
   ctx.fillText('CONGRATULATIONS!!', 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // The lines that follow, each rising gently into place.
-  VICTORY_LINES.forEach((line) => {
-    const a = fadeIn(t, line.at);
-    if (!a) return;
-    ctx.globalAlpha = a;
-    ctx.font = `${line.size}px "Nasalization", sans-serif`;
-    fitFont(line.text, W * 0.88);
-    ctx.shadowColor = line.glow ? 'rgba(255, 170, 40, 0.9)' : 'rgba(0, 0, 0, 0.8)';
-    ctx.shadowBlur = line.glow ? 30 + 10 * Math.sin(t * 3) : 12;
-    ctx.fillStyle = `rgb(${line.color})`;
-    ctx.fillText(line.text, W / 2, H * line.y + (1 - a) * 30);
+  // One message at a time under CONGRATULATIONS: each fades in, holds,
+  // and makes way for the next. The last one stays, with the score.
+  const MSG = [
+    { text: 'EARTH IS SAFE', top: '#ffffff', bottom: '#8fd8ff', glow: '90, 200, 255' },
+    { text: 'THANKS TO YOU, DEFENDER', top: '#ffffff', bottom: '#b9a4ff', glow: '170, 140, 255' },
+    { text: "YOU'RE THE HERO!!", top: '#fff4b8', bottom: '#ffae1a', glow: '255, 170, 40' },
+  ];
+  const START = 1.5, EACH = 2.8;
+  MSG.forEach((m, i) => {
+    const at = START + i * EACH, last = i === MSG.length - 1;
+    let a = fadeIn(t, at, 0.5);
+    if (!last) a *= 1 - fadeIn(t, at + EACH - 0.5, 0.5);
+    if (a <= 0) return;
+    drawShinyLine(m, W / 2, H * 0.46 - (1 - a) * 20, a, last ? 1 + 0.03 * Math.sin(t * 3) : 1, W);
   });
 
-  // Final score.
-  const s = fadeIn(t, 7.2);
+  // The final score, arcade style, once the hero line is up.
+  const s = fadeIn(t, START + (MSG.length - 1) * EACH + 1.2, 0.6);
   if (s) {
     ctx.globalAlpha = s;
-    ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-    const score = 'FINAL SCORE ' + (G.score || 0).toLocaleString('en-US');
-    ctx.font = '34px "Nasalization", sans-serif';
-    fitFont(score, W * 0.85);
-    ctx.fillStyle = 'white';
-    ctx.fillText(score, W / 2, H * 0.69);
-    if (victoryNewBest) {
-      ctx.font = '28px "Nasalization", sans-serif';
-      ctx.fillStyle = `hsl(${hue}, 100%, 70%)`;
-      ctx.fillText('NEW HIGH SCORE!!', W / 2, H * 0.69 + 44);
+    ctx.shadowBlur = 0;
+    const px = Math.min(28, W / 26);
+    const pad = (n) => String(n || 0).padStart(6, '0');
+    const arcade = (text, y, color) => { ctx.fillStyle = '#000'; ctx.fillText(text, W / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(text, W / 2, y); };
+    ctx.font = `${px}px "Arcade", monospace`;
+    arcade('FINAL SCORE', H * 0.6, '#ff4848');
+    ctx.font = `${Math.round(px * 1.5)}px "Arcade", monospace`;
+    arcade(pad(G.score), H * 0.6 + px * 2.2, '#ffffff');
+    if (victoryNewBest && Math.floor(t * 2) % 2 === 0) {
+      ctx.font = `${px}px "Arcade", monospace`;
+      arcade('NEW HI-SCORE!', H * 0.6 + px * 4.4, '#ffe14d');
     }
   }
 
@@ -176,10 +202,10 @@ function drawVictoryText(t, frameCount) {
     const hint = G.touchMode ? 'TAP TO CELEBRATE \u00b7 DRAG TO AIM' : 'SPACE TO CELEBRATE \u00b7 ARROWS TO AIM';
     ctx.globalAlpha = G.victoryHint * (0.6 + 0.4 * Math.sin(t * 3));
     ctx.shadowBlur = 8;
-    ctx.font = '28px "Nasalization", sans-serif';
-    fitFont(hint, W * 0.85);
-    ctx.fillStyle = 'white';
-    ctx.fillText(hint, W / 2, H * 0.86);
+    ctx.shadowBlur = 0;
+    ctx.font = `${Math.min(20, W / 34)}px "Arcade", monospace`;
+    ctx.fillStyle = '#000'; ctx.fillText(hint, W / 2 + 2, H * 0.86 + 2);
+    ctx.fillStyle = '#5fe8ff'; ctx.fillText(hint, W / 2, H * 0.86);
   }
   ctx.restore();
 }
