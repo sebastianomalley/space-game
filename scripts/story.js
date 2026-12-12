@@ -1,9 +1,9 @@
 // The story: an opening, a short briefing before each world, and an ending.
 // Shown as pages over the game (which pauses its spawning); tap or press
 // space to move on, or it moves on by itself after a while.
-import { G } from './state.js?v=202612120807';
-import { canvas, ctx } from './canvas.js?v=202612120807';
-import { worlds } from './levels/index.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { canvas, ctx } from './canvas.js?v=202612120826';
+import { worlds } from './levels/index.js?v=202612120826';
 
 export const INTRO = [
   { title: 'YEAR 2091', text: 'A surge of gravity from a distant black hole has torn the solar system loose.' },

@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612120807';
-import { canvas, ctx } from './canvas.js?v=202612120807';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120807';
-import { targetImage } from './images.js?v=202612120807';
-import { isBossLevel } from './levels/index.js?v=202612120807';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612120807';
-import { sprite } from './sprites.js?v=202612120807';
-import { hurtEffect } from './effects.js?v=202612120807';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612120807';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120807';
-import { shieldBlocks } from './powerups.js?v=202612120807';
-import { flashSound, freezeSound } from './sounds.js?v=202612120807';
+import { G } from './state.js?v=202612120826';
+import { canvas, ctx } from './canvas.js?v=202612120826';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120826';
+import { targetImage } from './images.js?v=202612120826';
+import { isBossLevel } from './levels/index.js?v=202612120826';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612120826';
+import { sprite } from './sprites.js?v=202612120826';
+import { hurtEffect } from './effects.js?v=202612120826';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612120826';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120826';
+import { shieldBlocks } from './powerups.js?v=202612120826';
+import { flashSound, freezeSound } from './sounds.js?v=202612120826';
 
 
 export function freezeRocket(duration = 1) {
@@ -260,6 +260,9 @@ function drawEngines(w, h) {
 // Shield power-up: a shimmering bubble around the ship.
 export function drawShield() {
   if (!G.shield) return;
+  // Blinks during its last 3 seconds so you know it's about to go.
+  const left = (G.shieldUntil || 0) - performance.now();
+  if (left < 3000 && Math.floor(performance.now() / 150) % 2 === 0) return;
   const { w, h } = shipSize();
   const r = Math.max(w, h) * 0.62;
   const t = performance.now() / 1000;
