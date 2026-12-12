@@ -1,14 +1,13 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612111818';
-import { canvas } from './canvas.js?v=202612111818';
-import { G } from './state.js?v=202612111818';
-import { preloadVictoryVideo } from './screens.js?v=202612111818';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612111818';
-import { spawnBossAsteroid } from './boss.js?v=202612111818';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111818';
-import { showLevelText } from './hud.js?v=202612111818';
-import { backgroundImage } from './images.js?v=202612111818';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612111818';
+import { fadeMusic } from './sfx.js?v=202612111937';
+import { G } from './state.js?v=202612111937';
+import { preloadVictoryVideo } from './screens.js?v=202612111937';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612111937';
+import { spawnBossAsteroid } from './boss.js?v=202612111937';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612111937';
+import { showLevelText } from './hud.js?v=202612111937';
+import { backgroundImage } from './images.js?v=202612111937';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612111937';
 
 // ===========================
 // Level Loading Function
@@ -47,9 +46,6 @@ export async function loadLevel(level) {
   // Boss level logic.
   if (settings.boss) {
     G.rocketHealth = maxRocketHealth; // Full health for every boss.
-    // Start the rocket low, clear of where the boss roams.
-    G.targetX = canvas.width / 2;
-    G.targetY = canvas.height * 0.78;
     spawnBossAsteroid();
     if (isFinalLevel(level)) preloadVictoryVideo(); // Get the celebration video ready.
 
@@ -68,7 +64,7 @@ export async function loadLevel(level) {
 
 // Crossfade from the current level's music to this level's. Levels that
 // share a track keep it playing without a break.
-function switchLevelMusic(level) {
+export function switchLevelMusic(level) {
   const settings = levelConfig(level);
   const next = settings.music;
   if (!next) {

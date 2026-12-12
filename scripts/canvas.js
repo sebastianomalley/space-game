@@ -1,8 +1,8 @@
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612111818';
+import { G } from './state.js?v=202612111937';
 
 export const canvas = document.getElementById('gameCanvas');
-export const ctx = canvas.getContext('2d');
+export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.
 
 // Narrow screens (phones) draw the game at this width or wider and shrink it
 // to fit, so text, ship and asteroids keep their proportions. Desktop windows
@@ -25,8 +25,17 @@ export function fitFont(text, maxWidth) {
 export function resizeCanvas() {
   const scale = Math.max(1, MIN_WIDTH / window.innerWidth, isTouch ? MIN_TOUCH_HEIGHT / window.innerHeight : 1);
   G.viewScale = scale;
+  const oldW = canvas.width, oldH = canvas.height, first = !G.sizedOnce;
   canvas.width = Math.round(window.innerWidth * scale);
   canvas.height = Math.round(window.innerHeight * scale);
-  G.targetX = canvas.width / 2;
-  G.targetY = canvas.height * 0.55;
+  if (first) {
+    G.sizedOnce = true;
+    G.targetX = canvas.width / 2;
+    G.targetY = canvas.height * 0.55;
+  } else if (oldW && oldH) {
+    // Browser bars sliding in and out resize the screen: keep the rocket in
+    // the same spot instead of snapping it back to the middle.
+    G.targetX = G.targetX * canvas.width / oldW;
+    G.targetY = G.targetY * canvas.height / oldH;
+  }
 }

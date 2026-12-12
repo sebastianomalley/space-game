@@ -1,10 +1,10 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612111818';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111818';
-import { maxRocketHealth } from './config.js?v=202612111818';
-import { targetImage } from './images.js?v=202612111818';
-import { isBossLevel } from './levels/index.js?v=202612111818';
-import { rocketHitSound } from './sounds.js?v=202612111818';
+import { G } from './state.js?v=202612111937';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612111937';
+import { maxRocketHealth } from './config.js?v=202612111937';
+import { targetImage } from './images.js?v=202612111937';
+import { isBossLevel } from './levels/index.js?v=202612111937';
+import { rocketHitSound } from './sounds.js?v=202612111937';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -95,7 +95,27 @@ export function drawLives() {
 /**
  * Draw counters for "Destroyed" and "Remaining" on the canvas.
  */
+// Text is slow to draw on phones, so the counters are drawn once into a hidden
+// canvas and only redrawn when a number changes; each frame just copies it.
+const countersCache = document.createElement('canvas');
+const countersCtx = countersCache.getContext('2d');
+let countersKey = '';
 export function drawCounters() {
+  if (isBossLevel(G.currentLevel)) return;
+  const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
+  const remaining = surviving ? Math.ceil(G.surviveLeft) : G.targetAsteroids - G.asteroidsDestroyed;
+  const key = [canvas.width, canvas.height, G.asteroidsDestroyed, remaining, surviving, document.fonts ? document.fonts.status : ''].join('|');
+  if (key !== countersKey) {
+    countersKey = key;
+    countersCache.width = canvas.width;
+    countersCache.height = Math.ceil(canvas.height * 0.07 + 60);
+    countersCtx.clearRect(0, 0, countersCache.width, countersCache.height);
+    paintCounters(countersCtx);
+  }
+  ctx.drawImage(countersCache, 0, 0);
+}
+
+function paintCounters(ctx) {
   const marginPercentage = 5;  // Use 5% of the canvas width as margin.
   const marginLeft = canvas.width * (marginPercentage / 100);
   const marginRight = canvas.width - marginLeft;

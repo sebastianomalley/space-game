@@ -1,17 +1,17 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612111818';
-import { stopGameMusic } from './audio.js?v=202612111818';
-import { canvas, ctx } from './canvas.js?v=202612111818';
-import { freezeDuration, targetRadius } from './config.js?v=202612111818';
-import { createExplosion } from './effects.js?v=202612111818';
-import { freezeRocket } from './player.js?v=202612111818';
-import { displayVictoryScreen } from './screens.js?v=202612111818';
-import { bossExplosionSound } from './sounds.js?v=202612111818';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612111818';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612111818';
-import { showLevelText } from './hud.js?v=202612111818';
-import { loadLevel } from './levels.js?v=202612111818';
+import { G } from './state.js?v=202612111937';
+import { stopGameMusic } from './audio.js?v=202612111937';
+import { canvas, ctx } from './canvas.js?v=202612111937';
+import { freezeDuration, targetRadius } from './config.js?v=202612111937';
+import { createExplosion } from './effects.js?v=202612111937';
+import { freezeRocket } from './player.js?v=202612111937';
+import { displayVictoryScreen } from './screens.js?v=202612111937';
+import { bossExplosionSound } from './sounds.js?v=202612111937';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612111937';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612111937';
+import { showLevelText } from './hud.js?v=202612111937';
+import { loadLevel } from './levels.js?v=202612111937';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -89,7 +89,7 @@ export function spawnBossAsteroid() {
     angle: 0,
     cx: canvas.width / 2,
     cy: 300,
-    contactCooldown: 0,
+    contactCooldown: 2, // The rocket stays where it was, so no bumping it right away.
   };
   if (kind === 'twin') {
     boss.bodies = [body(canvas.width / 2 - 160, 300, 75, hits / 2), body(canvas.width / 2 + 160, 300, 75, hits / 2)];
