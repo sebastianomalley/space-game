@@ -1,11 +1,11 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612112043';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112043';
-import { maxRocketHealth } from './config.js?v=202612112043';
-import { targetImage } from './images.js?v=202612112043';
-import { isBossLevel } from './levels/index.js?v=202612112043';
-import { sprite } from './sprites.js?v=202612112043';
-import { rocketHitSound } from './sounds.js?v=202612112043';
+import { G } from './state.js?v=202612112048';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112048';
+import { maxRocketHealth } from './config.js?v=202612112048';
+import { targetImage } from './images.js?v=202612112048';
+import { isBossLevel } from './levels/index.js?v=202612112048';
+import { sprite, canvasLost } from './sprites.js?v=202612112048';
+import { rocketHitSound } from './sounds.js?v=202612112048';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -102,11 +102,14 @@ export function drawLives() {
 const countersCache = document.createElement('canvas');
 const countersCtx = countersCache.getContext('2d');
 let countersKey = '';
+countersCache.addEventListener('contextlost', () => { countersKey = ''; });
+window.addEventListener('sprites-reset', () => { countersKey = ''; });
 export function drawCounters() {
   if (isBossLevel(G.currentLevel)) return;
   const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
   const remaining = surviving ? Math.ceil(G.surviveLeft) : G.targetAsteroids - G.asteroidsDestroyed;
   const key = [canvas.width, canvas.height, G.asteroidsDestroyed, remaining, surviving, document.fonts ? document.fonts.status : ''].join('|');
+  if (canvasLost(countersCtx)) countersKey = ''; // Wiped by the phone: redraw.
   if (key !== countersKey) {
     countersKey = key;
     countersCache.width = canvas.width;

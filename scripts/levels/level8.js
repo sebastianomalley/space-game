@@ -1,5 +1,5 @@
 // Level 8: survive comets and armed satellites.
-import { music } from './music.js?v=202612112043';
+import { music } from './music.js?v=202612112048';
 
 export default {
   goal: { survive: 60 },
