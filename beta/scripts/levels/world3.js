@@ -1,5 +1,5 @@
 // World 3: The Gas Giants. Four levels, then a boss.
-import { music } from './music.js?v=202612120944';
+import { music } from './music.js?v=202612120957';
 
 export default {
   world: 3,
@@ -29,7 +29,7 @@ export default {
   { // Level 15
     boss: 'twin', bossName: 'The Twins', bossHits: 80, spawnRolls: 2, maxOnScreen: 30, speed: 1.2, gunsatChance: 0.05, gunFire: [3.5, 5], shotSpeed: 4.5, powerupEvery: 15,
     backgroundAPI: { date: '2022-07-20' }, /* Jupiter in infrared from Webb */
-    music: music.twins, musicStart: 6.67,
+    music: music.twins,
   },
   ],
 };

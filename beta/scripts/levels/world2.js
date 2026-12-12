@@ -1,5 +1,5 @@
 // World 2: The Asteroid Belt. Four levels, then a boss.
-import { music } from './music.js?v=202612120944';
+import { music } from './music.js?v=202612120957';
 
 export default {
   world: 2,
@@ -29,7 +29,7 @@ export default {
   { // Level 10
     boss: 'comet', bossName: 'The Comet', bossHits: 70, spawnRolls: 2, maxOnScreen: 30, speed: 1.1, splitterChance: 0.15, powerupEvery: 16,
     backgroundAPI: { date: '2022-09-29' }, /* DART impact */
-    music: music.comet, musicStart: 6.76,
+    music: music.comet,
   },
   ],
 };
