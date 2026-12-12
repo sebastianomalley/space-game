@@ -1,11 +1,11 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121458';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121458';
-import { drawCover } from './effects.js?v=202612121458';
-import { highScore, savedWorld } from './progress.js?v=202612121458';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121458';
-import { drawBoard } from './scoreboard.js?v=202612121458';
-import { titleBackgroundImage } from './images.js?v=202612121458';
+import { G } from './state.js?v=202612121504';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121504';
+import { drawCover } from './effects.js?v=202612121504';
+import { highScore, savedWorld } from './progress.js?v=202612121504';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121504';
+import { drawBoard } from './scoreboard.js?v=202612121504';
+import { titleBackgroundImage } from './images.js?v=202612121504';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -118,44 +118,33 @@ export function drawTitleScreen() {
   y += drawBoard(canvas.width / 2, y, px) + px * 1.4;
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
-  // An NES-style menu: the choices stacked as plain words, a blinking yellow
-  // arrow beside the selected one. The selected word glows in its color
-  // (cyan CONTINUE, pink NEW GAME); the other sits dimmer. Tap a word to
-  // choose it; on a keyboard, arrows move the arrow and Enter picks.
+  // The menu, Contra style: CONTINUE, then OR, then START NEW GAME, centered,
+  // both in the same style. Tap (or click) either one. On a computer the
+  // up/down keys pick one (shown in yellow) and Enter starts it.
   const items = [];
-  if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test', rgb: '95, 232, 255' });
-  else if (world > 1) items.push({ label: 'CONTINUE', sub: `WORLD ${world}`, action: 'continue', rgb: '95, 232, 255' });
-  items.push({ label: 'NEW GAME', action: 'new', rgb: '255, 92, 240' });
+  if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
+  else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
+  items.push({ label: 'START NEW GAME', action: 'new' });
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
-  const ms = Math.round(px * 1.25), step = ms * 2.6;
-  const top = canvas.height - 100 - 40 - step * (items.length - 1) - ms;
-  ctx.font = `${ms}px "Arcade", monospace`;
-  const widest = Math.max(...items.map((it) => ctx.measureText(it.label).width));
-  const left = canvas.width / 2 - widest / 2;
+  const ms = Math.round(px * 1.25), step = ms * 2.4;
+  const rows = items.length === 2 ? [items[0], null, items[1]] : items;   // null = the "OR" line.
+  const top = canvas.height - 100 - 40 - step * (rows.length - 1) - ms * 0.5;
   G.menuRects = [];
-  items.forEach((it, i) => {
-    const yy = top + i * step, on = i === G.menuSel;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  rows.forEach((it, r) => {
+    const yy = top + r * step;
+    if (!it) {
+      ctx.font = `${Math.round(ms * 0.6)}px "Arcade", monospace`;
+      ctx.fillStyle = 'rgba(200, 205, 220, 0.6)'; ctx.fillText('OR', canvas.width / 2, yy);
+      return;
+    }
+    const i = items.indexOf(it);
     ctx.font = `${ms}px "Arcade", monospace`;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    if (on) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      drawGlow(ctx, glowSprite(it.rgb, 0.45), canvas.width / 2, yy, widest * 0.75, 0.5 + 0.2 * Math.sin(performance.now() / 400));
-      ctx.restore();
-    }
-    ctx.fillStyle = '#000'; ctx.fillText(it.label, left + 3, yy + 3);
-    ctx.fillStyle = on ? `rgb(${it.rgb})` : 'rgba(200, 205, 220, 0.55)';
-    ctx.fillText(it.label, left, yy);
-    if (on && Math.floor(performance.now() / 400) % 2 === 0) {
-      ctx.fillStyle = '#000'; ctx.fillText('\u25B6', left - ms * 1.6 + 3, yy + 3);
-      ctx.fillStyle = '#ffe14d'; ctx.fillText('\u25B6', left - ms * 1.6, yy);
-    }
-    if (it.sub) {
-      ctx.font = `${Math.round(ms * 0.5)}px "Arcade", monospace`;
-      ctx.fillStyle = on ? 'rgba(200, 235, 255, 0.75)' : 'rgba(200, 205, 220, 0.4)';
-      ctx.fillText(it.sub, left, yy + ms * 1.15);
-    }
-    G.menuRects.push({ x: left - ms * 2, y: yy - step / 2, w: widest + ms * 4, h: step, i });
+    const w = ctx.measureText(it.label).width;
+    const picked = !G.touchMode && i === G.menuSel;
+    arcadeText(it.label, canvas.width / 2, yy, picked ? '#ffe14d' : '#ffffff');
+    G.menuRects.push({ x: canvas.width / 2 - w / 2 - ms, y: yy - step * 0.45, w: w + ms * 2, h: step * 0.9, i });
   });
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
 }

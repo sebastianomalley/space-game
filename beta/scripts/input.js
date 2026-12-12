@@ -1,17 +1,17 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121458';
-import { G } from './state.js?v=202612121458';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121458';
-import { stopTitleMusic } from './audio.js?v=202612121458';
-import { gameLoop } from './gameLoop.js?v=202612121458';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121458';
-import { fireVictoryLaser } from './screens.js?v=202612121458';
-import { savedWorld } from './progress.js?v=202612121458';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121458';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121458';
-import { showLevelBanner } from './levels.js?v=202612121458';
-import { initialsKey } from './scoreboard.js?v=202612121458';
-import { fireWeapon } from './weapons.js?v=202612121458';
+import { levels } from './levels/index.js?v=202612121504';
+import { G } from './state.js?v=202612121504';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121504';
+import { stopTitleMusic } from './audio.js?v=202612121504';
+import { gameLoop } from './gameLoop.js?v=202612121504';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121504';
+import { fireVictoryLaser } from './screens.js?v=202612121504';
+import { savedWorld } from './progress.js?v=202612121504';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121504';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121504';
+import { showLevelBanner } from './levels.js?v=202612121504';
+import { initialsKey } from './scoreboard.js?v=202612121504';
+import { fireWeapon } from './weapons.js?v=202612121504';
 
 // ===========================
 // Event Handlers
@@ -80,6 +80,17 @@ export function chooseMenu(action) {
   else if (action === 'new') G.newGameButton = true;
   startGame();
 }
+
+// Computers: a mouse click on a title menu word chooses it.
+document.addEventListener('click', (e) => {
+  if (G.gameStarted || G.touchMode || G.starting) return;
+  const c = document.getElementById('gameCanvas');
+  if (!c) return;
+  const box = c.getBoundingClientRect();
+  const cx = (e.clientX - box.left) * c.width / box.width, cy = (e.clientY - box.top) * c.height / box.height;
+  const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
+  if (hit) chooseMenu(G.menuItems[hit.i].action);
+});
 
 export async function startGame() {
   if (G.starting) return;
