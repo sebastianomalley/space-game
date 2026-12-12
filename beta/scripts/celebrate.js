@@ -1,14 +1,14 @@
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import { G } from './state.js?v=202612121033';
-import { canvas, ctx } from './canvas.js?v=202612121033';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121033';
+import { G } from './state.js?v=202612121050';
+import { canvas, ctx } from './canvas.js?v=202612121050';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121050';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
 
-export function startCelebration(bossName, bonus) {
-  G.celebration = { t0: performance.now(), name: (bossName || 'THE BOSS').toUpperCase(), bonus, sparks: [], nextBurst: 0 };
+export function startCelebration(bossName, bonus, final = false) {
+  G.celebration = { t0: performance.now(), name: (bossName || 'THE BOSS').toUpperCase(), bonus, final, sparks: [], nextBurst: 0 };
 }
 
 function burst(c) {
@@ -37,7 +37,7 @@ export function drawCelebration(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.06 * dt; p.vx *= 0.985; p.vy *= 0.985;
     p.life -= 0.012 * dt;
     if (p.life <= 0) return false;
-    drawGlow(ctx, glowSprite(p.color, 1), p.x, p.y, 18 * p.life + 6, Math.min(1, p.life * 1.4) * out);
+    drawGlow(ctx, glowSprite(p.color, 0.9), p.x, p.y, 9 * p.life + 4, Math.min(0.95, p.life * 1.3) * out);
     return true;
   });
   ctx.restore();
@@ -71,7 +71,7 @@ export function drawCelebration(dt) {
   ctx.font = `${Math.min(36, W / 20)}px "Nasalization", sans-serif`;
   ctx.globalAlpha = fade(t, 1.4) * out;
   ctx.fillStyle = '#7CFC00';
-  ctx.fillText('+1 LIFE', W / 2, H * 0.40);
+  if (!c.final) ctx.fillText('+1 LIFE', W / 2, H * 0.40);
   ctx.globalAlpha = fade(t, 1.9) * out;
   ctx.fillStyle = '#ffffff';
   ctx.fillText(`BOSS BONUS +${(c.bonus || 0).toLocaleString('en-US')}`, W / 2, H * 0.40 + 50);

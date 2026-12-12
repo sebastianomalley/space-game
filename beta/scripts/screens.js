@@ -1,11 +1,13 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121033';
-import { playTitleMusic } from './audio.js?v=202612121033';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121033';
-import { drawCover } from './effects.js?v=202612121033';
-import { fireCooldown } from './config.js?v=202612121033';
-import { highScore, saveScore } from './progress.js?v=202612121033';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121033';
+import { G } from './state.js?v=202612121050';
+import { playTitleMusic } from './audio.js?v=202612121050';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121050';
+import { drawCover } from './effects.js?v=202612121050';
+import { fireCooldown } from './config.js?v=202612121050';
+import { shipImages } from './art.js?v=202612121050';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121050';
+import { highScore, saveScore } from './progress.js?v=202612121050';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121050';
 
 // ===========================
 // Game Over Handling
@@ -132,6 +134,123 @@ export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
   ctx.restore();
 }
 
+// ---------------------------------------------------------------------------
+// The victory lap: the DEFENDER sweeps a big loop around the screen trailing a
+// rainbow streak while fireworks go off, then settles. The final score counts
+// up arcade-style, and a new high score slams in big, overshoots and settles.
+// ---------------------------------------------------------------------------
+const LAP_START = 10.2, LAP_TIME = 4.6;
+const LAP_PATH = [[-0.15, 1.05], [0.15, 0.7], [0.3, 0.3], [0.62, 0.16], [0.86, 0.38], [0.72, 0.66], [0.42, 0.62], [0.36, 0.42], [0.5, 0.3], [0.5, 0.74]];
+let lapTrail = [], lapSparks = [], lapNextBurst = 0, lapSlammed = false, lapTicks = 0;
+function catmull(p, u) {
+  const n = p.length - 1, f = Math.min(n - 1e-6, Math.max(0, u * n)), i = Math.floor(f), k = f - i;
+  const P = (j) => p[Math.max(0, Math.min(n, j))];
+  const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
+  const q = (x0, x1, x2, x3) => 0.5 * (2 * x1 + (-x0 + x2) * k + (2 * x0 - 5 * x1 + 4 * x2 - x3) * k * k + (-x0 + 3 * x1 - 3 * x2 + x3) * k * k * k);
+  return [q(a[0], b[0], c[0], d[0]), q(a[1], b[1], c[1], d[1])];
+}
+const SPARK_COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
+function lapBurst(W, H, x, y, n = 40) {
+  // Bursts stay clear of the score in the middle of the screen.
+  x = x ?? W * (0.1 + Math.random() * 0.8);
+  y = y ?? (Math.random() < 0.5 ? H * (0.04 + Math.random() * 0.12) : H * (0.5 + Math.random() * 0.12));
+  const color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, v = 4 + Math.random() * 5;
+    lapSparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
+  }
+}
+function drawVictoryLap(lt, W, H) {
+  const img = shipImages[5];
+  // Fireworks throughout.
+  if (lt >= lapNextBurst && lt < LAP_TIME + 6) { lapBurst(W, H); lapNextBurst = lt + 0.45 + Math.random() * 0.35; }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  lapSparks = lapSparks.filter((p) => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.012;
+    if (p.life <= 0) return false;
+    drawGlow(ctx, glowSprite(p.color, 0.9), p.x, p.y, 7 * p.life + 3, Math.min(0.9, p.life * 1.2));
+    return true;
+  });
+  // The ship's position: along the lap, then hovering with a gentle bob.
+  const u = Math.max(0, Math.min(1, lt / LAP_TIME));
+  const e = u < 1 ? u * u * (3 - 2 * u) : 1;
+  let [nx, ny] = catmull(LAP_PATH, e);
+  if (u >= 1) ny += Math.sin(lt * 2) * 0.006;
+  const x = nx * W, y = ny * H;
+  // Rainbow streak behind it.
+  // 8 set colors, so each glow is only drawn once.
+  if (lt >= 0) { lapTrail.push({ x, y, hue: Math.floor(((lt * 160) % 360) / 45) * 45 }); if (lapTrail.length > 70) lapTrail.shift(); }
+  lapTrail.forEach((p, i) => {
+    const k = i / lapTrail.length;
+    drawGlow(ctx, glowSprite(`${hslRgb(p.hue)}`, 0.9), p.x, p.y + 40, 10 + k * 22, k * (u >= 1 ? Math.max(0, 1 - (lt - LAP_TIME) * 0.5) : 1));
+  });
+  ctx.restore();
+  if (lt >= 0 && img.complete && img.naturalWidth) {
+    const prev = catmull(LAP_PATH, Math.max(0, e - 0.01));
+    const ang = u < 1 ? Math.atan2(ny - prev[1], nx - prev[0]) * 0 + Math.atan2((ny - prev[1]) * H, (nx - prev[0]) * W) + Math.PI / 2 : 0;
+    const h = Math.min(H * 0.16, 190), w = h * img.naturalWidth / img.naturalHeight;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(ang);
+    drawGlow(ctx, glowSprite('255, 170, 60', 0.9), 0, h * 0.45, 26 + Math.random() * 6, 0.9);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  // The score: counts up, then (if it's a new best) the slam.
+  const st = lt - LAP_TIME;
+  if (st < 0) return;
+  const px = Math.min(28, W / 26);
+  const pad = (n) => String(Math.max(0, Math.round(n || 0))).padStart(6, '0');
+  const arcade = (text, yy, color, size) => {
+    ctx.font = `${size}px "Arcade", monospace`;
+    const d = Math.max(2, Math.round(size / 9));
+    ctx.fillStyle = '#000'; ctx.fillText(text, W / 2 + d, yy + d);
+    ctx.fillStyle = color; ctx.fillText(text, W / 2, yy);
+  };
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.globalAlpha = Math.min(1, st / 0.4);
+  arcade('FINAL SCORE', H * 0.24, '#ff4848', px);
+  const count = Math.min(1, st / 1.6);
+  arcade(pad((G.score || 0) * (1 - Math.pow(1 - count, 3))), H * 0.24 + px * 2.4, '#ffffff', Math.round(px * 1.7));
+  if (count < 1 && Math.floor(st * 12) > lapTicks) { lapTicks = Math.floor(st * 12); }
+  if (count >= 1) {
+    const sl = st - 1.6;
+    if (victoryNewBest) {
+      if (!lapSlammed) {
+        lapSlammed = true;
+        lapBurst(W, H, W * 0.15, H * 0.42, 50); lapBurst(W, H, W * 0.85, H * 0.42, 50); lapBurst(W, H, W * 0.5, H * 0.56, 60);
+        G.victoryFlash = 1;
+      }
+      // Slams in big, overshoots, settles, then keeps a gentle pulse.
+      const k = Math.min(1, sl / 0.55);
+      const back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   // Ease-out with overshoot.
+      const scale = (3.2 - 2.2 * back) * (1 + 0.04 * Math.sin(sl * 4));
+      ctx.save();
+      ctx.translate(W / 2, H * 0.42); ctx.scale(scale, scale);
+      ctx.translate(-W / 2, -H * 0.42);
+      ctx.globalAlpha = Math.min(1, sl / 0.15);
+      ctx.shadowColor = 'rgba(255, 200, 60, 0.9)'; ctx.shadowBlur = 24;
+      arcade('NEW HI-SCORE!', H * 0.42, Math.floor(sl * 4) % 2 ? '#ffe14d' : '#ffffff', Math.round(px * 1.5));
+      ctx.restore();
+    } else {
+      ctx.globalAlpha = Math.min(1, sl / 0.4);
+      arcade(`HI-SCORE ${pad(highScore())}`, H * 0.42, '#ffe14d', px);
+    }
+  }
+  ctx.restore();
+  // A quick white flash on the slam.
+  if (G.victoryFlash > 0) {
+    ctx.save(); ctx.globalAlpha = G.victoryFlash * 0.35; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    G.victoryFlash = Math.max(0, G.victoryFlash - 0.08);
+  }
+}
+function hslRgb(h) {
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return `${f(0)}, ${f(8)}, ${f(4)}`;
+}
+
 function drawVictoryText(t, frameCount) {
   const W = canvas.width, H = canvas.height;
   ctx.save();
@@ -152,7 +271,8 @@ function drawVictoryText(t, frameCount) {
   grad.addColorStop(0, `hsl(${hue}, 100%, 60%)`);
   grad.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
   grad.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 60%)`);
-  ctx.globalAlpha = pop;
+  const words = 1 - fadeIn(t, LAP_START - 0.8, 0.8);   // Everything fades for the victory lap.
+  ctx.globalAlpha = pop * words;
   ctx.font = '130px "Nasalization", sans-serif';
   fitFont('CONGRATULATIONS!!', W * 0.9);
   ctx.translate(W / 2, H * 0.27); ctx.scale(scale, scale);
@@ -173,27 +293,14 @@ function drawVictoryText(t, frameCount) {
     const at = START + i * EACH, last = i === MSG.length - 1;
     let a = fadeIn(t, at, 0.5);
     if (!last) a *= 1 - fadeIn(t, at + EACH - 0.5, 0.5);
+    a *= words;
     if (a <= 0) return;
     drawShinyLine(m, W / 2, H * 0.46 - (1 - a) * 20, a, last ? 1 + 0.03 * Math.sin(t * 3) : 1, W);
   });
 
-  // The final score, arcade style, once the hero line is up.
-  const s = fadeIn(t, START + (MSG.length - 1) * EACH + 1.2, 0.6);
-  if (s) {
-    ctx.globalAlpha = s;
-    ctx.shadowBlur = 0;
-    const px = Math.min(28, W / 26);
-    const pad = (n) => String(n || 0).padStart(6, '0');
-    const arcade = (text, y, color) => { ctx.fillStyle = '#000'; ctx.fillText(text, W / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(text, W / 2, y); };
-    ctx.font = `${px}px "Arcade", monospace`;
-    arcade('FINAL SCORE', H * 0.6, '#ff4848');
-    ctx.font = `${Math.round(px * 1.5)}px "Arcade", monospace`;
-    arcade(pad(G.score), H * 0.6 + px * 2.2, '#ffffff');
-    if (victoryNewBest && Math.floor(t * 2) % 2 === 0) {
-      ctx.font = `${px}px "Arcade", monospace`;
-      arcade('NEW HI-SCORE!', H * 0.6 + px * 4.4, '#ffe14d');
-    }
-  }
+  // The victory lap, then the score.
+  ctx.globalAlpha = 1;
+  if (t >= LAP_START - 0.2) drawVictoryLap(t - LAP_START, W, H);
 
   // One simple hint, gone once they start celebrating.
   if (!G.victoryFired) G.victoryHint = Math.min(1, fadeIn(t, 2.2));
@@ -214,6 +321,7 @@ export async function displayVictoryScreen() {
   victoryNewBest = saveScore() || !!G.finalNewBest; // Keep the final score.
   victoryStart = performance.now();
   G.victoryFired = false;
+  lapTrail = []; lapSparks = []; lapNextBurst = 0; lapSlammed = false; lapTicks = 0;
   if (G.victoryScreenActive) {
     console.log("Victory screen already active. Skipping duplicate call.");
     return;
