@@ -1,5 +1,5 @@
 // Level 4: the asteroid belt. Faster rocks, and some split apart.
-import { music } from './music.js?v=202612120657';
+import { music } from './music.js?v=202612120710';
 
 export default {
   goal: { destroy: 10 },

@@ -1,53 +1,43 @@
-// Pre-drawn pictures for anything with glows or gradients. Gradients, soft
-// glows and big text are slow to draw on phones every frame, so each one is
-// drawn once into a small hidden canvas and then copied (fast) every frame.
+// Pre-drawn pictures for anything with glows or gradients. Gradients and
+// soft glows are slow to draw on phones every frame, so each one is drawn
+// once and then copied (fast) every frame.
 //
-// iPhones can wipe hidden canvases to free memory (for example after you
-// switch apps). A wiped sprite would draw as nothing, so every sprite is
-// checked before use and simply redrawn if it was wiped.
+// Each one is turned into an ordinary image (not kept as a hidden canvas).
+// iPhones were quietly wiping hidden canvases to save memory, which made the
+// boss vanish; ordinary images are never lost (the phone just reloads them).
 const cache = new Map();
 const MAX_SPRITES = 80;
-const EMPTY = document.createElement('canvas'); // 1x1, draws nothing.
-EMPTY.width = EMPTY.height = 1;
-let built = 0, budgetFrom = 0; // At most a few new sprites per second.
 
-export const canvasLost = (c2d) => !!(c2d && c2d.isContextLost && c2d.isContextLost());
+// Kept for older callers; images are never "lost".
+export const canvasLost = () => false;
 
 // Get (or make once) a sprite: draw(ctx, w, h) paints it.
 export function sprite(key, w, h, draw) {
   let entry = cache.get(key);
-  const now = performance.now();
-  if (now - budgetFrom > 1000) { budgetFrom = now; built = 0; }
-  // Wiped by the phone to free memory: redraw it, but only if we haven't
-  // just tried (a phone that's short on memory must not be asked over and over).
-  if (entry && (entry.lost || canvasLost(entry.ctx)) && now - entry.made > 3000 && built < 8) {
-    cache.delete(key);
-    entry = null;
+  if (!entry) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    const ctx = c.getContext('2d');
+    entry = { c, img: null };
+    if (ctx) {
+      try { draw(ctx, c.width, c.height); } catch (e) { /* draw nothing */ }
+      // Turn it into an image; use the canvas until the image is ready,
+      // then let the canvas go.
+      try {
+        const img = new Image();
+        img.onload = () => { entry.img = img; c.width = c.height = 1; };
+        img.src = c.toDataURL('image/png');
+      } catch (e) { /* keep using the canvas */ }
+    }
+    cache.set(key, entry);
+    while (cache.size > MAX_SPRITES) cache.delete(cache.keys().next().value);
   }
-  if (entry) return entry.c;
-  if (built >= 8) return EMPTY; // Try again next second.
-  built++;
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.ceil(w));
-  c.height = Math.max(1, Math.ceil(h));
-  const ctx = c.getContext('2d');
-  if (!ctx) return EMPTY; // Phone refused: skip drawing it this time.
-  entry = { c, ctx, lost: false, made: now };
-  c.addEventListener('contextlost', () => { entry.lost = true; });
-  try { draw(ctx, c.width, c.height); } catch (e) { return EMPTY; }
-  cache.set(key, entry);
-  // Keep memory small: forget the oldest sprites (they redraw if needed).
-  while (cache.size > MAX_SPRITES) cache.delete(cache.keys().next().value);
-  return c;
+  return entry.img || entry.c;
 }
 
 // Start fresh (all sprites redraw on next use).
 export function resetSprites() { cache.clear(); }
-
-// Coming back to the game after switching apps: redraw everything fresh.
-const onReturn = () => { if (document.visibilityState === 'visible') resetSprites(); };
-document.addEventListener('visibilitychange', onReturn);
-window.addEventListener('pageshow', onReturn);
 
 // A shaded ball (bosses), with its glow ring, centered in the sprite.
 export function ballSprite(key, radius, inner, mid, outer, glow, glowExtra = 16) {
