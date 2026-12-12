@@ -1,13 +1,13 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121112';
-import { playTitleMusic } from './audio.js?v=202612121112';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121112';
-import { drawCover } from './effects.js?v=202612121112';
-import { fireCooldown } from './config.js?v=202612121112';
-import { shipImages } from './art.js?v=202612121112';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121112';
-import { highScore, saveScore } from './progress.js?v=202612121112';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121112';
+import { G } from './state.js?v=202612121152';
+import { playTitleMusic } from './audio.js?v=202612121152';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121152';
+import { drawCover } from './effects.js?v=202612121152';
+import { fireCooldown } from './config.js?v=202612121152';
+import { shipImages } from './art.js?v=202612121152';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121152';
+import { highScore, saveScore } from './progress.js?v=202612121152';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121152';
 
 // ===========================
 // Game Over Handling
@@ -307,13 +307,18 @@ function drawVictoryText(t, frameCount) {
     { text: "YOU'RE THE HERO!!", top: '#fff4b8', bottom: '#ffae1a', glow: '255, 170, 40' },
   ];
   const START = 1.5, EACH = 2.8;
+  // All three lines share one size: the size the longest one fits at.
+  ctx.font = '76px "Nasalization", sans-serif';
+  const longest = MSG.reduce((a, m) => (m.text.length > a.length ? m.text : a), '');
+  fitFont(longest, W * 0.88);
+  const msgSize = parseInt(ctx.font, 10);
   MSG.forEach((m, i) => {
     const at = START + i * EACH, last = i === MSG.length - 1;
     let a = fadeIn(t, at, 0.5);
     if (!last) a *= 1 - fadeIn(t, at + EACH - 0.5, 0.5);
     a *= words;
     if (a <= 0) return;
-    drawShinyLine(m, W / 2, H * 0.46 - (1 - a) * 20, a, last ? 1 + 0.03 * Math.sin(t * 3) : 1, W);
+    drawShinyLine(m, W / 2, H * 0.46 - (1 - a) * 20, a, last ? 1 + 0.03 * Math.sin(t * 3) : 1, W, msgSize);
   });
 
   // The victory lap, then the score.

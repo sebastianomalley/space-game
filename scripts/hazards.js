@@ -1,13 +1,13 @@
 // World hazards beyond falling objects: lightning storms (Gas Giants),
 // energy clouds that slow the ship (Nebula), the black hole's pull (Black
 // Hole), plus how mines and drones behave once they're on screen.
-import { G } from './state.js?v=202612121112';
-import { canvas, ctx } from './canvas.js?v=202612121112';
-import { createExplosion, hurtEffect } from './effects.js?v=202612121112';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121112';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612121112';
-import { addScore } from './progress.js?v=202612121112';
-import { fxImages, drawFx, ready } from './art.js?v=202612121112';
+import { G } from './state.js?v=202612121152';
+import { canvas, ctx } from './canvas.js?v=202612121152';
+import { createExplosion, hurtEffect } from './effects.js?v=202612121152';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121152';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612121152';
+import { addScore } from './progress.js?v=202612121152';
+import { fxImages, drawFx, ready } from './art.js?v=202612121152';
 
 const sec = (dt) => dt / 60;
 
@@ -28,15 +28,30 @@ function updateStorms(dt) {
       // Storm clouds gather along the line (fading in), with a flicker inside.
       const gather = Math.min(1, (1.3 - s.warn) / 0.6);
       (s.puffs || []).forEach((p) => drawFx(ctx, fxImages.storm, p.x, s.y, p.d, p.rot, gather * (0.75 + 0.25 * Math.random())));
-      // Warning: a flickering red band where the bolt will hit.
-      const a = 0.12 + 0.12 * Math.sin(performance.now() / 60);
-      ctx.fillStyle = `rgba(255, 60, 60, ${a})`;
-      ctx.fillRect(0, s.y - 36, canvas.width, 72);
-      ctx.strokeStyle = 'rgba(255, 120, 120, 0.7)';
-      ctx.setLineDash([18, 14]);
+      // Warning: a soft red glow band (feathered edges, no hard lines) that
+      // pulses faster as the strike nears, with a thin charging line that
+      // sweeps across from both sides to meet in the middle.
+      const k = 1 - Math.max(0, s.warn) / 1.3;                 // 0 to 1 as it charges.
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / (110 - k * 60));
+      const band = ctx.createLinearGradient(0, s.y - 60, 0, s.y + 60);
+      const a = (0.1 + 0.16 * pulse) * Math.min(1, k * 3);
+      band.addColorStop(0, 'rgba(255, 40, 60, 0)');
+      band.addColorStop(0.5, `rgba(255, 40, 60, ${a})`);
+      band.addColorStop(1, 'rgba(255, 40, 60, 0)');
+      ctx.fillStyle = band;
+      ctx.fillRect(0, s.y - 60, canvas.width, 120);
+      const reach = canvas.width / 2 * k;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255, 120, 130, ${0.35 + 0.4 * pulse})`;
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, s.y - 36); ctx.lineTo(canvas.width, s.y - 36); ctx.moveTo(0, s.y + 36); ctx.lineTo(canvas.width, s.y + 36); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(0, s.y); ctx.lineTo(reach, s.y);
+      ctx.moveTo(canvas.width, s.y); ctx.lineTo(canvas.width - reach, s.y);
+      ctx.stroke();
+      drawGlow(ctx, glowSprite('255, 80, 100', 0.8), reach, s.y, 22, 0.8);
+      drawGlow(ctx, glowSprite('255, 80, 100', 0.8), canvas.width - reach, s.y, 22, 0.8);
+      ctx.restore();
       return true;
     }
     s.strike -= sec(dt);
