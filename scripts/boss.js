@@ -1,18 +1,20 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612112011';
-import { stopGameMusic } from './audio.js?v=202612112011';
-import { canvas, ctx } from './canvas.js?v=202612112011';
-import { freezeDuration, targetRadius } from './config.js?v=202612112011';
-import { createExplosion } from './effects.js?v=202612112011';
-import { freezeRocket } from './player.js?v=202612112011';
-import { displayVictoryScreen } from './screens.js?v=202612112011';
-import { bossExplosionSound } from './sounds.js?v=202612112011';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112011';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112011';
-import { showLevelText } from './hud.js?v=202612112011';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112011';
-import { loadLevel } from './levels.js?v=202612112011';
+import { G } from './state.js?v=202612112030';
+import { stopGameMusic } from './audio.js?v=202612112030';
+import { canvas, ctx } from './canvas.js?v=202612112030';
+import { freezeDuration, targetRadius } from './config.js?v=202612112030';
+import { createExplosion } from './effects.js?v=202612112030';
+import { freezeRocket } from './player.js?v=202612112030';
+import { displayVictoryScreen } from './screens.js?v=202612112030';
+import { bossExplosionSound } from './sounds.js?v=202612112030';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112030';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112030';
+import { showLevelText } from './hud.js?v=202612112030';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112030';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112030';
+import { backgroundImage } from './images.js?v=202612112030';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612112030';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -167,17 +169,32 @@ function bossDefeated() {
     return;
   }
 
-  // Any other boss: a bonus life, then the next level.
+  // Any other boss: a bonus life, then a stage reset before the next level.
   G.lives++;
   G.lifeImages.push(G.lifeImages[0] || true);
-  showLevelText('BOSS DEFEATED!', '+1 LIFE');
+  showLevelText('BOSS DEFEATED!', '+1 LIFE', 150);
   const next = G.currentLevel + 1;
   G.levelAdvancing = true;
-  setTimeout(() => {
+  const later = (ms, fn) => setTimeout(() => { if (!G.isGameOver) fn(); }, ms);
+
+  // 1. Everything left on screen pops, and the next level's photo comes in.
+  later(900, () => {
+    G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 10, 8));
+    G.asteroids = [];
+    G.enemyShots = [];
+    G.bossProjectiles = [];
+    fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
+  });
+  // 2. Countdown (the next level's music starts with it).
+  later(2600, () => { switchLevelMusic(next); showLevelText('3', 'Get ready', 50); });
+  later(3400, () => showLevelText('2', 'Get ready', 50));
+  later(4200, () => showLevelText('1', 'Get ready', 50));
+  // 3. Go.
+  later(5000, () => {
     G.bossAsteroid = null;
-    if (!G.isGameOver) loadLevel(next);
+    loadLevel(next);
     G.levelAdvancing = false;
-  }, 4000);
+  });
 }
 
 // ===========================
@@ -186,8 +203,60 @@ function bossDefeated() {
 // Bodies and glows are pre-drawn once (sprites.js) and copied each frame;
 // drawing gradients and soft glows every frame is what made phones lag.
 function glowAt(color, x, y, r) {
-  const s = dotSprite(color, 64);
-  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
+  // Soft halo that fades out smoothly (reaches a bit past r).
+  const m = color.match(/rgba?\(([^,]+),([^,]+),([^,)]+)(?:,([^)]+))?\)/);
+  const rgb = m ? `${m[1].trim()}, ${m[2].trim()}, ${m[3].trim()}` : '255, 255, 255';
+  const a = m && m[4] ? parseFloat(m[4]) : 1;
+  drawGlow(ctx, glowSprite(rgb, Math.min(1, a * 2)), x, y, r * 1.35);
+}
+
+// Dive warning: a pulsing red target where it's about to strike, with a
+// faint beam leading to it. (It doesn't freeze you; the dive itself hurts.)
+function aimMarker(boss, b) {
+  const dx = boss.diveX - b.x, dy = boss.diveY - b.y;
+  const dist = Math.hypot(dx, dy);
+  const beam = tailSprite('aimBeam', 400, 18, 'rgba(255, 70, 70, 0)', 'rgba(255, 70, 70, 0.5)');
+  drawTail(ctx, beam, b.x, b.y, Math.atan2(dy, dx), Math.max(0, dist - 9));
+  const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 90);
+  drawGlow(ctx, glowSprite('255, 40, 40', 0.5), boss.diveX, boss.diveY, 70 + pulse * 20);
+  const ret = sprite('reticle', 120, 120, (c) => {
+    c.strokeStyle = 'rgba(255, 90, 90, 0.95)'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); c.arc(60, 60, 40, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.arc(60, 60, 18, 0, Math.PI * 2); c.stroke();
+    c.beginPath();
+    [[60, 4, 60, 22], [60, 98, 60, 116], [4, 60, 22, 60], [98, 60, 116, 60]].forEach(([a1, b1, a2, b2]) => { c.moveTo(a1, b1); c.lineTo(a2, b2); });
+    c.stroke();
+  });
+  const size = 100 + pulse * 18;
+  ctx.save();
+  ctx.translate(boss.diveX, boss.diveY);
+  ctx.rotate(Date.now() / 600);
+  ctx.drawImage(ret, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+
+// The Comet's tail: a tapered, softly glowing plume (drawn once).
+function cometTailSprite(r) {
+  const L = 700, H = Math.round(r * 2.6);
+  return sprite('cometPlume:' + Math.round(r), L + H, H + 40, (c, w, h) => {
+    const cy = h / 2, x0 = H / 2;
+    const plume = (width, inner, outer) => {
+      const g = c.createLinearGradient(x0, 0, w, 0);
+      g.addColorStop(0, inner); g.addColorStop(0.35, outer.replace(/[\d.]+\)$/, (v) => (parseFloat(v) * 0.6) + ')')); g.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(x0, cy - width / 2);
+      c.bezierCurveTo(x0 + w * 0.25, cy - width * 0.55, x0 + w * 0.6, cy - width * 0.15, w, cy);
+      c.bezierCurveTo(x0 + w * 0.6, cy + width * 0.15, x0 + w * 0.25, cy + width * 0.55, x0, cy + width / 2);
+      c.arc(x0, cy, width / 2, Math.PI / 2, -Math.PI / 2);
+      c.fill();
+    };
+    c.shadowColor = 'rgba(120, 190, 255, 0.9)';
+    c.shadowBlur = 24;
+    plume(H, 'rgba(170, 220, 255, 0.55)', 'rgba(80, 140, 255, 0.4)');
+    c.shadowBlur = 0;
+    plume(H * 0.45, 'rgba(235, 250, 255, 0.9)', 'rgba(160, 215, 255, 0.7)');
+  });
 }
 
 function drawStormBody(b) {
@@ -220,25 +289,44 @@ function sphere(b, key, inner, mid, outer) {
   drawCentered(ctx, ballSprite(key, b.radius, inner, mid, outer, null), b.x, b.y);
 }
 
-function aimLine(boss, b) {
-  ctx.save();
-  ctx.setLineDash([16, 14]);
-  ctx.strokeStyle = 'rgba(255, 80, 80, 0.6)';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(boss.diveX, boss.diveY); ctx.stroke();
-  ctx.restore();
-}
+
 
 function drawCometBody(b, boss) {
-  // Tail streams away from the way it's moving (straight up when still).
+  // The tail streams away from the way it's moving; it swings around
+  // smoothly instead of snapping (straight up when still).
   const speed = Math.hypot(b.vx, b.vy);
-  const angle = speed > 0.5 ? Math.atan2(-b.vy, -b.vx) : -Math.PI / 2;
-  const len = b.radius * (boss.mode === 'dive' ? 6 : 3.5);
-  const tail = tailSprite('cometBoss', 600, Math.round(b.radius * 1.7), 'rgba(190, 235, 255, 0.8)', 'rgba(60, 120, 255, 0)');
-  drawTail(ctx, tail, b.x, b.y, angle, len);
-  glowAt(boss.mode === 'windup' ? 'rgba(255, 60, 60, 0.4)' : 'rgba(150, 210, 255, 0.3)', b.x, b.y, b.radius * 1.3 + Math.sin(Date.now() / 120) * 6);
+  const want = speed > 0.5 ? Math.atan2(-b.vy, -b.vx) : -Math.PI / 2;
+  if (b.tailAngle === undefined) b.tailAngle = want;
+  let diff = want - b.tailAngle;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  b.tailAngle += diff * 0.12;
+  const len = b.radius * (boss.mode === 'dive' ? 7 : 4.5) * (1 + Math.sin(Date.now() / 230) * 0.05);
+  drawTail(ctx, cometTailSprite(b.radius), b.x, b.y, b.tailAngle, len);
+
+  // Sparkling ice drifting off the tail.
+  b.trail = b.trail || [];
+  for (let i = 0; i < 2; i++) {
+    const side = (Math.random() - 0.5) * b.radius * 1.2;
+    b.trail.push({
+      x: b.x + Math.cos(b.tailAngle) * b.radius * 0.8 - Math.sin(b.tailAngle) * side,
+      y: b.y + Math.sin(b.tailAngle) * b.radius * 0.8 + Math.cos(b.tailAngle) * side,
+      vx: Math.cos(b.tailAngle) * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5),
+      vy: Math.sin(b.tailAngle) * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5),
+      life: 40, size: 4 + Math.random() * 8,
+    });
+  }
+  const spark = glowSprite('210, 240, 255', 0.9);
+  b.trail = b.trail.filter((p) => {
+    p.x += p.vx; p.y += p.vy; p.life--;
+    drawGlow(ctx, spark, p.x, p.y, p.size * (0.5 + p.life / 80), p.life / 40);
+    return p.life > 0;
+  });
+
+  // Glowing coma around the icy head.
+  const warn = boss.mode === 'windup';
+  drawGlow(ctx, glowSprite(warn ? '255, 70, 70' : '150, 215, 255', 0.7), b.x, b.y, b.radius * (2.1 + Math.sin(Date.now() / 140) * 0.12));
   sphere(b, 'comet', '#ffffff', '#9fd8ff', '#2a5ca8');
-  if (boss.mode === 'windup') aimLine(boss, b);
+  if (warn) aimMarker(boss, b);
 }
 
 function drawTwinBody(b) {
@@ -260,7 +348,7 @@ function drawDarkStar(b, boss) {
   ctx.strokeStyle = `rgba(210, 120, 255, ${Math.random() * 0.5 + 0.5})`;
   ctx.lineWidth = Math.random() * 2 + 1;
   ctx.stroke();
-  if (boss.mode === 'windup') aimLine(boss, b);
+  if (boss.mode === 'windup') aimMarker(boss, b);
 }
 
 export function drawBossAsteroid() {

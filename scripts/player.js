@@ -1,12 +1,12 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612112011';
-import { canvas, ctx } from './canvas.js?v=202612112011';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112011';
-import { targetImage } from './images.js?v=202612112011';
-import { isBossLevel } from './levels/index.js?v=202612112011';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612112011';
-import { sprite } from './sprites.js?v=202612112011';
-import { flashSound, freezeSound } from './sounds.js?v=202612112011';
+import { G } from './state.js?v=202612112030';
+import { canvas, ctx } from './canvas.js?v=202612112030';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112030';
+import { targetImage } from './images.js?v=202612112030';
+import { isBossLevel } from './levels/index.js?v=202612112030';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612112030';
+import { sprite } from './sprites.js?v=202612112030';
+import { flashSound, freezeSound } from './sounds.js?v=202612112030';
 
 
 export function freezeRocket(duration = 1) {
@@ -213,6 +213,24 @@ export function updatePosition(deltaTime) {
         }
       }
     }
+}
+
+// Where the rocket may fly. On boss levels it stays between the boss's
+// health bar at the top and the NASA bar at the bottom (with room for the
+// whole rocket, not just its center).
+export function shipBounds() {
+  const half = (targetRadius * 4 * rocketScaleY) / 2;
+  if (isBossLevel(G.currentLevel)) {
+    return { top: 120 + half + 10, bottom: canvas.height - 130 - half - 10 };
+  }
+  return { top: 150 + targetRadius, bottom: canvas.height - targetRadius };
+}
+
+// Keep the rocket inside those limits (used every frame).
+export function keepShipInBounds() {
+  const { top, bottom } = shipBounds();
+  G.targetY = Math.min(bottom, Math.max(top, G.targetY));
+  G.targetX = Math.min(canvas.width, Math.max(0, G.targetX));
 }
 
 // Draw target (rocket) with separate width and height scaling.

@@ -1,13 +1,13 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612112011';
-import { canvas, ctx } from './canvas.js?v=202612112011';
-import { targetRadius } from './config.js?v=202612112011';
-import { asteroidImages, satelliteImage } from './images.js?v=202612112011';
-import { flashTarget, loseLife } from './player.js?v=202612112011';
-import { gameOver } from './screens.js?v=202612112011';
-import { rocketHitSound } from './sounds.js?v=202612112011';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112011';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612112011';
+import { G } from './state.js?v=202612112030';
+import { canvas, ctx } from './canvas.js?v=202612112030';
+import { targetRadius } from './config.js?v=202612112030';
+import { asteroidImages, satelliteImage } from './images.js?v=202612112030';
+import { flashTarget, loseLife } from './player.js?v=202612112030';
+import { gameOver } from './screens.js?v=202612112030';
+import { rocketHitSound } from './sounds.js?v=202612112030';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112030';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612112030';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -243,8 +243,12 @@ export function drawAsteroid(asteroid) {
   if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);
   // Splitting rocks glow orange; meteors and thrown rocks leave a short streak.
   if (asteroid.kind === 'splitter') {
-    const R = asteroid.radius + 6 + Math.sin(Date.now() / 150) * 2;
-    ctx.drawImage(dotSprite('rgba(255, 140, 0, 0.3)', 48), asteroid.x - R, asteroid.y - R, R * 2, R * 2);
+    // Molten glow that breathes: each rock at its own pace, fading softly
+    // at the edge instead of a hard orange disc.
+    if (asteroid.pulse === undefined) { asteroid.pulse = Math.random() * 6.28; asteroid.pulseRate = 0.0025 + Math.random() * 0.002; }
+    const p = Math.sin(Date.now() * asteroid.pulseRate + asteroid.pulse);
+    drawGlow(ctx, glowSprite('255, 120, 20', 0.75), asteroid.x, asteroid.y, asteroid.radius * (1.7 + p * 0.18), 0.6 + p * 0.35);
+    drawGlow(ctx, glowSprite('255, 210, 120', 0.6), asteroid.x, asteroid.y, asteroid.radius * 1.15, 0.35 + p * 0.25);
   } else if (asteroid.kind === 'meteor' || asteroid.kind === 'thrown' || asteroid.kind === 'shard') {
     ctx.save();
     ctx.lineCap = 'round';
