@@ -11,9 +11,18 @@ const ctx = AudioCtx ? new AudioCtx() : null;
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 
 // Browsers start audio paused until the player taps or presses a key.
+// If the phone interrupts audio mid-game (a notification, memory clean-up,
+// switching apps), bring it back on its own, and again on the next tap.
 if (ctx) {
-  const wake = () => { if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  const wake = () => {
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    window.dispatchEvent(new Event('audio-wake'));
+  };
   ['pointerdown', 'keydown', 'click', 'touchend'].forEach((t) => document.addEventListener(t, wake, true));
+  ctx.addEventListener('statechange', () => {
+    if (ctx.state !== 'running' && document.visibilityState === 'visible') setTimeout(() => ctx.resume().catch(() => {}), 300);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 }
 
 export class Sfx {

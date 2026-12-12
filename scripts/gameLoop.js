@@ -1,16 +1,28 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612120657';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120657';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120657';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120657';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120657';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120657';
-import { loadLevel } from './levels.js?v=202612120657';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120657';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612120657';
-import { displayVictoryScreen } from './screens.js?v=202612120657';
-import { drawTitleScreen } from './titleScreen.js?v=202612120657';
-import { updateLasers } from './weapons.js?v=202612120657';
+import { G } from './state.js?v=202612120710';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120710';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120710';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120710';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120710';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120710';
+import { loadLevel } from './levels.js?v=202612120710';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120710';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612120710';
+import { displayVictoryScreen } from './screens.js?v=202612120710';
+import { drawTitleScreen } from './titleScreen.js?v=202612120710';
+import { updateLasers } from './weapons.js?v=202612120710';
+
+// Level music stopped by the phone (not by the game): start it again on the
+// next tap, or by itself every couple of seconds.
+let musicCheckAt = 0;
+function keepMusicPlaying(now) {
+  const m = G.gameMusic;
+  if (!m || !m.paused || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
+  if (now - musicCheckAt < 2000) return;
+  musicCheckAt = now;
+  m.play().catch(() => {});
+}
+window.addEventListener('audio-wake', () => { musicCheckAt = 0; keepMusicPlaying(performance.now()); });
 
 // Add ?fps to the address to see the frame rate in the corner (for testing).
 const SHOW_FPS = new URLSearchParams(location.search).has('fps');
@@ -175,6 +187,7 @@ export function gameLoop(timestamp) {
   drawCounters();
   drawLevelOverlayText();
   if (SHOW_FPS) drawFps(timestamp);
+  keepMusicPlaying(timestamp);
 
   G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
 }
