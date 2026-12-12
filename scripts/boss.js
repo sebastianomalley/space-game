@@ -1,17 +1,18 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612111945';
-import { stopGameMusic } from './audio.js?v=202612111945';
-import { canvas, ctx } from './canvas.js?v=202612111945';
-import { freezeDuration, targetRadius } from './config.js?v=202612111945';
-import { createExplosion } from './effects.js?v=202612111945';
-import { freezeRocket } from './player.js?v=202612111945';
-import { displayVictoryScreen } from './screens.js?v=202612111945';
-import { bossExplosionSound } from './sounds.js?v=202612111945';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612111945';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612111945';
-import { showLevelText } from './hud.js?v=202612111945';
-import { loadLevel } from './levels.js?v=202612111945';
+import { G } from './state.js?v=202612112011';
+import { stopGameMusic } from './audio.js?v=202612112011';
+import { canvas, ctx } from './canvas.js?v=202612112011';
+import { freezeDuration, targetRadius } from './config.js?v=202612112011';
+import { createExplosion } from './effects.js?v=202612112011';
+import { freezeRocket } from './player.js?v=202612112011';
+import { displayVictoryScreen } from './screens.js?v=202612112011';
+import { bossExplosionSound } from './sounds.js?v=202612112011';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112011';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112011';
+import { showLevelText } from './hud.js?v=202612112011';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112011';
+import { loadLevel } from './levels.js?v=202612112011';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -39,17 +40,15 @@ export function drawBossHealthBar() {
   const g = Math.min(255, Math.max(0, Math.floor(510 * (1 - healthRatio)))); // Green decreases with healthRatio.
   const barColor = `rgb(${r}, ${g}, 0)`; // Smooth gradient from green to yellow to red.
 
-  // Create gradient for the label.
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, "orange");
-  gradient.addColorStop(0.5, "gold");
-  gradient.addColorStop(1, "red");
-
-  // Draw label above the health bar.
-  ctx.font = '60px "Nasalization", sans-serif'; // Label font.
-  ctx.fillStyle = gradient; // Gradient color for the text.
-  ctx.textAlign = 'center';
-  ctx.fillText(G.bossAsteroid.name || "Boss", canvas.width / 2, y - labelMargin);
+  // Label above the health bar (text is drawn once, then copied).
+  const name = G.bossAsteroid.name || 'Boss';
+  const label = sprite(`bossLabel:${name}:${canvas.width}:${document.fonts ? document.fonts.status : ''}`, canvas.width, 80, (c, w) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'orange'); g.addColorStop(0.5, 'gold'); g.addColorStop(1, 'red');
+    c.font = '60px "Nasalization", sans-serif'; c.fillStyle = g; c.textAlign = 'center';
+    c.fillText(name, w / 2, 60);
+  });
+  ctx.drawImage(label, 0, y - labelMargin - 60);
 
   // Draw background (gray bar).
   ctx.fillStyle = 'gray';
@@ -139,7 +138,7 @@ function bossDefeated() {
   boss.isDestroyed = true;
   boss.bodies.forEach((b) => createExplosion(b.x, b.y, b.radius, 50));
   for (let i = 0; i < 30; i++) {
-    createExplosion(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 20 + 10, Math.random() * 15 + 10);
+    createExplosion(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 20 + 10, Math.random() * 15 + 10, 20);
   }
 
   // Play the explosion sound effect and fade it out.
@@ -184,127 +183,84 @@ function bossDefeated() {
 // ===========================
 // Drawing
 // ===========================
-function drawStormBody(b) {
-  {
-    const pulseRadius = b.radius + Math.sin(Date.now() / 200) * 10;
-
-      // Flashing blue glow around the boss.
-    const glowColor = Math.random() > 0.5 ? 'rgba(0, 0, 255, 0.3)' : 'rgba(173, 216, 230, 0.3)';
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, pulseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = glowColor;
-    ctx.fill();
-    ctx.closePath();
-
-    // Draw boss body with a radial gradient (adds texture).
-    const bodyGradient = ctx.createRadialGradient(
-      b.x,
-      b.y,
-      b.radius * 0.1,
-      b.x,
-      b.y,
-      b.radius
-    );
-    bodyGradient.addColorStop(0, 'blue');
-    bodyGradient.addColorStop(0.5, 'darkblue');
-    bodyGradient.addColorStop(1, 'black');
-    ctx.fillStyle = bodyGradient;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.closePath();
-
-    // Lightning pulses around the boss.
-    for (let i = 0; i < 6; i++) { // Adjust number of pulses.
-      const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5; // Randomize angles slightly.
-      const endX = b.x + Math.cos(angle) * (b.radius + 30);
-      const endY = b.y + Math.sin(angle) * (b.radius + 30);
-
-      ctx.beginPath();
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(endX, endY);
-      ctx.strokeStyle = `rgba(0, 191, 255, ${Math.random() * 0.5 + 0.5})`;
-      ctx.lineWidth = Math.random() * 2 + 1;
-      ctx.stroke();
-      ctx.closePath();
-    }
-  }
+// Bodies and glows are pre-drawn once (sprites.js) and copied each frame;
+// drawing gradients and soft glows every frame is what made phones lag.
+function glowAt(color, x, y, r) {
+  const s = dotSprite(color, 64);
+  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
 }
 
-function sphere(b, inner, mid, outer) {
-  const g = ctx.createRadialGradient(b.x - b.radius * 0.3, b.y - b.radius * 0.3, b.radius * 0.1, b.x, b.y, b.radius);
-  g.addColorStop(0, inner);
-  g.addColorStop(0.55, mid);
-  g.addColorStop(1, outer);
-  ctx.fillStyle = g;
+function drawStormBody(b) {
+  // Flashing blue glow around the boss.
+  const pulseRadius = b.radius + Math.sin(Date.now() / 200) * 10;
+  glowAt(Math.random() > 0.5 ? 'rgba(0, 0, 255, 0.3)' : 'rgba(173, 216, 230, 0.3)', b.x, b.y, pulseRadius);
+
+  // Boss body with a radial gradient (adds texture).
+  const r = Math.round(b.radius);
+  const body = sprite('storm:' + r, r * 2 + 2, r * 2 + 2, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, r * 0.1, w / 2, w / 2, r);
+    g.addColorStop(0, 'blue'); g.addColorStop(0.5, 'darkblue'); g.addColorStop(1, 'black');
+    c.fillStyle = g; c.beginPath(); c.arc(w / 2, w / 2, r, 0, Math.PI * 2); c.fill();
+  });
+  drawCentered(ctx, body, b.x, b.y);
+
+  // Lightning pulses around the boss.
   ctx.beginPath();
-  ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-  ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + Math.cos(angle) * (b.radius + 30), b.y + Math.sin(angle) * (b.radius + 30));
+  }
+  ctx.strokeStyle = `rgba(0, 191, 255, ${Math.random() * 0.5 + 0.5})`;
+  ctx.lineWidth = Math.random() * 2 + 1;
+  ctx.stroke();
+}
+
+function sphere(b, key, inner, mid, outer) {
+  drawCentered(ctx, ballSprite(key, b.radius, inner, mid, outer, null), b.x, b.y);
+}
+
+function aimLine(boss, b) {
+  ctx.save();
+  ctx.setLineDash([16, 14]);
+  ctx.strokeStyle = 'rgba(255, 80, 80, 0.6)';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(boss.diveX, boss.diveY); ctx.stroke();
+  ctx.restore();
 }
 
 function drawCometBody(b, boss) {
   // Tail streams away from the way it's moving (straight up when still).
   const speed = Math.hypot(b.vx, b.vy);
-  const ux = speed > 0.5 ? -b.vx / speed : 0, uy = speed > 0.5 ? -b.vy / speed : -1;
+  const angle = speed > 0.5 ? Math.atan2(-b.vy, -b.vx) : -Math.PI / 2;
   const len = b.radius * (boss.mode === 'dive' ? 6 : 3.5);
-  const tail = ctx.createLinearGradient(b.x, b.y, b.x + ux * len, b.y + uy * len);
-  tail.addColorStop(0, 'rgba(190, 235, 255, 0.8)');
-  tail.addColorStop(1, 'rgba(60, 120, 255, 0)');
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = tail;
-  ctx.lineWidth = b.radius * 1.7;
-  ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + ux * len, b.y + uy * len); ctx.stroke();
-  ctx.restore();
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, b.radius * 1.3 + Math.sin(Date.now() / 120) * 6, 0, Math.PI * 2);
-  ctx.fillStyle = boss.mode === 'windup' ? 'rgba(255, 60, 60, 0.4)' : 'rgba(150, 210, 255, 0.3)';
-  ctx.fill();
-  sphere(b, '#ffffff', '#9fd8ff', '#2a5ca8');
-  if (boss.mode === 'windup') {
-    // Aim line: shows where it's about to dive.
-    ctx.save();
-    ctx.setLineDash([16, 14]);
-    ctx.strokeStyle = 'rgba(255, 80, 80, 0.6)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(boss.diveX, boss.diveY); ctx.stroke();
-    ctx.restore();
-  }
+  const tail = tailSprite('cometBoss', 600, Math.round(b.radius * 1.7), 'rgba(190, 235, 255, 0.8)', 'rgba(60, 120, 255, 0)');
+  drawTail(ctx, tail, b.x, b.y, angle, len);
+  glowAt(boss.mode === 'windup' ? 'rgba(255, 60, 60, 0.4)' : 'rgba(150, 210, 255, 0.3)', b.x, b.y, b.radius * 1.3 + Math.sin(Date.now() / 120) * 6);
+  sphere(b, 'comet', '#ffffff', '#9fd8ff', '#2a5ca8');
+  if (boss.mode === 'windup') aimLine(boss, b);
 }
 
 function drawTwinBody(b) {
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6, 0, Math.PI * 2);
-  ctx.fillStyle = b.hue === 'purple' ? 'rgba(170, 60, 255, 0.3)' : 'rgba(255, 110, 30, 0.3)';
-  ctx.fill();
-  if (b.hue === 'purple') sphere(b, '#e2b0ff', '#7a22c8', '#1a0030');
-  else sphere(b, '#ffd090', '#d0461a', '#300a00');
+  glowAt(b.hue === 'purple' ? 'rgba(170, 60, 255, 0.3)' : 'rgba(255, 110, 30, 0.3)', b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6);
+  if (b.hue === 'purple') sphere(b, 'twinP', '#e2b0ff', '#7a22c8', '#1a0030');
+  else sphere(b, 'twinO', '#ffd090', '#d0461a', '#300a00');
 }
 
 function drawDarkStar(b, boss) {
   const enraged = boss.currentHits > boss.hitsRequired / 2;
+  glowAt(enraged ? 'rgba(255, 30, 60, 0.35)' : 'rgba(150, 40, 255, 0.3)', b.x, b.y, b.radius + 18 + Math.sin(Date.now() / 140) * 10);
+  sphere(b, enraged ? 'darkR' : 'darkP', enraged ? '#ff5050' : '#b04cff', '#3a0a40', '#000000');
   ctx.beginPath();
-  ctx.arc(b.x, b.y, b.radius + 18 + Math.sin(Date.now() / 140) * 10, 0, Math.PI * 2);
-  ctx.fillStyle = enraged ? 'rgba(255, 30, 60, 0.35)' : 'rgba(150, 40, 255, 0.3)';
-  ctx.fill();
-  sphere(b, enraged ? '#ff5050' : '#b04cff', '#3a0a40', '#000000');
   for (let i = 0; i < 8; i++) {
     const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.5;
-    ctx.beginPath();
     ctx.moveTo(b.x, b.y);
     ctx.lineTo(b.x + Math.cos(angle) * (b.radius + 40), b.y + Math.sin(angle) * (b.radius + 40));
-    ctx.strokeStyle = `rgba(210, 120, 255, ${Math.random() * 0.5 + 0.5})`;
-    ctx.lineWidth = Math.random() * 2 + 1;
-    ctx.stroke();
   }
-  if (boss.mode === 'windup') {
-    ctx.save();
-    ctx.setLineDash([16, 14]);
-    ctx.strokeStyle = 'rgba(255, 80, 80, 0.6)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(boss.diveX, boss.diveY); ctx.stroke();
-    ctx.restore();
-  }
+  ctx.strokeStyle = `rgba(210, 120, 255, ${Math.random() * 0.5 + 0.5})`;
+  ctx.lineWidth = Math.random() * 2 + 1;
+  ctx.stroke();
+  if (boss.mode === 'windup') aimLine(boss, b);
 }
 
 export function drawBossAsteroid() {
@@ -324,10 +280,7 @@ export function drawBossAsteroid() {
     else if (boss.kind === 'final') drawDarkStar(b, boss);
     else drawStormBody(b);
     if (b.flash > 0) {
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.fill();
+      glowAt('rgba(255, 255, 255, 0.25)', b.x, b.y, b.radius);
       b.flash--;
     }
   });
@@ -599,7 +552,7 @@ export function updateBossAsteroid(deltaTime) {
   G.laserPositions = G.laserPositions.filter((laser) => {
     const hit = alive().find((b) => Math.hypot(b.x - laser.x, b.y - laser.y) < b.radius);
     if (!hit || boss.isDestroyed) return true;
-    createExplosion(laser.x, laser.y, hit.radius / 3, 8);
+    createExplosion(laser.x, laser.y, hit.radius / 3, 8, 14); // Small burst per hit.
     damageBoss(1, hit);
     return false; // Remove the laser.
   });

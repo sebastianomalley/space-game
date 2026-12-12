@@ -1,12 +1,13 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612111945';
-import { canvas, ctx } from './canvas.js?v=202612111945';
-import { targetRadius } from './config.js?v=202612111945';
-import { asteroidImages, satelliteImage } from './images.js?v=202612111945';
-import { flashTarget, loseLife } from './player.js?v=202612111945';
-import { gameOver } from './screens.js?v=202612111945';
-import { rocketHitSound } from './sounds.js?v=202612111945';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612111945';
+import { G } from './state.js?v=202612112011';
+import { canvas, ctx } from './canvas.js?v=202612112011';
+import { targetRadius } from './config.js?v=202612112011';
+import { asteroidImages, satelliteImage } from './images.js?v=202612112011';
+import { flashTarget, loseLife } from './player.js?v=202612112011';
+import { gameOver } from './screens.js?v=202612112011';
+import { rocketHitSound } from './sounds.js?v=202612112011';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112011';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612112011';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -177,19 +178,8 @@ export function updateEnemyShots(deltaTime) {
     shot.y += shot.vy * deltaTime;
     if (shot.x < -20 || shot.x > canvas.width + 20 || shot.y < -20 || shot.y > canvas.height + 20) return false;
 
-    // Glowing bolt: faint wide circle, bright core.
-    ctx.beginPath();
-    ctx.arc(shot.x, shot.y, 14, 0, Math.PI * 2);
-    ctx.fillStyle = shot.color === 'red' ? 'rgba(255, 40, 40, 0.25)' : 'rgba(190, 80, 255, 0.25)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(shot.x, shot.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = shot.color === 'red' ? '#ff6060' : '#e0a0ff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(shot.x, shot.y, 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'white';
-    ctx.fill();
+    // Glowing bolt: faint wide circle, bright core (pre-drawn).
+    drawCentered(ctx, shotSprite(shot.color), shot.x, shot.y);
 
     if (!G.isGameOver && performance.now() >= (G.safeUntil || 0) && Math.hypot(shot.x - G.targetX, shot.y - G.targetY) < targetRadius + 6) {
       hurtRocket(10);
@@ -212,36 +202,49 @@ export function hurtRocket(healthDamage) {
   }
 }
 
-// Comets are drawn, not photos: a glowing head with a long tail.
-function drawComet(c) {
-  const len = 9;
-  const tx = c.x - c.vx * len * 1.6, ty = c.y - c.speed * len * 1.6;
-  const tail = ctx.createLinearGradient(c.x, c.y, tx, ty);
-  tail.addColorStop(0, 'rgba(180, 230, 255, 0.85)');
-  tail.addColorStop(1, 'rgba(80, 140, 255, 0)');
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = tail;
-  ctx.lineWidth = c.radius * 1.6;
-  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
-  ctx.lineWidth = c.radius * 0.6;
-  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.x, c.y, c.radius * 1.5, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(150, 210, 255, 0.3)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
-  ctx.fillStyle = '#dff4ff'; ctx.fill();
-  ctx.restore();
+// Enemy bolt: faint wide circle, bright core, white center.
+function shotSprite(color) {
+  return sprite('shot:' + color, 30, 30, (c) => {
+    const parts = color === 'red'
+      ? [[14, 'rgba(255, 40, 40, 0.25)'], [6, '#ff6060'], [2.5, 'white']]
+      : [[14, 'rgba(190, 80, 255, 0.25)'], [6, '#e0a0ff'], [2.5, 'white']];
+    parts.forEach(([r, fill]) => { c.beginPath(); c.arc(15, 15, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); });
+  });
 }
+
+// Comets are drawn, not photos: a glowing head with a long tail (pre-drawn).
+function drawComet(c) {
+  const r = c.radius;
+  const len = Math.hypot(c.vx, c.speed) * 9 * 1.6;
+  const tail = sprite('cometTail:' + r, 400 + r * 1.6, r * 1.6, (t, w, h) => {
+    const g = t.createLinearGradient(h / 2, 0, w - h / 2, 0);
+    g.addColorStop(0, 'rgba(180, 230, 255, 0.85)');
+    g.addColorStop(1, 'rgba(80, 140, 255, 0)');
+    t.strokeStyle = g; t.lineCap = 'round';
+    t.lineWidth = h * 0.98; t.beginPath(); t.moveTo(h / 2, h / 2); t.lineTo(w - h / 2, h / 2); t.stroke();
+    t.lineWidth = r * 0.6; t.beginPath(); t.moveTo(h / 2, h / 2); t.lineTo(w - h / 2, h / 2); t.stroke();
+  });
+  drawTail(ctx, tail, c.x, c.y, Math.atan2(-c.speed, -c.vx), len);
+  const head = sprite('cometHead:' + r, r * 3 + 2, r * 3 + 2, (h, w) => {
+    h.beginPath(); h.arc(w / 2, w / 2, r * 1.5, 0, Math.PI * 2); h.fillStyle = 'rgba(150, 210, 255, 0.3)'; h.fill();
+    h.beginPath(); h.arc(w / 2, w / 2, r, 0, Math.PI * 2); h.fillStyle = '#dff4ff'; h.fill();
+  });
+  drawCentered(ctx, head, c.x, c.y);
+}
+
+// Armed satellite's blinking red light (pre-drawn).
+const gunLight = sprite('gunLight', 30, 30, (c) => {
+  c.beginPath(); c.arc(15, 15, 14, 0, Math.PI * 2); c.fillStyle = 'rgba(255, 0, 0, 0.35)'; c.fill();
+  c.beginPath(); c.arc(15, 15, 6, 0, Math.PI * 2); c.fillStyle = '#ff3030'; c.fill();
+});
 
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
   if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);
   // Splitting rocks glow orange; meteors and thrown rocks leave a short streak.
   if (asteroid.kind === 'splitter') {
-    ctx.beginPath();
-    ctx.arc(asteroid.x, asteroid.y, asteroid.radius + 6 + Math.sin(Date.now() / 150) * 2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 140, 0, 0.3)';
-    ctx.fill();
+    const R = asteroid.radius + 6 + Math.sin(Date.now() / 150) * 2;
+    ctx.drawImage(dotSprite('rgba(255, 140, 0, 0.3)', 48), asteroid.x - R, asteroid.y - R, R * 2, R * 2);
   } else if (asteroid.kind === 'meteor' || asteroid.kind === 'thrown' || asteroid.kind === 'shard') {
     ctx.save();
     ctx.lineCap = 'round';
@@ -275,14 +278,7 @@ export function drawAsteroid(asteroid) {
 
     // Armed satellites carry a blinking red light.
     if (asteroid.kind === 'gunsat' && Math.floor(Date.now() / 250) % 2 === 0) {
-      ctx.beginPath();
-      ctx.arc(asteroid.x, asteroid.y, 14, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 0, 0, 0.35)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(asteroid.x, asteroid.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff3030';
-      ctx.fill();
+      drawCentered(ctx, gunLight, asteroid.x, asteroid.y);
     }
   }
 

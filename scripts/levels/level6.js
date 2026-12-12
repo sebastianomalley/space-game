@@ -1,5 +1,5 @@
 // Level 6: the comet boss. It dives at you.
-import { music } from './music.js?v=202612111945';
+import { music } from './music.js?v=202612112011';
 
 export default {
   boss: 'comet',

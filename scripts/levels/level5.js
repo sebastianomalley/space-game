@@ -1,5 +1,5 @@
 // Level 5: survive meteor showers.
-import { music } from './music.js?v=202612111945';
+import { music } from './music.js?v=202612112011';
 
 export default {
   goal: { survive: 45 },

@@ -1,16 +1,32 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612111945';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612111945';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612111945';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612111945';
-import { drawBackground, updateParticles } from './effects.js?v=202612111945';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612111945';
-import { loadLevel } from './levels.js?v=202612111945';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612111945';
-import { updatePosition } from './player.js?v=202612111945';
-import { displayVictoryScreen } from './screens.js?v=202612111945';
-import { drawTitleScreen } from './titleScreen.js?v=202612111945';
-import { updateLasers } from './weapons.js?v=202612111945';
+import { G } from './state.js?v=202612112011';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612112011';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612112011';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112011';
+import { drawBackground, updateParticles } from './effects.js?v=202612112011';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612112011';
+import { loadLevel } from './levels.js?v=202612112011';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612112011';
+import { updatePosition } from './player.js?v=202612112011';
+import { displayVictoryScreen } from './screens.js?v=202612112011';
+import { drawTitleScreen } from './titleScreen.js?v=202612112011';
+import { updateLasers } from './weapons.js?v=202612112011';
+
+// Add ?fps to the address to see the frame rate in the corner (for testing).
+const SHOW_FPS = new URLSearchParams(location.search).has('fps');
+let fpsFrames = 0, fpsFrom = 0, fpsShown = 0, fpsWorst = 0, fpsLast = 0;
+function drawFps(t) {
+  if (fpsLast) fpsWorst = Math.max(fpsWorst, t - fpsLast);
+  fpsLast = t;
+  fpsFrames++;
+  if (t - fpsFrom >= 1000) { fpsShown = Math.round(fpsFrames * 1000 / (t - fpsFrom)); fpsFrames = 0; fpsFrom = t; G.fpsWorstShown = Math.round(fpsWorst); fpsWorst = 0; }
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(10, canvas.height - 70, 330, 60);
+  ctx.fillStyle = fpsShown >= 55 ? '#7CFC00' : fpsShown >= 40 ? 'gold' : 'red';
+  ctx.font = '36px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${fpsShown} fps  worst ${G.fpsWorstShown || 0}ms`, 20, canvas.height - 26);
+}
 
 // Modify the game loop to include the level text overlay.
 export function gameLoop(timestamp) {
@@ -154,6 +170,7 @@ export function gameLoop(timestamp) {
   // Draw counters and level overlay text.
   drawCounters();
   drawLevelOverlayText();
+  if (SHOW_FPS) drawFps(timestamp);
 
   G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
 }
