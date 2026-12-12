@@ -62,3 +62,25 @@ export function drawTail(ctx, s, x, y, angle, length) {
   ctx.drawImage(s, -s.height / 2, -s.height / 2, length + s.height, s.height);
   ctx.restore();
 }
+
+// A soft glow that fades smoothly to nothing at its edge (no hard rim).
+// rgb is "255, 140, 0"; strength is the alpha at the center.
+export function glowSprite(rgb, strength = 0.6) {
+  return sprite(`glow:${rgb}:${strength}`, 128, 128, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    g.addColorStop(0, `rgba(${rgb}, ${strength})`);
+    g.addColorStop(0.45, `rgba(${rgb}, ${strength * 0.55})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, w);
+  });
+}
+
+// Draw a glow sprite centered on (x, y) with radius r and an extra alpha.
+export function drawGlow(ctx, s, x, y, r, alpha = 1) {
+  if (alpha <= 0 || r <= 0) return;
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = a * Math.min(1, alpha);
+  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = a;
+}
