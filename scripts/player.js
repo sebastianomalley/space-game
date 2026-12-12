@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121458';
-import { canvas, ctx } from './canvas.js?v=202612121458';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121458';
-import { targetImage } from './images.js?v=202612121458';
-import { isBossLevel } from './levels/index.js?v=202612121458';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121458';
-import { sprite } from './sprites.js?v=202612121458';
-import { hurtEffect } from './effects.js?v=202612121458';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121458';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121458';
-import { shieldBlocks } from './powerups.js?v=202612121458';
-import { flashSound, freezeSound } from './sounds.js?v=202612121458';
+import { G } from './state.js?v=202612121504';
+import { canvas, ctx } from './canvas.js?v=202612121504';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121504';
+import { targetImage } from './images.js?v=202612121504';
+import { isBossLevel } from './levels/index.js?v=202612121504';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612121504';
+import { sprite } from './sprites.js?v=202612121504';
+import { hurtEffect } from './effects.js?v=202612121504';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612121504';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121504';
+import { shieldBlocks } from './powerups.js?v=202612121504';
+import { flashSound, freezeSound } from './sounds.js?v=202612121504';
 
 
 export function freezeRocket(duration = 1) {
