@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612121638';
-import { canvas, ctx } from './canvas.js?v=202612121638';
-import { worlds } from './levels/index.js?v=202612121638';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612121638';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121638';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121638';
-import { arrival } from './sfx.js?v=202612121638';
+import { G } from './state.js?v=202612121645';
+import { canvas, ctx } from './canvas.js?v=202612121645';
+import { worlds } from './levels/index.js?v=202612121645';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612121645';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121645';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121645';
+import { arrival } from './sfx.js?v=202612121645';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {

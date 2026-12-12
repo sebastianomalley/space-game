@@ -1,13 +1,13 @@
 // World hazards beyond falling objects: lightning storms (Gas Giants),
 // energy clouds that slow the ship (Nebula), the black hole's pull (Black
 // Hole), plus how mines and drones behave once they're on screen.
-import { G } from './state.js?v=202612121638';
-import { canvas, ctx } from './canvas.js?v=202612121638';
-import { createExplosion, hurtEffect } from './effects.js?v=202612121638';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121638';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612121638';
-import { addScore } from './progress.js?v=202612121638';
-import { fxImages, drawFx, ready } from './art.js?v=202612121638';
+import { G } from './state.js?v=202612121645';
+import { canvas, ctx } from './canvas.js?v=202612121645';
+import { createExplosion, hurtEffect } from './effects.js?v=202612121645';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121645';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612121645';
+import { addScore } from './progress.js?v=202612121645';
+import { fxImages, drawFx, ready } from './art.js?v=202612121645';
 
 const sec = (dt) => dt / 60;
 
