@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121050';
-import { canvas, ctx } from './canvas.js?v=202612121050';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121050';
-import { targetImage } from './images.js?v=202612121050';
-import { isBossLevel } from './levels/index.js?v=202612121050';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121050';
-import { sprite } from './sprites.js?v=202612121050';
-import { hurtEffect } from './effects.js?v=202612121050';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121050';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121050';
-import { shieldBlocks } from './powerups.js?v=202612121050';
-import { flashSound, freezeSound } from './sounds.js?v=202612121050';
+import { G } from './state.js?v=202612121101';
+import { canvas, ctx } from './canvas.js?v=202612121101';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121101';
+import { targetImage } from './images.js?v=202612121101';
+import { isBossLevel } from './levels/index.js?v=202612121101';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612121101';
+import { sprite } from './sprites.js?v=202612121101';
+import { hurtEffect } from './effects.js?v=202612121101';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612121101';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121101';
+import { shieldBlocks } from './powerups.js?v=202612121101';
+import { flashSound, freezeSound } from './sounds.js?v=202612121101';
 
 
 export function freezeRocket(duration = 1) {
@@ -288,9 +288,17 @@ export function drawTargetNormal() {
 
   // Engine glow flickering under the ship, then the ship itself.
   const { w, h } = shipSize();
+  // A slight bank into the turn when moving left or right.
+  const dx = G.targetX - (G.prevShipX ?? G.targetX);
+  G.prevShipX = G.targetX;
+  const want = Math.max(-0.26, Math.min(0.26, dx * 0.025));
+  G.shipTilt = (G.shipTilt || 0) + (want - (G.shipTilt || 0)) * 0.18;
+  ctx.save();
+  ctx.translate(G.targetX, G.targetY); ctx.rotate(G.shipTilt); ctx.translate(-G.targetX, -G.targetY);
   drawEngines(w, h);
   const ship = shipImage();
   if (ship.complete && ship.naturalWidth) ctx.drawImage(ship, G.targetX - w / 2, G.targetY - h / 2, w, h);
   else drawGlow(ctx, glowSprite('120, 220, 255', 0.9), G.targetX, G.targetY, 40); // Still loading: a bright marker.
+  ctx.restore();
   drawShield();
 }
