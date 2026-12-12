@@ -1,18 +1,18 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121725';
-import { G } from './state.js?v=202612121725';
-import { preloadVictoryVideo } from './screens.js?v=202612121725';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121725';
-import { spawnBossAsteroid } from './boss.js?v=202612121725';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121725';
-import { showLevelText } from './hud.js?v=202612121725';
-import { backgroundImage } from './images.js?v=202612121725';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612121725';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612121725';
-import { resetHazards } from './hazards.js?v=202612121725';
-import { resetPowerups } from './powerups.js?v=202612121725';
-import { createExplosion } from './effects.js?v=202612121725';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121725';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121736';
+import { G } from './state.js?v=202612121736';
+import { preloadVictoryVideo } from './screens.js?v=202612121736';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121736';
+import { spawnBossAsteroid } from './boss.js?v=202612121736';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121736';
+import { showLevelText } from './hud.js?v=202612121736';
+import { backgroundImage } from './images.js?v=202612121736';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612121736';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612121736';
+import { resetHazards } from './hazards.js?v=202612121736';
+import { resetPowerups } from './powerups.js?v=202612121736';
+import { createExplosion } from './effects.js?v=202612121736';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121736';
 
 // ===========================
 // Level Loading Function
@@ -68,7 +68,18 @@ export async function loadLevel(level) {
   if (G.levelUpSting) {
     G.levelUpSting = false;
     const fanfare = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
-    if (fanfare) { fanfare.currentTime = 0; fanfare.play(); }
+    if (fanfare) {
+      // Dip the music quickly so the fanfare is heard clearly, then bring it
+      // back to where it was as the fanfare rings out. (Same song, same spot:
+      // only its loudness changes for a moment.)
+      const m = G.gameMusic;
+      if (m) {
+        G.duckUntil = performance.now() + 2400;
+        fadeMusic(m, 0.3, 120);
+        setTimeout(() => { if (G.gameMusic === m) fadeMusic(m, 1, 700); }, 1700);
+      }
+      fanfare.currentTime = 0; fanfare.play();
+    }
   }
   showLevelBanner(level);
   // Start downloading the next level's background now.
@@ -195,7 +206,7 @@ export function checkLevelMusic() {
   const m = G.gameMusic;
   if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
   if (m.paused) m.play().catch(() => {});
-  if (!m._fadeTimer && musicLevel(m) < 0.95) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back.
+  if (!m._fadeTimer && musicLevel(m) < 0.95 && performance.now() > (G.duckUntil || 0)) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back (not while dipped for the fanfare).
   // Stuck at the same spot while "playing" (the phone stalled it): only
   // judged from samples at least 1.5 seconds apart, so several checks in a
   // row (one tap fires three events) can never look like a stall. A track
