@@ -1,5 +1,5 @@
 // Game settings that never change while playing.
-import { levels } from './levels/index.js?v=202612112030';
+import { levels } from './levels/index.js?v=202612112034';
 
 export const targetRadius = 20;
 export const moveStep = 3; // Movement speed of rocket.  Lower is slower.

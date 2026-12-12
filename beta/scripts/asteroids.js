@@ -1,13 +1,13 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612112030';
-import { canvas, ctx } from './canvas.js?v=202612112030';
-import { targetRadius } from './config.js?v=202612112030';
-import { asteroidImages, satelliteImage } from './images.js?v=202612112030';
-import { flashTarget, loseLife } from './player.js?v=202612112030';
-import { gameOver } from './screens.js?v=202612112030';
-import { rocketHitSound } from './sounds.js?v=202612112030';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112030';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612112030';
+import { G } from './state.js?v=202612112034';
+import { canvas, ctx } from './canvas.js?v=202612112034';
+import { targetRadius } from './config.js?v=202612112034';
+import { asteroidImages, satelliteImage } from './images.js?v=202612112034';
+import { flashTarget, loseLife } from './player.js?v=202612112034';
+import { gameOver } from './screens.js?v=202612112034';
+import { rocketHitSound } from './sounds.js?v=202612112034';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112034';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612112034';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -33,7 +33,7 @@ function addObject(o) {
 
 export function spawnAsteroid(count = 1) {
   const level = cfg();
-  G.maxAsteroidsOnScreen = level.maxOnScreen || 50;
+  G.maxAsteroidsOnScreen = Math.round((level.maxOnScreen || 50) * Math.min(1, canvas.width / 1000)); // Fewer at once on a zoomed-in screen.
   const speedUp = level.speed || 1;
   for (let i = 0; i < count; i++) {
     if (G.asteroids.length >= G.maxAsteroidsOnScreen) return;
