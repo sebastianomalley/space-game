@@ -1,6 +1,7 @@
 // Score, high score and saved progress (which world you've reached).
-import { G } from './state.js?v=202612121152';
-import { ctx } from './canvas.js?v=202612121152';
+import { G } from './state.js?v=202612121225';
+import { bestScore } from './scoreboard.js?v=202612121225';
+import { ctx } from './canvas.js?v=202612121225';
 
 const KEY = 'defender-progress';
 
@@ -12,7 +13,7 @@ function write(p) {
 }
 
 export const savedWorld = () => Math.max(1, Math.min(6, read().world || 1));
-export const highScore = () => read().highScore || 0;
+export const highScore = () => Math.max(read().highScore || 0, bestScore());
 
 // Reaching a new world unlocks it for "Continue".
 export function saveWorldReached(world) {
