@@ -1,30 +1,30 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612121112';
-import { stopGameMusic } from './audio.js?v=202612121112';
-import { canvas, ctx } from './canvas.js?v=202612121112';
-import { freezeDuration, targetRadius } from './config.js?v=202612121112';
-import { createExplosion } from './effects.js?v=202612121112';
-import { freezeRocket } from './player.js?v=202612121112';
-import { displayVictoryScreen } from './screens.js?v=202612121112';
-import { bossExplosionSound } from './sounds.js?v=202612121112';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612121112';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612121112';
-import { showLevelText } from './hud.js?v=202612121112';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121112';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612121112';
-import { backgroundImage } from './images.js?v=202612121112';
-import { art, bossImages } from './art.js?v=202612121112';
-import { spawnDroneAt } from './asteroids.js?v=202612121112';
-import { addScore } from './progress.js?v=202612121112';
-import { saveScore, saveWorldReached } from './progress.js?v=202612121112';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612121112';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121112';
-import { chime, fadeMusic } from './sfx.js?v=202612121112';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612121112';
-import { music } from './levels/music.js?v=202612121112';
-import { resetHazards } from './hazards.js?v=202612121112';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612121112';
+import { G } from './state.js?v=202612121152';
+import { stopGameMusic } from './audio.js?v=202612121152';
+import { canvas, ctx } from './canvas.js?v=202612121152';
+import { freezeDuration, targetRadius } from './config.js?v=202612121152';
+import { createExplosion } from './effects.js?v=202612121152';
+import { freezeRocket } from './player.js?v=202612121152';
+import { displayVictoryScreen } from './screens.js?v=202612121152';
+import { bossExplosionSound } from './sounds.js?v=202612121152';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612121152';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612121152';
+import { showLevelText } from './hud.js?v=202612121152';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121152';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612121152';
+import { backgroundImage } from './images.js?v=202612121152';
+import { art, bossImages } from './art.js?v=202612121152';
+import { spawnDroneAt } from './asteroids.js?v=202612121152';
+import { addScore } from './progress.js?v=202612121152';
+import { saveScore, saveWorldReached } from './progress.js?v=202612121152';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612121152';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612121152';
+import { chime, fadeMusic } from './sfx.js?v=202612121152';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612121152';
+import { music } from './levels/music.js?v=202612121152';
+import { resetHazards } from './hazards.js?v=202612121152';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612121152';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -768,31 +768,34 @@ function updateTwins(boss, dt) {
 function updateDarkStar(boss, dt) {
   const b = alive()[0];
   const enraged = boss.currentHits > boss.hitsRequired / 2;
+  const fury = boss.currentHits > boss.hitsRequired * 0.75;   // Last quarter: everything at once.
   boss.modeTime -= sec(dt);
   if (boss.mode === 'storm') {
     bounce(b, enraged ? 5 : 4, enraged ? 6 : 5, dt);
     if (G.bossFireCooldown <= 0 && G.bossLightningReady) {
       fireSingleLightning(b);
       if (enraged) fireSingleLightning(b, (Math.random() < 0.5 ? -1 : 1) * 160);
-      G.bossFireCooldown = Math.random() * 1.5 + (enraged ? 0.8 : 1.2);
+      if (fury) { fireSingleLightning(b, -260); fireSingleLightning(b, 260); }
+      G.bossFireCooldown = Math.random() * (fury ? 0.8 : 1.5) + (fury ? 0.6 : enraged ? 0.8 : 1.2);
     } else {
       G.bossFireCooldown -= sec(dt);
     }
-    if (boss.modeTime <= 0 && G.bossLightningReady) { boss.dives = enraged ? 3 : 2; startWindup(boss, b, enraged ? 0.7 : 0.9); }
+    if (boss.modeTime <= 0 && G.bossLightningReady) { boss.dives = fury ? 4 : enraged ? 3 : 2; startWindup(boss, b, fury ? 0.55 : enraged ? 0.7 : 0.9); }
   } else if (boss.mode === 'volley') {
     b.fireIn -= sec(dt);
     b.x += Math.sin(Date.now() / 400) * 2 * dt;
     if (b.fireIn <= 0) {
-      const n = enraged ? 5 : 3;
-      for (let i = 0; i < n; i++) throwRock(b.x, b.y + b.radius * 0.5, (i - (n - 1) / 2) * 0.28, 7);
+      const n = fury ? 7 : enraged ? 5 : 3;
+      for (let i = 0; i < n; i++) throwRock(b.x, b.y + b.radius * 0.5, (i - (n - 1) / 2) * 0.24, fury ? 8 : 7);
       fireEnemyShot(b.x, b.y, 0, 8, 'purple');
-      b.fireIn = enraged ? 0.9 : 1.3;
+      if (fury) { fireEnemyShot(b.x - 60, b.y, -1.5, 8, 'purple'); fireEnemyShot(b.x + 60, b.y, 1.5, 8, 'purple'); }
+      b.fireIn = fury ? 0.7 : enraged ? 0.9 : 1.3;
       boss.volleys--;
     }
-    if (boss.volleys <= 0) { boss.mode = 'storm'; boss.modeTime = enraged ? 6 : 8; }
-  } else if (diveStep(boss, b, dt, enraged ? 19 : 16)) {
-    if (--boss.dives > 0) startWindup(boss, b, enraged ? 0.6 : 0.8);
-    else { boss.mode = 'volley'; boss.volleys = 3; b.fireIn = 0.5; }
+    if (boss.volleys <= 0) { boss.mode = 'storm'; boss.modeTime = fury ? 4.5 : enraged ? 6 : 8; }
+  } else if (diveStep(boss, b, dt, fury ? 21 : enraged ? 19 : 16)) {
+    if (--boss.dives > 0) startWindup(boss, b, fury ? 0.5 : enraged ? 0.6 : 0.8);
+    else { boss.mode = 'volley'; boss.volleys = fury ? 4 : 3; b.fireIn = 0.5; }
   }
 }
 
