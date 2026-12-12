@@ -1,6 +1,6 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
-import { Sfx } from './sfx.js?v=202612121703';
+import { Sfx } from './sfx.js?v=202612121719';
 export const laserSound = new Sfx('assets/sound_fx/laser3.wav');
 export const hitSound = new Sfx('assets/sound_fx/hit_sound.wav');
 hitSound.volume = 1.0;
@@ -27,7 +27,7 @@ window.addEventListener('load', () => {
     if (b && !titleMusic._softTimer && titleMusic.paused && !titleMusic.currentTime) titleMusic.src = URL.createObjectURL(b);
   }).catch(() => {});
 });
-queueMicrotask(() => import('./sfx.js?v=202612121703').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
+queueMicrotask(() => import('./sfx.js?v=202612121719').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
 
 export const gameOverSound = new Audio('assets/sound_fx/theme3.wav');
 gameOverSound.volume = 0.4;
@@ -35,3 +35,12 @@ gameOverSound.volume = 0.4;
 export const victoryMusic = new Audio('assets/sound_fx/ost/victory.mp3?v=3');
 victoryMusic.volume = 0.5;
 victoryMusic.loop = true; // Keeps playing until the credits fade out.
+
+// A short brass "ta-da" when one regular level leads into the next, one per
+// world, each in that world's key so it sits on top of the music. It plays
+// as an extra sound: the music itself is never touched.
+export const levelUpSounds = [1, 2, 3, 4, 5, 6].map((w) => {
+  const s = new Sfx(`assets/sound_fx/level_up/w${w}.mp3`);
+  s.volume = 0.55;
+  return s;
+});

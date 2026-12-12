@@ -1,18 +1,18 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121703';
-import { G } from './state.js?v=202612121703';
-import { preloadVictoryVideo } from './screens.js?v=202612121703';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121703';
-import { spawnBossAsteroid } from './boss.js?v=202612121703';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121703';
-import { showLevelText } from './hud.js?v=202612121703';
-import { backgroundImage } from './images.js?v=202612121703';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612121703';
-import { titleMusic, victoryMusic } from './sounds.js?v=202612121703';
-import { resetHazards } from './hazards.js?v=202612121703';
-import { resetPowerups } from './powerups.js?v=202612121703';
-import { createExplosion } from './effects.js?v=202612121703';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121703';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121719';
+import { G } from './state.js?v=202612121719';
+import { preloadVictoryVideo } from './screens.js?v=202612121719';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121719';
+import { spawnBossAsteroid } from './boss.js?v=202612121719';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121719';
+import { showLevelText } from './hud.js?v=202612121719';
+import { backgroundImage } from './images.js?v=202612121719';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612121719';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612121719';
+import { resetHazards } from './hazards.js?v=202612121719';
+import { resetPowerups } from './powerups.js?v=202612121719';
+import { createExplosion } from './effects.js?v=202612121719';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121719';
 
 // ===========================
 // Level Loading Function
@@ -63,6 +63,13 @@ export async function loadLevel(level) {
     ]);
   }
   G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
+  // Coming from the level before (not a boss board, not the first level of
+  // a game): the level-up fanfare, along with the banner.
+  if (G.levelUpSting) {
+    G.levelUpSting = false;
+    const fanfare = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
+    if (fanfare) { fanfare.currentTime = 0; fanfare.play(); }
+  }
   showLevelBanner(level);
   // Start downloading the next level's background now.
   if (levels[level]) resolveBackground(levelBackgroundDate(level));

@@ -1,19 +1,19 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121703';
-import { G } from './state.js?v=202612121703';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121703';
-import { stopTitleMusic } from './audio.js?v=202612121703';
-import { gameLoop } from './gameLoop.js?v=202612121703';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121703';
-import { fireVictoryLaser } from './screens.js?v=202612121703';
-import { savedWorld } from './progress.js?v=202612121703';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121703';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121703';
-import { showLevelBanner } from './levels.js?v=202612121703';
-import { initialsKey } from './scoreboard.js?v=202612121703';
-import { fireWeapon } from './weapons.js?v=202612121703';
-import { loadTrack } from './levels/music.js?v=202612121703';
-import { burstMenu } from './titleScreen.js?v=202612121703';
+import { levels } from './levels/index.js?v=202612121719';
+import { G } from './state.js?v=202612121719';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121719';
+import { stopTitleMusic } from './audio.js?v=202612121719';
+import { gameLoop } from './gameLoop.js?v=202612121719';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121719';
+import { fireVictoryLaser } from './screens.js?v=202612121719';
+import { savedWorld } from './progress.js?v=202612121719';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121719';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121719';
+import { showLevelBanner } from './levels.js?v=202612121719';
+import { initialsKey } from './scoreboard.js?v=202612121719';
+import { fireWeapon } from './weapons.js?v=202612121719';
+import { loadTrack } from './levels/music.js?v=202612121719';
+import { burstMenu } from './titleScreen.js?v=202612121719';
 
 // ===========================
 // Event Handlers
