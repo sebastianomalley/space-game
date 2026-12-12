@@ -1,5 +1,5 @@
 // World 5: The Nebula. Four levels, then a boss.
-import { music } from './music.js?v=202612120905';
+import { music } from './music.js?v=202612120922';
 
 export default {
   world: 5,
@@ -19,12 +19,12 @@ export default {
   { // Level 23
     goal: { survive: 50 }, spawnRolls: 3, speed: 1.3, mineChance: 0.07, droneChance: 0.07, cloudEvery: 8, gunsatChance: 0.06, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 15,
     backgroundAPI: { date: '2025-04-09' }, /* Interstellar jet from Webb */
-    music: music.w5a,
+    music: music.w5c,
   },
   { // Level 24
     goal: { destroy: 22 }, spawnRolls: 3, speed: 1.35, mineChance: 0.08, droneChance: 0.08, cloudEvery: 8, splitterChance: 0.15, powerupEvery: 15,
     backgroundAPI: { date: '2025-08-05' }, /* NGC 6072 from Webb */
-    music: music.w5b,
+    music: music.w5d,
   },
   { // Level 25
     boss: 'queen', bossName: 'The Swarm Queen', bossHits: 100, spawnRolls: 2, maxOnScreen: 25, speed: 1.25, mineChance: 0.05, powerupEvery: 13,

@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612120850';
-import { canvas, ctx } from './canvas.js?v=202612120850';
-import { worlds } from './levels/index.js?v=202612120850';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612120850';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120850';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120850';
-import { arrival } from './sfx.js?v=202612120850';
+import { G } from './state.js?v=202612120922';
+import { canvas, ctx } from './canvas.js?v=202612120922';
+import { worlds } from './levels/index.js?v=202612120922';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612120922';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120922';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120922';
+import { arrival } from './sfx.js?v=202612120922';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {
@@ -182,7 +182,7 @@ function drawTitle(text, x, y, fill, bend, t) {
 function drawUpgrade(page, age, W, H) {
   const fade = Math.min(1, age / 0.4);
   ctx.save();
-  ctx.fillStyle = `rgba(0, 0, 10, ${0.8 * fade})`;
+  ctx.fillStyle = `rgba(0, 0, 10, ${0.94 * fade})`;   // Almost solid: nothing shows behind.
   ctx.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H * 0.42;
   // Slow light rays turning behind the ship.

@@ -1,27 +1,30 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612120850';
-import { stopGameMusic } from './audio.js?v=202612120850';
-import { canvas, ctx } from './canvas.js?v=202612120850';
-import { freezeDuration, targetRadius } from './config.js?v=202612120850';
-import { createExplosion } from './effects.js?v=202612120850';
-import { freezeRocket } from './player.js?v=202612120850';
-import { displayVictoryScreen } from './screens.js?v=202612120850';
-import { bossExplosionSound } from './sounds.js?v=202612120850';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120850';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120850';
-import { showLevelText } from './hud.js?v=202612120850';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120850';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120850';
-import { backgroundImage } from './images.js?v=202612120850';
-import { art, bossImages } from './art.js?v=202612120850';
-import { spawnDroneAt } from './asteroids.js?v=202612120850';
-import { addScore } from './progress.js?v=202612120850';
-import { saveScore, saveWorldReached } from './progress.js?v=202612120850';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612120850';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120850';
-import { chime } from './sfx.js?v=202612120850';
-import { loadLevel } from './levels.js?v=202612120850';
+import { G } from './state.js?v=202612120922';
+import { stopGameMusic } from './audio.js?v=202612120922';
+import { canvas, ctx } from './canvas.js?v=202612120922';
+import { freezeDuration, targetRadius } from './config.js?v=202612120922';
+import { createExplosion } from './effects.js?v=202612120922';
+import { freezeRocket } from './player.js?v=202612120922';
+import { displayVictoryScreen } from './screens.js?v=202612120922';
+import { bossExplosionSound } from './sounds.js?v=202612120922';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120922';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120922';
+import { showLevelText } from './hud.js?v=202612120922';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120922';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120922';
+import { backgroundImage } from './images.js?v=202612120922';
+import { art, bossImages } from './art.js?v=202612120922';
+import { spawnDroneAt } from './asteroids.js?v=202612120922';
+import { addScore } from './progress.js?v=202612120922';
+import { saveScore, saveWorldReached } from './progress.js?v=202612120922';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612120922';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120922';
+import { chime } from './sfx.js?v=202612120922';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612120922';
+import { music } from './levels/music.js?v=202612120922';
+import { resetHazards } from './hazards.js?v=202612120922';
+import { loadLevel, playSting } from './levels.js?v=202612120922';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -178,12 +181,16 @@ function bossDefeated() {
   G.bossProjectiles = [];
   G.enemyShots = [];
 
-  addScore(1000 * (levelConfig(G.currentLevel).world || 1));
+  const bonus = 1000 * (levelConfig(G.currentLevel).world || 1);
+  addScore(bonus);
+
+  // Clear the stage at once: everything left pops, and nothing new comes in.
+  G.levelAdvancing = true;
+  clearStage();
 
   if (isFinalLevel(G.currentLevel)) {
     // The last boss: the ending, then the victory screen.
     G.finalNewBest = saveScore();
-    G.levelAdvancing = true;
     setTimeout(() => {
       G.asteroids = [];
       showStory(ENDING, () => {
@@ -194,34 +201,39 @@ function bossDefeated() {
     return;
   }
 
-  // Any other boss: a bonus life, a ship upgrade, the next world's briefing,
-  // then the next level.
+  // Any other boss: a celebration (fireworks, a winning sting, +1 life),
+  // then the ship upgrade, the next world's title and briefing, then the
+  // next world's first level.
   G.lives++;
   G.lifeImages.push(G.lifeImages[0] || true);
-  showLevelText('BOSS DEFEATED!', '+1 LIFE', 150);
   const next = G.currentLevel + 1;
-  G.levelAdvancing = true;
   saveWorldReached(levelConfig(next).world);
+  startCelebration(levelConfig(G.currentLevel).bossName, bonus);
+  setTimeout(() => playSting(music.win), 350);
   const later = (ms, fn) => setTimeout(() => { if (!G.isGameOver) fn(); }, ms);
-  // 1. Everything left on screen pops, and the next level's photo comes in.
-  later(900, () => {
-    G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 10, 8));
-    G.asteroids = [];
-    G.enemyShots = [];
-    G.bossProjectiles = [];
-    fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
-  });
-  // 2. The ship upgrade moment, then the next world's title and briefing.
-  later(3200, () => {
+  later(CELEBRATION_MS, () => {
+    G.celebration = null;
     G.bossAsteroid = null;
+    clearStage(false);
+    // The new world's photo loads in behind the upgrade screen.
+    fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
     G.shipMark = levelConfig(next).world;
-    G.upgradeFlash = 1;
     chime('life');
     showStory([upgradePage(G.shipMark), briefing(levelConfig(next).world)], () => {
       loadLevel(next, true);
       G.levelAdvancing = false;
     });
   });
+}
+
+// Remove everything from the play area (with a little pop if asked).
+function clearStage(pop = true) {
+  if (pop) G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 10, 8));
+  G.asteroids = [];
+  G.enemyShots = [];
+  G.bossProjectiles = [];
+  G.powerups = [];
+  resetHazards();
 }
 
 // ===========================

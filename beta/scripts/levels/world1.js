@@ -1,5 +1,5 @@
 // World 1: Near Earth. Four levels, then a boss.
-import { music } from './music.js?v=202612120905';
+import { music } from './music.js?v=202612120922';
 
 export default {
   world: 1,
@@ -20,12 +20,12 @@ export default {
   { // Level 3
     goal: { destroy: 10 }, spawnRolls: 3, satelliteChance: 0.16, junkChance: 0.08, powerupEvery: 22,
     backgroundAPI: { date: '2022-02-27' }, /* Earthrise */
-    music: music.w1a,
+    music: music.w1c,
   },
   { // Level 4
     goal: { survive: 35 }, spawnRolls: 3, satelliteChance: 0.18, junkChance: 0.1, powerupEvery: 20,
     backgroundAPI: { date: '2024-09-13' }, /* Aurora and the Space Station */
-    music: music.w1b,
+    music: music.w1d,
     musicStart: 5,
   },
   { // Level 5

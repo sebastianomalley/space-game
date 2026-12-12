@@ -1,5 +1,5 @@
 // World 3: The Gas Giants. Four levels, then a boss.
-import { music } from './music.js?v=202612120905';
+import { music } from './music.js?v=202612120922';
 
 export default {
   world: 3,
@@ -19,12 +19,12 @@ export default {
   { // Level 13
     goal: { survive: 45 }, spawnRolls: 3, speed: 1.2, gunsatChance: 0.08, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 10, cometEvery: 8, powerupEvery: 18,
     backgroundAPI: { date: '2025-03-09' }, /* Cyclones at Jupiter's pole */
-    music: music.w3a,
+    music: music.w3c,
   },
   { // Level 14
     goal: { destroy: 18 }, spawnRolls: 3, speed: 1.25, gunsatChance: 0.09, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 9, splitterChance: 0.15, powerupEvery: 18,
     backgroundAPI: { date: '2021-03-24' }, /* Aurorae and lightning on Jupiter */
-    music: music.w3b,
+    music: music.w3d,
   },
   { // Level 15
     boss: 'twin', bossName: 'The Twins', bossHits: 80, spawnRolls: 2, maxOnScreen: 30, speed: 1.2, gunsatChance: 0.05, gunFire: [3.5, 5], shotSpeed: 4.5, powerupEvery: 15,

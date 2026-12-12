@@ -1,5 +1,5 @@
 // World 2: The Asteroid Belt. Four levels, then a boss.
-import { music } from './music.js?v=202612120905';
+import { music } from './music.js?v=202612120922';
 
 export default {
   world: 2,
@@ -19,12 +19,12 @@ export default {
   { // Level 8
     goal: { survive: 40 }, spawnRolls: 3, speed: 1.1, splitterChance: 0.18, showerEvery: 14, powerupEvery: 20,
     backgroundAPI: { date: '2025-10-19' }, /* Comet 67P */
-    music: music.w2a,
+    music: music.w2c,
   },
   { // Level 9
     goal: { destroy: 14 }, spawnRolls: 3, speed: 1.15, splitterChance: 0.2, showerEvery: 16, cometEvery: 9, powerupEvery: 20,
     backgroundAPI: { date: '2024-03-26' }, /* Comet Pons-Brooks */
-    music: music.w2b,
+    music: music.w2d,
   },
   { // Level 10
     boss: 'comet', bossName: 'The Comet', bossHits: 70, spawnRolls: 2, maxOnScreen: 30, speed: 1.1, splitterChance: 0.15, powerupEvery: 16,
