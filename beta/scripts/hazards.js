@@ -1,12 +1,13 @@
 // World hazards beyond falling objects: lightning storms (Gas Giants),
 // energy clouds that slow the ship (Nebula), the black hole's pull (Black
 // Hole), plus how mines and drones behave once they're on screen.
-import { G } from './state.js?v=202612120830';
-import { canvas, ctx } from './canvas.js?v=202612120830';
-import { createExplosion, hurtEffect } from './effects.js?v=202612120830';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120830';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612120830';
-import { addScore } from './progress.js?v=202612120830';
+import { G } from './state.js?v=202612120843';
+import { canvas, ctx } from './canvas.js?v=202612120843';
+import { createExplosion, hurtEffect } from './effects.js?v=202612120843';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120843';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612120843';
+import { addScore } from './progress.js?v=202612120843';
+import { fxImages, drawFx, ready } from './art.js?v=202612120843';
 
 const sec = (dt) => dt / 60;
 
@@ -15,13 +16,18 @@ const sec = (dt) => dt / 60;
 // ===========================
 export function spawnStorm() {
   const y = canvas.height * (0.4 + Math.random() * 0.45);
-  G.storms.push({ y, warn: 1.3, strike: 0.35 });
+  const n = Math.ceil(canvas.width / 320) + 1;
+  const puffs = Array.from({ length: n }, (_, i) => ({ x: (i + 0.5) * canvas.width / n + (Math.random() - 0.5) * 80, rot: Math.random() * 6, d: 300 + Math.random() * 120 }));
+  G.storms.push({ y, warn: 1.3, strike: 0.35, puffs });
 }
 
 function updateStorms(dt) {
   G.storms = G.storms.filter((s) => {
     if (s.warn > 0) {
       s.warn -= sec(dt);
+      // Storm clouds gather along the line (fading in), with a flicker inside.
+      const gather = Math.min(1, (1.3 - s.warn) / 0.6);
+      (s.puffs || []).forEach((p) => drawFx(ctx, fxImages.storm, p.x, s.y, p.d, p.rot, gather * (0.75 + 0.25 * Math.random())));
       // Warning: a flickering red band where the bolt will hit.
       const a = 0.12 + 0.12 * Math.sin(performance.now() / 60);
       ctx.fillStyle = `rgba(255, 60, 60, ${a})`;
@@ -34,6 +40,8 @@ function updateStorms(dt) {
       return true;
     }
     s.strike -= sec(dt);
+    // The clouds light up as the bolt fires.
+    (s.puffs || []).forEach((p) => drawFx(ctx, fxImages.storm, p.x, s.y, p.d, p.rot, 1.6));
     // The bolt: a jagged line with a bright core.
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -70,8 +78,14 @@ function updateClouds(dt) {
     c.y += c.vy * dt;
     c.phase += 0.02 * dt;
     const r = c.r * (1 + Math.sin(c.phase) * 0.05);
-    drawGlow(ctx, glow, c.x, c.y, r * 1.3, 0.85);
-    drawGlow(ctx, core, c.x + Math.sin(c.phase) * 20, c.y, r * 0.7, 0.7);
+    if (ready(fxImages.gas)) {
+      // The painted gas cloud, slowly turning and breathing.
+      drawFx(ctx, fxImages.gas, c.x, c.y, r * 2.3, c.phase * 0.15, 0.85);
+      drawFx(ctx, fxImages.gas, c.x + Math.sin(c.phase) * 15, c.y, r * 1.6, -c.phase * 0.25 + 2, 0.35);
+    } else {
+      drawGlow(ctx, glow, c.x, c.y, r * 1.3, 0.85);
+      drawGlow(ctx, core, c.x + Math.sin(c.phase) * 20, c.y, r * 0.7, 0.7);
+    }
     if (Math.hypot(G.targetX - c.x, G.targetY - c.y) < r * 0.85) G.slowFactor = 0.45;
     return c.y - c.r < canvas.height;
   });
@@ -93,38 +107,21 @@ function updateGravity(dt, settings) {
   w.x = canvas.width / 2 + Math.sin(w.t * 0.25) * canvas.width * 0.32;
   w.y = canvas.height * (0.38 + Math.sin(w.t * 0.17) * 0.12);
 
-  // Draw: a glowing accretion ring spinning around a black core.
-  drawGlow(ctx, glowSprite('150, 60, 255', 0.6), w.x, w.y, 150, 0.8);
-  ctx.save();
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const a = w.t * (1.6 + i * 0.3) + i * 1.3;
-    ctx.strokeStyle = i % 2 ? 'rgba(255, 170, 90, 0.75)' : 'rgba(200, 140, 255, 0.75)';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(w.x, w.y, 52 + i * 11, a, a + 1.6); ctx.stroke();
+  // Draw: a whirlpool of glowing gas spiraling into a black core. Two
+  // copies of the painted vortex turn at different speeds for depth.
+  if (ready(fxImages.vortex)) {
+    drawGlow(ctx, glowSprite('120, 40, 220', 0.5), w.x, w.y, 170, 0.6);
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(w.x, w.y, 40, 0, Math.PI * 2); ctx.fill();
+    drawFx(ctx, fxImages.vortex, w.x, w.y, 380, w.t * 0.9, 0.95);
+    drawFx(ctx, fxImages.vortex, w.x, w.y, 300, w.t * 1.7 + 1, 0.45);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.beginPath(); ctx.arc(w.x, w.y, 30, 0, Math.PI * 2); ctx.fill();
+  } else {
+    drawGlow(ctx, glowSprite('150, 60, 255', 0.6), w.x, w.y, 150, 0.8);
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.restore();
-  ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.fill();
-  // Inside: spiral arms whirling inward like a tornado, around a glowing rim.
-  ctx.save();
-  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.clip();
-  ctx.lineCap = 'round';
-  for (let k = 0; k < 4; k++) {
-    ctx.beginPath();
-    for (let r = 44; r > 3; r -= 2) {
-      const a = -w.t * 3.2 + k * Math.PI / 2 + (44 - r) * 0.14;
-      const px = w.x + Math.cos(a) * r, py = w.y + Math.sin(a) * r;
-      if (r === 44) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.strokeStyle = k % 2 ? 'rgba(120, 70, 220, 0.75)' : 'rgba(60, 40, 140, 0.8)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255, 150, 70, 0.85)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.stroke();
 
   // Pull the ship (stronger when close), and nudge everything else.
   const dx = w.x - G.targetX, dy = w.y - G.targetY, d = Math.hypot(dx, dy) || 1;
