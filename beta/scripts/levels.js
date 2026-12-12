@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121613';
-import { G } from './state.js?v=202612121613';
-import { preloadVictoryVideo } from './screens.js?v=202612121613';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121613';
-import { spawnBossAsteroid } from './boss.js?v=202612121613';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121613';
-import { showLevelText } from './hud.js?v=202612121613';
-import { backgroundImage } from './images.js?v=202612121613';
-import { decks, stingDeck, music, prefetchTrack } from './levels/music.js?v=202612121613';
-import { resetHazards } from './hazards.js?v=202612121613';
-import { resetPowerups } from './powerups.js?v=202612121613';
-import { createExplosion } from './effects.js?v=202612121613';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121613';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121638';
+import { G } from './state.js?v=202612121638';
+import { preloadVictoryVideo } from './screens.js?v=202612121638';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121638';
+import { spawnBossAsteroid } from './boss.js?v=202612121638';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121638';
+import { showLevelText } from './hud.js?v=202612121638';
+import { backgroundImage } from './images.js?v=202612121638';
+import { decks, stingDeck, music, prefetchTrack } from './levels/music.js?v=202612121638';
+import { resetHazards } from './hazards.js?v=202612121638';
+import { resetPowerups } from './powerups.js?v=202612121638';
+import { createExplosion } from './effects.js?v=202612121638';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121638';
 
 // ===========================
 // Level Loading Function
@@ -52,13 +52,17 @@ export async function loadLevel(level) {
   G.levelHitFree = true; // Bonus if you clear it without getting hit.
   resetHazards();
   resetPowerups(false);
-  showLevelBanner(level);
-
-  // Set the background for the level.
+  // The level's photo first, so the board appears all at once: the photo,
+  // then the banner, then the asteroids. (Usually already downloaded, since
+  // the next level's is fetched while you play; never waits more than 5 s.)
   if (settings.backgroundAPI) {
-    // Usually already downloaded (the next level's is fetched while you play).
-    await fetchImage(levelBackgroundDate(level - 1), backgroundImage, 'background');
+    await Promise.race([
+      fetchImage(levelBackgroundDate(level - 1), backgroundImage, 'background'),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
   }
+  G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
+  showLevelBanner(level);
   // Start downloading the next level's background now.
   if (levels[level]) resolveBackground(levelBackgroundDate(level));
 

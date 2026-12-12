@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612121613';
-import { canvas, ctx } from './canvas.js?v=202612121613';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121613';
-import { backgroundImage } from './images.js?v=202612121613';
+import { G } from './state.js?v=202612121638';
+import { canvas, ctx } from './canvas.js?v=202612121638';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121638';
+import { backgroundImage } from './images.js?v=202612121638';
 
 // ===========================
 // Explosion Effects
@@ -110,8 +110,8 @@ export function drawBackground() {
   const speed = G.bgSpeed === undefined ? 1 : G.bgSpeed;
   bgPhase += (dt / 1000) * speed;
 
-  const img = backgroundImage;
-  if (G.imagesLoaded.background && img.naturalWidth) {
+  const img = G.bgImg || backgroundImage;
+  if ((G.bgImg || G.imagesLoaded.background) && img.naturalWidth) {
     const W = canvas.width, H = canvas.height;
     const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.15;
     const w = img.naturalWidth * scale, h = img.naturalHeight * scale;

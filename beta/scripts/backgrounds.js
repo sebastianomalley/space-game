@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612121613';
-import { checkAllImagesLoaded } from './assets.js?v=202612121613';
-import { levels } from './levels/index.js?v=202612121613';
+import { G } from './state.js?v=202612121638';
+import { checkAllImagesLoaded } from './assets.js?v=202612121638';
+import { levels } from './levels/index.js?v=202612121638';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
@@ -95,7 +95,16 @@ export async function fetchImage(dateInput, imgElement, imgKey) {
   const src = await resolveBackground(dateInput);
   if (!src) { console.error(`No background image for ${toDateParam(dateInput)}`); finish(); return; }
   if (imgElement.src === src && imgElement.complete && imgElement.naturalWidth) { finish(); return; }
-  imgElement.onload = finish;
-  imgElement.onerror = finish;
-  imgElement.src = src;   // already downloaded by resolveBackground, so this is instant
+  // Decode the photo fully before it's used, so it appears all at once.
+  const ready = new Image();
+  ready.src = src;
+  try { await ready.decode(); } catch (e) { /* drawn anyway when it loads */ }
+  // Level backgrounds swap in whole (no blank frame between the old photo and the new one).
+  if (imgKey === 'background' && ready.naturalWidth) G.bgImg = ready;
+  return new Promise((resolve) => {
+    const done = () => { finish(); resolve(); };
+    imgElement.onload = done;
+    imgElement.onerror = done;
+    imgElement.src = src;   // already downloaded and decoded above, so this is instant
+  });
 }
