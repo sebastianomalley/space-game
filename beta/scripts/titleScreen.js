@@ -1,9 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121050';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121050';
-import { drawCover } from './effects.js?v=202612121050';
-import { highScore, savedWorld } from './progress.js?v=202612121050';
-import { titleBackgroundImage } from './images.js?v=202612121050';
+import { G } from './state.js?v=202612121101';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121101';
+import { drawCover } from './effects.js?v=202612121101';
+import { highScore, savedWorld } from './progress.js?v=202612121101';
+import { titleBackgroundImage } from './images.js?v=202612121101';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -53,7 +53,7 @@ export function drawTitleScreen() {
   gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
 
   ctx.font = '170px "Nasalization", sans-serif';
-  fitFont("DEFENDER", canvas.width * 0.92);
+  fitFont("DEFENDER", canvas.width * 0.8);   // Room at the left and right edges.
   ctx.textAlign = 'center';
 
   // Draw text at center without scaling.
@@ -163,7 +163,7 @@ function drawTitlePhoto() {
   if (!iw || !ih) { photo = null; return; }
   const upright = G.touchMode && canvas.height > canvas.width;
   const scale = upright
-    ? Math.min(canvas.width / iw, canvas.height / ih) * 1.08
+    ? Math.min(canvas.width / iw, canvas.height / ih) * 0.9
     : Math.max(canvas.width / iw, canvas.height / ih);
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;

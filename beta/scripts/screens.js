@@ -1,13 +1,13 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612121050';
-import { playTitleMusic } from './audio.js?v=202612121050';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121050';
-import { drawCover } from './effects.js?v=202612121050';
-import { fireCooldown } from './config.js?v=202612121050';
-import { shipImages } from './art.js?v=202612121050';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121050';
-import { highScore, saveScore } from './progress.js?v=202612121050';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121050';
+import { G } from './state.js?v=202612121101';
+import { playTitleMusic } from './audio.js?v=202612121101';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121101';
+import { drawCover } from './effects.js?v=202612121101';
+import { fireCooldown } from './config.js?v=202612121101';
+import { shipImages } from './art.js?v=202612121101';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121101';
+import { highScore, saveScore } from './progress.js?v=202612121101';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612121101';
 
 // ===========================
 // Game Over Handling
@@ -177,7 +177,17 @@ function drawVictoryLap(lt, W, H) {
   const e = u < 1 ? u * u * (3 - 2 * u) : 1;
   let [nx, ny] = catmull(LAP_PATH, e);
   if (u >= 1) ny += Math.sin(lt * 2) * 0.006;
-  const x = nx * W, y = ny * H;
+  G.victoryReady = u >= 1;
+  let x = nx * W, y = ny * H, tilt = 0;
+  if (G.victoryReady) {
+    // Now the player flies it: it glides toward the finger (or arrow keys).
+    const vs = G.victoryShip || (G.victoryShip = { x, tx: x, tilt: 0 });
+    vs.tx = Math.max(W * 0.08, Math.min(W * 0.92, vs.tx));
+    const step = (vs.tx - vs.x) * 0.18;
+    vs.x += step;
+    vs.tilt += (Math.max(-0.3, Math.min(0.3, step * 0.03)) - vs.tilt) * 0.2;
+    x = vs.x; tilt = vs.tilt;
+  }
   // Rainbow streak behind it.
   // 8 set colors, so each glow is only drawn once.
   if (lt >= 0) { lapTrail.push({ x, y, hue: Math.floor(((lt * 160) % 360) / 45) * 45 }); if (lapTrail.length > 70) lapTrail.shift(); }
@@ -188,8 +198,9 @@ function drawVictoryLap(lt, W, H) {
   ctx.restore();
   if (lt >= 0 && img.complete && img.naturalWidth) {
     const prev = catmull(LAP_PATH, Math.max(0, e - 0.01));
-    const ang = u < 1 ? Math.atan2(ny - prev[1], nx - prev[0]) * 0 + Math.atan2((ny - prev[1]) * H, (nx - prev[0]) * W) + Math.PI / 2 : 0;
+    const ang = u < 1 ? Math.atan2((ny - prev[1]) * H, (nx - prev[0]) * W) + Math.PI / 2 : tilt;
     const h = Math.min(H * 0.16, 190), w = h * img.naturalWidth / img.naturalHeight;
+    if (G.victoryShip) Object.assign(G.victoryShip, { y, h });
     ctx.save();
     ctx.translate(x, y); ctx.rotate(ang);
     drawGlow(ctx, glowSprite('255, 170, 60', 0.9), 0, h * 0.45, 26 + Math.random() * 6, 0.9);
@@ -272,6 +283,7 @@ function drawVictoryText(t, frameCount) {
   grad.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
   grad.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 60%)`);
   const words = 1 - fadeIn(t, LAP_START - 0.8, 0.8);   // Everything fades for the victory lap.
+  if (words > 0.01) {
   ctx.globalAlpha = pop * words;
   ctx.font = '130px "Nasalization", sans-serif';
   fitFont('CONGRATULATIONS!!', W * 0.9);
@@ -280,6 +292,8 @@ function drawVictoryText(t, frameCount) {
   ctx.fillStyle = grad;
   ctx.fillText('CONGRATULATIONS!!', 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.shadowBlur = 0;
+  }
 
   // One message at a time under CONGRATULATIONS: each fades in, holds,
   // and makes way for the next. The last one stays, with the score.
@@ -303,10 +317,10 @@ function drawVictoryText(t, frameCount) {
   if (t >= LAP_START - 0.2) drawVictoryLap(t - LAP_START, W, H);
 
   // One simple hint, gone once they start celebrating.
-  if (!G.victoryFired) G.victoryHint = Math.min(1, fadeIn(t, 2.2));
+  if (!G.victoryFired) G.victoryHint = G.victoryReady ? Math.min(1, (G.victoryHint || 0) + 0.04) : 0;
   else G.victoryHint = Math.max(0, (G.victoryHint || 0) - 0.04);
   if (G.victoryHint > 0) {
-    const hint = G.touchMode ? 'TAP TO CELEBRATE \u00b7 DRAG TO AIM' : 'SPACE TO CELEBRATE \u00b7 ARROWS TO AIM';
+    const hint = G.touchMode ? 'TAP TO CELEBRATE \u00b7 DRAG TO FLY' : 'SPACE TO CELEBRATE \u00b7 ARROWS TO FLY';
     ctx.globalAlpha = G.victoryHint * (0.6 + 0.4 * Math.sin(t * 3));
     ctx.shadowBlur = 8;
     ctx.shadowBlur = 0;
@@ -322,6 +336,7 @@ export async function displayVictoryScreen() {
   victoryStart = performance.now();
   G.victoryFired = false;
   lapTrail = []; lapSparks = []; lapNextBurst = 0; lapSlammed = false; lapTicks = 0;
+  G.victoryShip = null; G.victoryReady = false; G.victoryHint = 0;
   if (G.victoryScreenActive) {
     console.log("Victory screen already active. Skipping duplicate call.");
     return;
@@ -359,12 +374,8 @@ export async function displayVictoryScreen() {
     drawCover(videoElement); // Fill the screen without stretching.
 
     // Handle continuous input for laser angle and firing.
-    if (G.keys[37]) { // Left arrow key.
-      G.laserAngle -= Math.PI / 180; // Rotate lasers left by 1 degree per frame.
-    }
-    if (G.keys[39]) { // Right arrow key.
-      G.laserAngle += Math.PI / 180; // Rotate lasers right by 1 degree per frame.
-    }
+    if (G.victoryShip && G.keys[37]) G.victoryShip.tx -= canvas.width * 0.012; // Arrows fly the ship.
+    if (G.victoryShip && G.keys[39]) G.victoryShip.tx += canvas.width * 0.012;
     if (G.keys[32]) { // Spacebar key.
       fireVictoryLaser(); // Fire lasers while spacebar is held down.
     }
@@ -448,11 +459,12 @@ export async function displayVictoryScreen() {
 
 
 export function fireVictoryLaser() {
-  G.victoryFired = true; // Hides the hint.
+  if (G.victoryReady) G.victoryFired = true; // Hides the hint.
   if (!G.victoryScreenActive) {
     console.warn("Victory screen not active, cannot fire laser.");
     return; 
   }
+  if (!G.victoryReady || !G.victoryShip) return;   // Only once the lap is done.
   const now = Date.now(); // Current time in milliseconds.
   if (now - G.lastFireTime < fireCooldown) {
     return; // Too soon to fire another laser.
@@ -466,11 +478,12 @@ export function fireVictoryLaser() {
   // Aim: the arrow keys (or a sideways drag) swing the shot left or right.
   G.laserAngle = Math.max(-1.4, Math.min(1.4, G.laserAngle || 0));
   const aim = Math.max(-1, Math.min(1, Math.sin(G.laserAngle || 0)));
+  const vs = G.victoryShip;
   G.lasersOnVictoryScreen.push({
-    x0: canvas.width / 2 + (Math.random() - 0.5) * canvas.width * 0.04, // From just below the screen.
-    y0: canvas.height * 1.02,
-    x1: canvas.width / 2 + aim * canvas.width * 0.45, // To the horizon.
-    y1: canvas.height * 0.42,
+    x0: vs.x, // From the ship's nose...
+    y0: vs.y - vs.h * 0.45,
+    x1: vs.x + (canvas.width / 2 - vs.x) * 0.25 + aim * canvas.width * 0.1, // ...up toward the horizon.
+    y1: canvas.height * 0.3,
     t: 0,
   });
   console.log("Lasers array updated:", G.lasersOnVictoryScreen);
