@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612120944';
-import { G } from './state.js?v=202612120944';
-import { preloadVictoryVideo } from './screens.js?v=202612120944';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120944';
-import { spawnBossAsteroid } from './boss.js?v=202612120944';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120944';
-import { showLevelText } from './hud.js?v=202612120944';
-import { backgroundImage } from './images.js?v=202612120944';
-import { decks } from './levels/music.js?v=202612120944';
-import { resetHazards } from './hazards.js?v=202612120944';
-import { resetPowerups } from './powerups.js?v=202612120944';
-import { createExplosion } from './effects.js?v=202612120944';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120944';
+import { fadeMusic } from './sfx.js?v=202612120957';
+import { G } from './state.js?v=202612120957';
+import { preloadVictoryVideo } from './screens.js?v=202612120957';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120957';
+import { spawnBossAsteroid } from './boss.js?v=202612120957';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120957';
+import { showLevelText } from './hud.js?v=202612120957';
+import { backgroundImage } from './images.js?v=202612120957';
+import { decks } from './levels/music.js?v=202612120957';
+import { resetHazards } from './hazards.js?v=202612120957';
+import { resetPowerups } from './powerups.js?v=202612120957';
+import { createExplosion } from './effects.js?v=202612120957';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120957';
 
 // ===========================
 // Level Loading Function
@@ -111,11 +111,15 @@ export function switchLevelMusic(level) {
 
   // Use the other player for the new track, so the old one can fade out.
   const next = previous === decks[0] ? decks[1] : decks[0];
+  // A crossfade: the old track fades under the new one. Into a boss it's
+  // quick, and the boss track is already at full energy.
+  const quick = !!settings.boss;
+  const outMs = quick ? 600 : 1800, inMs = quick ? 250 : 900;
   if (previous) {
-    fadeMusic(previous, 0, 1800);   // A real crossfade: the old track fades under the new one.
+    fadeMusic(previous, 0, outMs);
     setTimeout(() => {
       if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; }
-    }, 1900);
+    }, outMs + 100);
   }
 
   const start = settings.musicStart || 0;
@@ -137,5 +141,18 @@ export function switchLevelMusic(level) {
   G.gameMusic = next;
   fadeMusic(next, 0, 0);
   next.play().catch((err) => console.error("Error playing game music:", err));
-  fadeMusic(next, 1, 900);
+  fadeMusic(next, 1, inMs);
+  // Safety: make sure it ends up at full volume even if a fade got stuck.
+  setTimeout(() => { if (G.gameMusic === next) fadeMusic(next, 1, 0); }, inMs + 400);
+}
+
+// Called every couple of seconds: if the music that should be playing
+// isn't (the phone stopped it, or a switch failed), put it right.
+export function checkLevelMusic() {
+  if (!G.gameStarted || G.isGameOver || G.musicHold || G.victoryScreenActive || G.celebration) return;
+  const want = levelConfig(G.currentLevel).music;
+  const m = G.gameMusic;
+  if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
+  if (m.paused) m.play().catch(() => {});
+  fadeMusic(m, 1, 300);
 }

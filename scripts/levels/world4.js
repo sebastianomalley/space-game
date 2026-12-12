@@ -1,5 +1,5 @@
 // World 4: The Ice Rings. Four levels, then a boss.
-import { music } from './music.js?v=202612120944';
+import { music } from './music.js?v=202612120957';
 
 export default {
   world: 4,
@@ -29,7 +29,7 @@ export default {
   { // Level 20
     boss: 'ring', bossName: 'The Ring Guardian', bossHits: 90, spawnRolls: 2, maxOnScreen: 25, speed: 1.2, iceChance: 0.2, powerupEvery: 14,
     backgroundAPI: { date: '2025-05-03' }, /* Titan over Saturn */
-    music: music.ring, musicStart: 6.58,
+    music: music.ring,
   },
   ],
 };

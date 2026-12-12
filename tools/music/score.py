@@ -88,13 +88,17 @@ class Song:
                 tr.append(m.copy(time=t - last)); last = t
         mid.save(path)
 
-    def render(self, out_mp3, loop=True, master_gain=0.0, bright=0.0, room=0.18):
+    def render(self, out_mp3, loop=True, master_gain=0.0, bright=0.0, room=0.18, start_beats=0):
         base = out_mp3.rsplit('.', 1)[0]
         self.write_midi(base + '.mid')
         subprocess.run(['fluidsynth', '-ni', '-g', '0.5', '-r', str(SR), '-R', '1', '-C', '1', '-F', base + '.wav', SF2, base + '.mid'],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         x, sr = sf.read(base + '.wav', dtype='float32')
         loop_len = int(round(self.bars * self.beats * 60 / self.bpm * SR))
+        if start_beats:
+            # Skip the opening (e.g. a boss track's intro): the loop starts at full energy.
+            cut = int(round(start_beats * 60 / self.bpm * SR))
+            x = x[cut:]; loop_len -= cut
         if loop and len(x) > loop_len:
             # Seamless loop: fold the ringing tail back onto the start.
             tail = x[loop_len:loop_len + loop_len]

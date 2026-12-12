@@ -1,5 +1,5 @@
 // World 1: Near Earth. Four levels, then a boss.
-import { music } from './music.js?v=202612120944';
+import { music } from './music.js?v=202612120957';
 
 export default {
   world: 1,
@@ -29,7 +29,7 @@ export default {
   { // Level 5
     boss: 'lightning', bossName: 'The Storm', bossHits: 50, spawnRolls: 3, maxOnScreen: 30, satelliteChance: 0.18, powerupEvery: 18,
     backgroundAPI: { date: '2022-11-23' }, /* Earthset from Orion */
-    music: music.storm, musicStart: 6.96,
+    music: music.storm,
   },
   ],
 };

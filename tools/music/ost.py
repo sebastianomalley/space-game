@@ -281,7 +281,7 @@ def boss_track(cfg, out, final=False):
         if i % 4 == 0: s.n(dr, b, 2, CRASH, 112)
     s.melody(brass, 128, THEME[14:], R, sc, vel=110)
     if final: s.melody(organ, 128, THEME[14:], R, sc, vel=90)
-    return s.render(out, room=0.14, bright=1.0)
+    return s.render(out, room=0.14, bright=1.0, start_beats=16)
 
 def victory(out):
     """The ending: the theme as a full triumphant anthem, then a key change."""

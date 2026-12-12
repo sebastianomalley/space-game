@@ -2,22 +2,22 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { G } from './state.js?v=202612120944';
-import { canvas, ctx } from './canvas.js?v=202612120944';
-import { powerupImages } from './art.js?v=202612120944';
-import { glowSprite, drawGlow } from './sprites.js?v=202612120944';
-import { createExplosion } from './effects.js?v=202612120944';
-import { showLevelText } from './hud.js?v=202612120944';
-import { chime } from './sfx.js?v=202612120944';
-import { addScore } from './progress.js?v=202612120944';
-import { shipSize } from './ship.js?v=202612120944';
+import { G } from './state.js?v=202612120957';
+import { canvas, ctx } from './canvas.js?v=202612120957';
+import { powerupImages } from './art.js?v=202612120957';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120957';
+import { createExplosion } from './effects.js?v=202612120957';
+import { showLevelText } from './hud.js?v=202612120957';
+import { chime } from './sfx.js?v=202612120957';
+import { addScore } from './progress.js?v=202612120957';
+import { shipSize } from './ship.js?v=202612120957';
 
 export const POWERUPS = {
-  shield: { rgb: '70, 160, 255', label: 'SHIELD', weight: 34 },
-  rapid: { rgb: '255, 215, 40', label: 'RAPID FIRE', weight: 22 },
-  spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', weight: 22 },
-  nova: { rgb: '255, 245, 220', label: 'NOVA', weight: 12 },
-  life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', weight: 8 },
+  shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
+  rapid: { rgb: '255, 215, 40', label: 'RAPID FIRE', info: 'Shoots twice as fast for 8 seconds', weight: 22 },
+  spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', info: 'A wide fan of lasers for 10 seconds', weight: 22 },
+  nova: { rgb: '255, 245, 220', label: 'NOVA BLAST', info: 'Clears everything on screen', weight: 12 },
+  life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', info: '+1 life', weight: 8 },
 };
 const SIZE = 58; // Capsule size on screen.
 const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
@@ -81,7 +81,7 @@ function collect(kind, x, y, now) {
   const info = POWERUPS[kind];
   chime(kind);
   createExplosion(x, y, 30, 12, 20);
-  showLevelText(info.label, '', 70);
+  showLevelText(info.label, info.info || '', 100);
   addScore(100, x, y);
   if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; }
   else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;

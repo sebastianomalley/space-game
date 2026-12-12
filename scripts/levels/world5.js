@@ -1,5 +1,5 @@
 // World 5: The Nebula. Four levels, then a boss.
-import { music } from './music.js?v=202612120944';
+import { music } from './music.js?v=202612120957';
 
 export default {
   world: 5,
@@ -29,7 +29,7 @@ export default {
   { // Level 25
     boss: 'queen', bossName: 'The Swarm Queen', bossHits: 100, spawnRolls: 2, maxOnScreen: 25, speed: 1.25, mineChance: 0.05, powerupEvery: 13,
     backgroundAPI: { date: '2025-07-16' }, /* Rosette Nebula */
-    music: music.queen, musicStart: 6.4,
+    music: music.queen,
   },
   ],
 };

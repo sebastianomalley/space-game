@@ -192,7 +192,7 @@ def boss_storm():
         s.chord(choir, b, 4, triad(c, D4 - 12, sc), 70 + i * 2)
         if i % 4 == 0: s.n(dr, b, 2, CRASH, 110)
     s.melody(brass, 128, THEME[14:], D4, sc, vel=108)
-    return s.render(f'{OUT}/boss_storm.mp3', room=0.12, bright=1.0)
+    return s.render(f'{OUT}/boss_storm.mp3', room=0.12, bright=1.0, start_beats=16)
 
 if __name__ == '__main__':
     which = sys.argv[2:] or ['title', 'world1', 'boss']

@@ -2,7 +2,7 @@
 // them so one can fade out while the other fades in. iPhones only let audio
 // play if that player was first started during a tap, so reusing the same two
 // players (unlocked on the first tap) keeps every level's music working.
-const track = (file) => `assets/sound_fx/${file}?v=5`;
+const track = (file) => `assets/sound_fx/${file}?v=6`;
 
 export const music = {
   w1: track('ost/world1.mp3'),
