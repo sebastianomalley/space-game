@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612112051';
-import { canvas, ctx } from './canvas.js?v=202612112051';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, canvasLost } from './sprites.js?v=202612112051';
-import { backgroundImage } from './images.js?v=202612112051';
+import { G } from './state.js?v=202612112059';
+import { canvas, ctx } from './canvas.js?v=202612112059';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112059';
+import { backgroundImage } from './images.js?v=202612112059';
 
 // ===========================
 // Explosion Effects
@@ -98,29 +98,6 @@ export function drawContain(img) {
 }
 
 // Draw background.
-// Scaling a big photo every frame is slow on phones, so it's scaled to the
-// screen once (per photo and screen size) and each frame just copies it.
-const bgCache = document.createElement('canvas');
-const bgCtx = bgCache.getContext('2d', { alpha: false });
-let bgKey = '';
-bgCache.addEventListener('contextlost', () => { bgKey = ''; });
-window.addEventListener('sprites-reset', () => { bgKey = ''; });
 export function drawBackground() {
-  if (!G.imagesLoaded.background) return;
-  const img = backgroundImage;
-  if (!img.complete || !img.naturalWidth) { drawCover(img); return; }
-  const key = img.src + '|' + canvas.width + 'x' + canvas.height;
-  if (canvasLost(bgCtx)) bgKey = ''; // Wiped by the phone to save memory: redraw it.
-  if (key !== bgKey) {
-    bgKey = key;
-    bgCache.width = canvas.width;
-    bgCache.height = canvas.height;
-    const c = bgCtx;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    const scale = Math.max(canvas.width / iw, canvas.height / ih);
-    const sw = canvas.width / scale, sh = canvas.height / scale;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
-  }
-  ctx.drawImage(bgCache, 0, 0);
+  if (G.imagesLoaded.background) drawCover(backgroundImage);
 }

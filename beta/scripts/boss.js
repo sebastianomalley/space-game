@@ -1,20 +1,20 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612112051';
-import { stopGameMusic } from './audio.js?v=202612112051';
-import { canvas, ctx } from './canvas.js?v=202612112051';
-import { freezeDuration, targetRadius } from './config.js?v=202612112051';
-import { createExplosion } from './effects.js?v=202612112051';
-import { freezeRocket } from './player.js?v=202612112051';
-import { displayVictoryScreen } from './screens.js?v=202612112051';
-import { bossExplosionSound } from './sounds.js?v=202612112051';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112051';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112051';
-import { showLevelText } from './hud.js?v=202612112051';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112051';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112051';
-import { backgroundImage } from './images.js?v=202612112051';
-import { loadLevel } from './levels.js?v=202612112051';
+import { G } from './state.js?v=202612112059';
+import { stopGameMusic } from './audio.js?v=202612112059';
+import { canvas, ctx } from './canvas.js?v=202612112059';
+import { freezeDuration, targetRadius } from './config.js?v=202612112059';
+import { createExplosion } from './effects.js?v=202612112059';
+import { freezeRocket } from './player.js?v=202612112059';
+import { displayVictoryScreen } from './screens.js?v=202612112059';
+import { bossExplosionSound } from './sounds.js?v=202612112059';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612112059';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612112059';
+import { showLevelText } from './hud.js?v=202612112059';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612112059';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612112059';
+import { backgroundImage } from './images.js?v=202612112059';
+import { loadLevel } from './levels.js?v=202612112059';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -42,15 +42,15 @@ export function drawBossHealthBar() {
   const g = Math.min(255, Math.max(0, Math.floor(510 * (1 - healthRatio)))); // Green decreases with healthRatio.
   const barColor = `rgb(${r}, ${g}, 0)`; // Smooth gradient from green to yellow to red.
 
-  // Label above the health bar (text is drawn once, then copied).
-  const name = G.bossAsteroid.name || 'Boss';
-  const label = sprite(`bossLabel:${name}:${canvas.width}:${document.fonts ? document.fonts.status : ''}`, canvas.width, 80, (c, w) => {
-    const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, 'orange'); g.addColorStop(0.5, 'gold'); g.addColorStop(1, 'red');
-    c.font = '60px "Nasalization", sans-serif'; c.fillStyle = g; c.textAlign = 'center';
-    c.fillText(name, w / 2, 60);
-  });
-  ctx.drawImage(label, 0, y - labelMargin - 60);
+  // Label above the health bar.
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, "orange");
+  gradient.addColorStop(0.5, "gold");
+  gradient.addColorStop(1, "red");
+  ctx.font = '60px "Nasalization", sans-serif';
+  ctx.fillStyle = gradient;
+  ctx.textAlign = 'center';
+  ctx.fillText(G.bossAsteroid.name || "Boss", canvas.width / 2, y - labelMargin);
 
   // Draw background (gray bar).
   ctx.fillStyle = 'gray';
