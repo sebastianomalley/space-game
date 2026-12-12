@@ -1,5 +1,5 @@
 // Level 3: the lightning boss.
-import { music } from './music.js?v=202612111945';
+import { music } from './music.js?v=202612112011';
 
 export default {
   boss: 'lightning',

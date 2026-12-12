@@ -1,11 +1,12 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612111945';
-import { canvas, ctx } from './canvas.js?v=202612111945';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612111945';
-import { targetImage } from './images.js?v=202612111945';
-import { isBossLevel } from './levels/index.js?v=202612111945';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612111945';
-import { flashSound, freezeSound } from './sounds.js?v=202612111945';
+import { G } from './state.js?v=202612112011';
+import { canvas, ctx } from './canvas.js?v=202612112011';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112011';
+import { targetImage } from './images.js?v=202612112011';
+import { isBossLevel } from './levels/index.js?v=202612112011';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612112011';
+import { sprite } from './sprites.js?v=202612112011';
+import { flashSound, freezeSound } from './sounds.js?v=202612112011';
 
 
 export function freezeRocket(duration = 1) {
@@ -56,36 +57,29 @@ export function freezeRocket(duration = 1) {
 
     ctx.save();
 
-    // 2) Your existing glow circle logic
+    // 2) Glow ring (pre-drawn; brightness steps down as it fades).
     if (G.rocketHitFlashTime > 0) {
-      const glowIntensity = Math.min(255, 100 + G.rocketHitFlashTime * 5);
-      const gradient = ctx.createRadialGradient(
-        G.targetX, G.targetY, targetRadius,
-        G.targetX, G.targetY, targetRadius * 2
-      );
-      gradient.addColorStop(0, `rgba(0, ${glowIntensity}, 255, 0.6)`);
-      gradient.addColorStop(1, `rgba(0, ${glowIntensity}, 255, 0)`);
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(G.targetX, G.targetY, targetRadius * 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.closePath();
-
+      const glowIntensity = Math.min(255, 100 + Math.round(G.rocketHitFlashTime / 4) * 20);
+      const R = Math.round(targetRadius * 2);
+      const ring = sprite(`hitRing:${glowIntensity}:${R}`, R * 2 + 2, R * 2 + 2, (c, w) => {
+        const g = c.createRadialGradient(w / 2, w / 2, targetRadius, w / 2, w / 2, R);
+        g.addColorStop(0, `rgba(0, ${glowIntensity}, 255, 0.6)`);
+        g.addColorStop(1, `rgba(0, ${glowIntensity}, 255, 0)`);
+        c.fillStyle = g; c.beginPath(); c.arc(w / 2, w / 2, R, 0, Math.PI * 2); c.fill();
+      });
+      ctx.drawImage(ring, G.targetX - ring.width / 2, G.targetY - ring.height / 2);
       G.rocketHitFlashTime = Math.max(0, G.rocketHitFlashTime - 1);
     }
 
-    // 3) Shadow glow for the rocket
-    ctx.shadowBlur = 40;
-    ctx.shadowColor = 'rgb(0, 110, 255)';
-
-    // 4) Draw the rocket itself using our locally scoped dimensions
-    ctx.drawImage(
-      targetImage,
-      G.targetX - scaledWidth  / 2,
-      G.targetY - scaledHeight / 2,
-      scaledWidth,
-      scaledHeight
-    );
+    // 3 + 4) The rocket with its blue glow. The blurred glow is drawn once
+    // (blur is very slow on phones every frame) and then copied.
+    const pad = 50;
+    const glowing = sprite(`rocketGlow:${Math.round(scaledWidth)}x${Math.round(scaledHeight)}:${targetImage.complete}`, scaledWidth + pad * 2, scaledHeight + pad * 2, (c) => {
+      c.shadowBlur = 40;
+      c.shadowColor = 'rgb(0, 110, 255)';
+      if (targetImage.complete) c.drawImage(targetImage, pad, pad, scaledWidth, scaledHeight);
+    });
+    ctx.drawImage(glowing, G.targetX - scaledWidth / 2 - pad, G.targetY - scaledHeight / 2 - pad);
 
     ctx.restore();
   };

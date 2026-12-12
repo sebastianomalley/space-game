@@ -1,5 +1,5 @@
 // Level 7: gas giants. Some satellites shoot back.
-import { music } from './music.js?v=202612111945';
+import { music } from './music.js?v=202612112011';
 
 export default {
   goal: { destroy: 10 },

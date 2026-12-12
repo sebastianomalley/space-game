@@ -1,0 +1,64 @@
+// Pre-drawn pictures for anything with glows or gradients. Gradients, soft
+// glows and big text are slow to draw on phones every frame, so each one is
+// drawn once into a small hidden canvas and then copied (fast) every frame.
+const cache = new Map();
+
+// Get (or make once) a sprite: draw(ctx, w, h) paints it.
+export function sprite(key, w, h, draw) {
+  let c = cache.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    draw(c.getContext('2d'), c.width, c.height);
+    cache.set(key, c);
+  }
+  return c;
+}
+
+// A shaded ball (bosses), with its glow ring, centered in the sprite.
+export function ballSprite(key, radius, inner, mid, outer, glow, glowExtra = 16) {
+  const r = Math.round(radius);
+  const size = (r + glowExtra + 12) * 2;
+  return sprite(`ball:${key}:${r}`, size, size, (c, w) => {
+    const m = w / 2;
+    if (glow) {
+      c.beginPath(); c.arc(m, m, r + glowExtra, 0, Math.PI * 2); c.fillStyle = glow; c.fill();
+    }
+    const g = c.createRadialGradient(m - r * 0.3, m - r * 0.3, r * 0.1, m, m, r);
+    g.addColorStop(0, inner); g.addColorStop(0.55, mid); g.addColorStop(1, outer);
+    c.fillStyle = g; c.beginPath(); c.arc(m, m, r, 0, Math.PI * 2); c.fill();
+  });
+}
+
+// A soft round glow (filled circle, see-through), e.g. lights and shots.
+export function dotSprite(color, radius) {
+  const r = Math.max(1, Math.round(radius));
+  return sprite(`dot:${color}:${r}`, r * 2 + 2, r * 2 + 2, (c, w) => {
+    c.beginPath(); c.arc(w / 2, w / 2, r, 0, Math.PI * 2); c.fillStyle = color; c.fill();
+  });
+}
+
+// A tail that fades from `head` to clear, pointing right (rotate to aim it).
+export function tailSprite(key, length, width, head, tail) {
+  return sprite(`tail:${key}:${Math.round(length)}:${Math.round(width)}`, length + width, width, (c, w, h) => {
+    const g = c.createLinearGradient(h / 2, 0, w, 0);
+    g.addColorStop(0, head); g.addColorStop(1, tail);
+    c.strokeStyle = g; c.lineCap = 'round'; c.lineWidth = h * 0.98;
+    c.beginPath(); c.moveTo(h / 2, h / 2); c.lineTo(w - h / 2, h / 2); c.stroke();
+  });
+}
+
+// Draw a sprite centered on (x, y).
+export function drawCentered(ctx, s, x, y) {
+  ctx.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2));
+}
+
+// Draw a tail sprite from (x, y) pointing at `angle`, stretched to `length`.
+export function drawTail(ctx, s, x, y, angle, length) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.drawImage(s, -s.height / 2, -s.height / 2, length + s.height, s.height);
+  ctx.restore();
+}

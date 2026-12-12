@@ -1,7 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612111945';
-import { canvas, ctx } from './canvas.js?v=202612111945';
-import { backgroundImage } from './images.js?v=202612111945';
+import { G } from './state.js?v=202612112011';
+import { canvas, ctx } from './canvas.js?v=202612112011';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail } from './sprites.js?v=202612112011';
+import { backgroundImage } from './images.js?v=202612112011';
 
 // ===========================
 // Explosion Effects
@@ -14,8 +15,10 @@ import { backgroundImage } from './images.js?v=202612111945';
 const particles = [];
 let sparkLoopRunning = false;
 
-export function createExplosion(x, y, radius, duration) {
-  const particleCount = 50; // Number of particles in the explosion.
+const MAX_PARTICLES = 700; // Keeps big boss explosions from bogging phones down.
+export function createExplosion(x, y, radius, duration, particleCount = 50) {
+  // Too many sparks at once: drop the oldest.
+  if (particles.length + particleCount > MAX_PARTICLES) particles.splice(0, particles.length + particleCount - MAX_PARTICLES);
   const particleLifetime = duration * 2; // How many frames particles stay on screen.
 
   for (let i = 0; i < particleCount; i++) {
@@ -35,6 +38,9 @@ export function createExplosion(x, y, radius, duration) {
   }
 }
 
+// Five spark colors from red to yellow, drawn once.
+const SPARKS = [0, 64, 128, 192, 255].map((g) => dotSprite(`rgb(255, ${g}, 0)`, 8));
+
 // Move and draw every spark one step.
 export function updateParticles() {
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -43,14 +49,18 @@ export function updateParticles() {
       particle.x += Math.cos(particle.angle) * particle.speed;
       particle.y += Math.sin(particle.angle) * particle.speed;
       particle.life--;
-      ctx.beginPath();
-      ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, ${Math.random() * 255}, 0, ${particle.life / particle.maxLife})`; // Fade out gradually.
-      ctx.fill();
+      // Pre-drawn spark (one of five fire colors, flickering), fading out.
+      const r = particle.radius;
+      if (r >= 0.5) {
+        const s = SPARKS[(Math.random() * SPARKS.length) | 0];
+        ctx.globalAlpha = particle.life / particle.maxLife;
+        ctx.drawImage(s, particle.x - r, particle.y - r, r * 2, r * 2);
+      }
     } else {
       particles.splice(i, 1); // Remove expired particles.
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 function sparkLoop() {
