@@ -1,9 +1,9 @@
 // The story: an opening, a short briefing before each world, and an ending.
 // Shown as pages over the game (which pauses its spawning); tap or press
 // space to move on, or it moves on by itself after a while.
-import { G } from './state.js?v=202612120826';
-import { canvas, ctx } from './canvas.js?v=202612120826';
-import { worlds } from './levels/index.js?v=202612120826';
+import { G } from './state.js?v=202612120830';
+import { canvas, ctx } from './canvas.js?v=202612120830';
+import { worlds } from './levels/index.js?v=202612120830';
 
 export const INTRO = [
   { title: 'YEAR 2091', text: 'A surge of gravity from a distant black hole has torn the solar system loose.' },
@@ -54,7 +54,7 @@ export function drawStory() {
   if (!s) return;
   const page = s.pages[s.i];
   const age = (performance.now() - s.shownAt) / 1000;
-  if (age > 9) { advanceStory(); return; } // Moves on by itself.
+  // Waits for the player: nothing moves on until they tap or press a key.
   const fade = Math.min(1, age / 0.5);
   const W = canvas.width, H = canvas.height;
 
