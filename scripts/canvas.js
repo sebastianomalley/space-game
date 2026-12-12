@@ -11,7 +11,7 @@
 }
 
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612120957';
+import { G } from './state.js?v=202612121009';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.

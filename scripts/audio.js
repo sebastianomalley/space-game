@@ -1,7 +1,7 @@
 // Sound effects and music.
-import { G } from './state.js?v=202612120957';
-import { titleMusic } from './sounds.js?v=202612120957';
-import { fadeMusic } from './sfx.js?v=202612120957';
+import { G } from './state.js?v=202612121009';
+import { titleMusic } from './sounds.js?v=202612121009';
+import { fadeMusic, softStart } from './sfx.js?v=202612121009';
 
 // ===========================
 // Music Control Functions
@@ -16,13 +16,12 @@ export function stopGameMusic() {
 
 export function playTitleMusic() {
   titleMusic.volume = 0.4; // Reset volume to normal level.
-  fadeMusic(titleMusic, 0, 0);
-  titleMusic.play().catch((err) => console.error('Error playing title music:', err));
-  fadeMusic(titleMusic, 1, 3500);   // A soft fade in.
+  softStart(titleMusic, 1, 4000);   // A soft fade in.
 }
 
 // Stop the title screen music.
 export function stopTitleMusic() {
+  clearInterval(titleMusic._softTimer);
   titleMusic.pause();
   titleMusic.currentTime = 0; // Reset to the beginning.
 }
@@ -30,9 +29,7 @@ export function stopTitleMusic() {
 // once the user presses any key or clicks, we can play titleMusic
 export function unlockTitleMusic() {
   if (!G.isTitleMusicPlaying) {
-    fadeMusic(titleMusic, 0, 0);
-    titleMusic.play().catch(() => {});  // now allowed, since it’s user-initiated
-    fadeMusic(titleMusic, 1, 3500);   // A soft fade in.
+    softStart(titleMusic, 1, 4000);  // Starts silent and fades in (now allowed, since it's user-initiated).
     G.isTitleMusicPlaying = true;
   }
   // remove listeners so we only do this once

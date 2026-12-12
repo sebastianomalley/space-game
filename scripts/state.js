@@ -1,7 +1,7 @@
 // Everything that changes while the game runs, in one shared object so every
 // part of the game reads and updates the same values.
-import { levels } from './levels/index.js?v=202612120957';
-import { maxRocketHealth } from './config.js?v=202612120957';
+import { levels } from './levels/index.js?v=202612121009';
+import { maxRocketHealth } from './config.js?v=202612121009';
 
 export const G = {
   // Rocket.
