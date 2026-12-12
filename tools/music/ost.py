@@ -70,83 +70,133 @@ def arp_bar(s, part, pat, b, c, root, scale, vel=62, up=0):
     for k, i in enumerate(seq):
         s.n(part, b + k * step, step * 0.9, t[i] + (12 if pat == 'up16' and k >= 8 else 0), vel + (10 if k % 4 == 0 else 0))
 
+# Per world: four lead instruments, one for each of its four levels.
+LEADS = {1: [81, 80, 62, 56], 2: [29, 30, 81, 61], 3: [61, 60, 57, 52], 4: [14, 11, 8, 81], 5: [52, 81, 91, 61], 6: [61, 30, 52, 57]}
+KEYSHIFT = [0, 2, -3, 5]      # Each level in a world sits in its own key.
+
+def riser(s, part, b, beats=4, top=84):
+    """A rising swoosh (reverse cymbal) into the next section."""
+    s.n(part, b, beats, top, 70, human=False)
+
 def world_track(w, variant, out):
-    cfg = WORLDS[w]; random.seed(w * 10 + variant)
-    R, sc = cfg['root'], cfg['scale']
-    s = Song(cfg['bpm'], 44)
-    pad = s.part('pad', cfg['pad'], vol=72, rev=90, cho=40)
-    bass = s.part('bass', cfg['bass'], vol=105, rev=10)
-    lead = s.part('lead', cfg['lead'] if variant == 0 else cfg['lead2'], vol=104, rev=55, cho=20)
-    lead2 = s.part('lead2', cfg['lead2'] if variant == 0 else cfg['lead'], vol=82, pan=85, rev=70)
+    """Level `variant` (0-3) of world `w`: its own key, tempo, lead and shape,
+    all on the shared theme. Later levels in a world push harder."""
+    cfg = WORLDS[w]; random.seed(w * 100 + variant * 7)
+    R = cfg['root'] + KEYSHIFT[variant]
+    sc = cfg['scale']
+    bpm = cfg['bpm'] + variant * 3
+    s = Song(bpm, 44)
+    push = variant / 3.0                       # 0 to 1: how hard this level drives.
+    pad = s.part('pad', cfg['pad'], vol=70, rev=90, cho=40)
+    bass = s.part('bass', cfg['bass'], vol=106, rev=10)
+    lead = s.part('lead', LEADS[w][variant], vol=104, rev=55, cho=20)
+    lead2 = s.part('lead2', cfg['lead2'], vol=80, pan=85, rev=70)
     strg = s.part('strings', cfg['strings'], vol=80, rev=70)
-    brass = s.part('brass', cfg['brass'], vol=88, pan=45, rev=55)
-    arp = s.part('arp', cfg['arp'], vol=76, pan=40, rev=50, cho=30) if cfg['arp'] is not None else None
-    gtr = s.part('gtr', cfg['gtr'], vol=78, pan=30, rev=20) if cfg['gtr'] else None
-    gtr2 = s.part('gtr2', cfg['gtr'], vol=74, pan=98, rev=20) if cfg['gtr'] else None
-    timp = s.part('timp', 47, vol=100, rev=50) if cfg['kit'] in ('epic', 'heavy') else None
+    brass = s.part('brass', cfg['brass'], vol=86 + int(push * 12), pan=45, rev=55)
+    arp = s.part('arp', cfg['arp'] if cfg['arp'] is not None else 81, vol=76 if cfg['arp'] is not None else 64, pan=40, rev=50, cho=30)
+    gtr = s.part('gtr', cfg['gtr'] or 30, vol=78 if (cfg['gtr'] or variant == 3) else 0, pan=30, rev=20)
+    gtr2 = s.part('gtr2', cfg['gtr'] or 30, vol=74 if (cfg['gtr'] or variant == 3) else 0, pan=98, rev=20)
+    timp = s.part('timp', 47, vol=100, rev=50)
+    swoosh = s.part('swoosh', 119, vol=70, rev=60)
+    choir = s.part('choir', 52, vol=70 + int(push * 20), rev=90)
     dr = s.part('drums', 0, vol=100, rev=30, drums=True)
     B3, B2 = R - 12, R - 24
-    prog = cfg['prog'] if variant == 0 else cfg['prog'][2:] + cfg['prog'][:2]
-    theme = THEME if variant == 0 else syncopate(THEME)
+    progs = [cfg['prog'], cfg['prog'][2:] + cfg['prog'][:2], [cfg['prog'][0], cfg['prog'][3], cfg['prog'][1], cfg['prog'][2]], [0, 5, 3, 4]]
+    prog = progs[variant]
+    theme = [THEME, syncopate(THEME), THEME, syncopate(THEME)][variant]
+    arpPat = cfg['arpPat'] or 'pulse'
+    if variant in (1, 3): arpPat = {'up': 'up16', 'up16': 'up', 'ostinato': 'pulse', 'pulse': 'ostinato'}[arpPat]
+    chugs = bool(cfg['gtr']) or variant == 3
 
-    def bed(b, c, arpvel=60, up=0, bassvel=95, chug=True):
-        if arp: arp_bar(s, arp, cfg['arpPat'], b, c, R, sc, arpvel, up)
-        s.chord(pad, b, 4, triad(c, B3, sc), 58)
+    def bed(b, c, arpvel=60, up=0, bassvel=96, chug=True, sixteen=False):
+        arp_bar(s, arp, arpPat, b, c, R, sc, arpvel, up)
+        s.chord(pad, b, 4, triad(c, B3, sc), 56)
         r = pitch(c, B2, sc)
-        if cfg['drive']:
-            for k in range(8): s.n(bass, b + k * .5, .45, r, bassvel - (k % 2) * 12)
+        if cfg['drive'] or sixteen:
+            n = 16 if sixteen else 8
+            for k in range(n): s.n(bass, b + k * 4 / n, 4 / n * 0.9, r + (12 if sixteen and k % 8 == 6 else 0), bassvel - (k % 2) * 12)
         else:
             for k, off in enumerate([0, 0, 12, 0, 0, 0, 12, 7]): s.n(bass, b + k * .5, .45, r + off, bassvel - (k % 2) * 10)
-        if gtr and chug:
+        if chugs and chug:
             for k in range(8):
-                for g in (gtr, gtr2): s.chord(g, b + k * .5, .4, [r + 12, r + 19, r + 24], 78 + (k % 2 == 0) * 14)
-        if timp and (b // 4) % 2 == 0: s.n(timp, b, 1, r, 90)
+                for g in (gtr, gtr2): s.chord(g, b + k * .5, .4, [r + 12, r + 19, r + 24], 76 + (k % 2 == 0) * 14)
+        if (b // 4) % 2 == 0 and cfg['kit'] in ('epic', 'heavy') or variant == 3: s.n(timp, b, 1, r, 85 + int(push * 20))
+
+    def hats16(b):
+        for k in range(16): s.n(dr, b + k * .25, .2, HAT, 48 + (k % 4 == 0) * 20)
 
     b = 0
-    # Intro (4 bars): texture only, building.
-    for i in range(4):
-        c = prog[i % 4]
-        if arp: arp_bar(s, arp, cfg['arpPat'], b, c, R, sc, 45 + i * 6)
-        s.chord(pad, b, 4, triad(c, B3, sc), 55 + i * 3)
-        s.chord(strg, b, 4, triad(c, B3, sc), 40 + i * 8)
-        if i == 3:
-            for k in range(8): s.n(dr, b + k * .5, .25, SNARE, 40 + k * 8)
+    # Pickup (2 bars): straight in, with a drum build and a swoosh.
+    for i in range(2):
+        c = prog[i]
+        arp_bar(s, arp, arpPat, b, c, R, sc, 52 + i * 8)
+        s.chord(pad, b, 4, triad(c, B3, sc), 58)
+        s.n(bass, b, 4, pitch(c, B2, sc), 80)
+        if i == 1:
+            for k in range(16): s.n(dr, b + k * .25, .2, SNARE if k % 2 == 0 else TOM_H, 40 + k * 4)
+            riser(s, swoosh, b, 4)
+        else:
+            s.n(dr, b, .5, KICK, 100); s.n(dr, b + 2, .5, KICK, 90)
         b += 4
-    # A (8 bars): the groove, with a counter-line.
-    for i in range(8):
-        c = prog[i % 4]
-        bed(b, c, chug=(i >= 4 or variant == 1)); drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i == 0))
-        s.n(lead2, b, 1.5, pitch(c + 4, R + 12, sc), 58); s.n(lead2, b + 2, 1.5, pitch(c + 2, R + 12, sc), 52)
-        b += 4
-    # B (8 bars): the DEFENDER theme.
-    s.melody(lead, b, theme, R, sc, vel=100)
-    for i, c in enumerate(THEME_CHORDS):
-        bed(b, c); drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i == 0))
-        b += 4
-    # C (8 bars): breakdown.
-    brk = [5, 3, 0, 4, 5, 3, 1, 4]
-    s.melody(lead2, b, THEME[:10], R + 12, sc, vel=66)
-    for i, c in enumerate(brk):
-        if arp: arp_bar(s, arp, cfg['arpPat'], b, c, R, sc, 46)
-        s.chord(strg, b, 4, triad(c, B3, sc), 68); s.n(bass, b, 4, pitch(c, B2, sc), 80)
-        drums(s, dr, cfg['kit'], b, half=True)
-        if i == 7:
-            for k in range(8): s.n(dr, b + k * .5, .25, SNARE, 50 + k * 8)
-        b += 4
-    # D (8 bars): the theme again, bigger (brass and strings join).
-    s.melody(lead, b, theme, R, sc, vel=106)
-    s.melody(brass, b, THEME, R - 12, sc, vel=84)
-    s.melody(strg, b, THEME, R + 12, sc, vel=62)
-    for i, c in enumerate(THEME_CHORDS):
-        bed(b, c, 58, 12 if i % 2 else 0, 102); drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i % 4 == 0))
-        b += 4
-    # Outro (8 bars): the groove settles back toward the intro, so it loops.
-    for i in range(8):
-        c = prog[i % 4]
-        bed(b, c, 56 - i * 2, chug=i < 4)
-        if i < 6: drums(s, dr, cfg['kit'], b, fill=(i == 5))
-        else: s.n(dr, b, .5, KICK, 80)
-        b += 4
+    # Sections differ per level so no two levels play out the same way.
+    plans = [
+        ['groove', 'theme', 'break', 'bigtheme', 'groove'],
+        ['theme', 'groove', 'bigtheme', 'break', 'groove'],
+        ['groove', 'develop', 'theme', 'bigtheme', 'groove'],
+        ['bigtheme', 'groove', 'develop', 'bigtheme', 'groove'],
+    ]
+    for sec in plans[variant]:
+        if sec == 'groove':
+            for i in range(8):
+                c = prog[i % 4]
+                bed(b, c, chug=(i >= 2), sixteen=variant >= 2)
+                drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i == 0))
+                if variant >= 1: hats16(b)
+                s.n(lead2, b, 1.5, pitch(c + 4, R + 12, sc), 56); s.n(lead2, b + 2, 1.5, pitch(c + 2, R + 12, sc), 50)
+                if i == 7: riser(s, swoosh, b, 4)
+                b += 4
+        elif sec == 'theme':
+            s.melody(lead, b, theme, R, sc, vel=100)
+            for i, c in enumerate(THEME_CHORDS):
+                bed(b, c, sixteen=variant >= 2); drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i % 4 == 0))
+                if i == 7: riser(s, swoosh, b, 4)
+                b += 4
+        elif sec == 'develop':
+            # The theme's opening bar, passed up through the chords: tension rising.
+            frag = THEME[:4]
+            for i, c in enumerate([0, 3, 5, 4, 0, 3, 1, 4]):
+                s.melody(lead, b, frag, R, sc, shift=c, vel=96)
+                s.melody(lead2, b + 2, frag[:2], R + 12, sc, shift=c, vel=70)
+                bed(b, c, 64, 12 if i >= 4 else 0, sixteen=True)
+                drums(s, dr, cfg['kit'], b, fill=(i in (3, 7)), crash=(i == 0))
+                hats16(b)
+                if i >= 6:
+                    for k in range(8): s.n(dr, b + k * .5, .25, TOM_L if k % 2 else TOM_M, 70 + k * 5)
+                if i == 7: riser(s, swoosh, b, 4)
+                b += 4
+        elif sec == 'break':
+            s.melody(lead2, b, THEME[:10], R + 12, sc, vel=66)
+            for i, c in enumerate([5, 3, 0, 4, 5, 3, 1, 4]):
+                arp_bar(s, arp, arpPat, b, c, R, sc, 48)
+                s.chord(strg, b, 4, triad(c, B3, sc), 70)
+                for k in range(8): s.n(bass, b + k * .5, .45, pitch(c, B2, sc), 82)   # Keeps moving.
+                drums(s, dr, cfg['kit'], b, half=(i < 4))
+                if i >= 4: hats16(b)
+                if i == 7:
+                    for k in range(16): s.n(dr, b + k * .25, .2, SNARE, 40 + k * 5)
+                    riser(s, swoosh, b, 4)
+                b += 4
+        elif sec == 'bigtheme':
+            s.melody(lead, b, theme, R, sc, vel=108)
+            s.melody(brass, b, THEME, R - 12, sc, vel=86)
+            s.melody(strg, b, THEME, R + 12, sc, vel=64)
+            for i, c in enumerate(THEME_CHORDS):
+                bed(b, c, 58, 12 if i % 2 else 0, 104, sixteen=True)
+                drums(s, dr, cfg['kit'], b, fill=(i == 7), crash=(i % 4 == 0))
+                hats16(b)
+                s.chord(choir, b, 4, triad(c, B3, sc), 70 + int(push * 15))
+                b += 4
+    s.bars = b // 4
     return s.render(out, room=cfg['room'])
 
 BOSSES = {
@@ -280,17 +330,38 @@ def victory(out):
     s.melody(bell, 112, THEME[14:21], R + 12, sc, vel=64)
     return s.render(out, room=0.3)
 
+def boss_win(out):
+    random.seed(5)
+    R = 62; sc = MAJOR
+    s = Song(112, 3)
+    tpt = s.part('trumpet', 56, vol=112, rev=70); brass = s.part('brass', 61, vol=105, rev=70)
+    strg = s.part('strings', 48, vol=95, rev=80); choir = s.part('choir', 52, vol=90, rev=100)
+    timp = s.part('timp', 47, vol=112, rev=60); dr = s.part('drums', 0, vol=100, rev=70, drums=True)
+    fan = [(0, .33), (0, .33), (0, .34), (4, 1), (2, .5), (4, .5), (7, 3)]
+    s.melody(tpt, 0, fan, R, sc, vel=115); s.melody(brass, 0, fan, R - 12, sc, vel=105)
+    s.chord(strg, 0, 2, triad(0, R - 12, sc), 80); s.chord(strg, 2, 6, triad(0, R - 12, sc, (7,)), 95)
+    s.chord(choir, 2, 6, triad(0, R - 12, sc), 95)
+    for k in range(8): s.n(timp, k * .25, .25, R - 24, 50 + k * 8)
+    s.n(timp, 2, 2, R - 24, 120); s.n(dr, 2, 4, CRASH, 120)
+    return s.render(out, loop=False, room=0.3) if False else _render_once(s, out)
+
+def _render_once(s, out):
+    s.bars = 4   # Let the last chord ring out.
+    return s.render(out, loop=False, room=0.3)
+
 if __name__ == '__main__':
     OUT = sys.argv[1]
     jobs = sys.argv[2:]
     for j in jobs:
-        if j.startswith('w'):
-            w, v = int(j[1]), 'ab'.index(j[2])
-            t = world_track(w, v, f'{OUT}/world{w}{"ab"[v]}.mp3')
+        if j.startswith('w') and j != 'win':
+            w, v = int(j[1]), 'abcd'.index(j[2])
+            t = world_track(w, v, f'{OUT}/world{w}{"abcd"[v]}.mp3')
         elif j.startswith('b'):
             cfg = BOSSES[int(j[1])]; t = boss_track(cfg, f'{OUT}/boss_{cfg["name"]}.mp3')
         elif j == 'final':
             t = boss_track(dict(name='darkstar', bpm=152, root=62, lead=61, choir=52, gtr=30, sb=38, extra=None), f'{OUT}/boss_darkstar.mp3', final=True)
+        elif j == 'win':
+            t = boss_win(f'{OUT}/boss_win.mp3')
         elif j == 'victory':
             t = victory(f'{OUT}/victory.mp3')
         print(j, round(t, 1), 's', flush=True)

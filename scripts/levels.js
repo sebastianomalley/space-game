@@ -1,16 +1,16 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic } from './sfx.js?v=202612120905';
-import { G } from './state.js?v=202612120905';
-import { preloadVictoryVideo } from './screens.js?v=202612120905';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120905';
-import { spawnBossAsteroid } from './boss.js?v=202612120905';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120905';
-import { showLevelText } from './hud.js?v=202612120905';
-import { backgroundImage } from './images.js?v=202612120905';
-import { decks } from './levels/music.js?v=202612120905';
-import { resetHazards } from './hazards.js?v=202612120905';
-import { resetPowerups } from './powerups.js?v=202612120905';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120905';
+import { fadeMusic } from './sfx.js?v=202612120922';
+import { G } from './state.js?v=202612120922';
+import { preloadVictoryVideo } from './screens.js?v=202612120922';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612120922';
+import { spawnBossAsteroid } from './boss.js?v=202612120922';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612120922';
+import { showLevelText } from './hud.js?v=202612120922';
+import { backgroundImage } from './images.js?v=202612120922';
+import { decks } from './levels/music.js?v=202612120922';
+import { resetHazards } from './hazards.js?v=202612120922';
+import { resetPowerups } from './powerups.js?v=202612120922';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612120922';
 
 // ===========================
 // Level Loading Function
@@ -22,6 +22,7 @@ export async function loadLevel(level) {
   G.surviveLeft = settings.goal && settings.goal.survive ? settings.goal.survive : 0;
   G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
   G.asteroids = []; // Clear existing asteroids.
+  G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
   G.enemyShots = [];
   G.bossProjectiles = [];
   G.showerTimer = settings.showerEvery || 0;
@@ -69,6 +70,8 @@ export async function loadLevel(level) {
 // The banner: level number, then the goal or the boss's name.
 export function showLevelBanner(level) {
   const settings = levelConfig(level);
+  // Bosses are announced by name, not as a numbered level.
+  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`
     : settings.goal.survive ? `Survive ${settings.goal.survive} seconds`
     : `Destroy ${settings.goal.destroy}`;
@@ -77,7 +80,24 @@ export function showLevelBanner(level) {
 
 // Crossfade from the current level's music to this level's. Levels that
 // share a track keep it playing without a break.
+// A short, non-looping piece (the boss-win fanfare) on the free player,
+// while the level music fades out. Level music resumes at the next level.
+export function playSting(url) {
+  const previous = G.gameMusic;
+  const d = previous === decks[0] ? decks[1] : decks[0];
+  if (previous) {
+    fadeMusic(previous, 0, 600);
+    setTimeout(() => { if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; } }, 650);
+  }
+  G.musicHold = true;   // Don't let the keep-playing check restart anything.
+  d.src = url; d.track = url; d.loop = false; d.muted = false;
+  G.gameMusic = d;
+  fadeMusic(d, 1, 0);
+  d.play().catch(() => {});
+}
+
 export function switchLevelMusic(level) {
+  G.musicHold = false;
   const settings = levelConfig(level);
   const url = settings.music;
   if (!url) {

@@ -1,5 +1,5 @@
 // World 4: The Ice Rings. Four levels, then a boss.
-import { music } from './music.js?v=202612120905';
+import { music } from './music.js?v=202612120922';
 
 export default {
   world: 4,
@@ -19,12 +19,12 @@ export default {
   { // Level 18
     goal: { survive: 45 }, spawnRolls: 3, speed: 1.25, iceChance: 0.25, waveEvery: 10, gunsatChance: 0.07, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 17,
     backgroundAPI: { date: '2022-11-26' }, /* Saturn at night */
-    music: music.w4a,
+    music: music.w4c,
   },
   { // Level 19
     goal: { destroy: 20 }, spawnRolls: 3, speed: 1.3, iceChance: 0.28, waveEvery: 9, gunsatChance: 0.08, gunFire: [2.8, 4.2], shotSpeed: 5.2, cometEvery: 9, powerupEvery: 16,
     backgroundAPI: { date: '2025-02-23' }, /* Saturn in infrared */
-    music: music.w4b,
+    music: music.w4d,
   },
   { // Level 20
     boss: 'ring', bossName: 'The Ring Guardian', bossHits: 90, spawnRolls: 2, maxOnScreen: 25, speed: 1.2, iceChance: 0.2, powerupEvery: 14,

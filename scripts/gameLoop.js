@@ -1,29 +1,30 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612120905';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120905';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120905';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120905';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120905';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120905';
-import { loadLevel } from './levels.js?v=202612120905';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120905';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612120905';
-import { displayVictoryScreen } from './screens.js?v=202612120905';
-import { drawTitleScreen } from './titleScreen.js?v=202612120905';
-import { updateHazards } from './hazards.js?v=202612120905';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612120905';
-import { addScore, drawPopups } from './progress.js?v=202612120905';
-import { drawStory } from './story.js?v=202612120905';
-import { spawnIceWave } from './asteroids.js?v=202612120905';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612120905';
-import { updateLasers } from './weapons.js?v=202612120905';
+import { G } from './state.js?v=202612120922';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612120922';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612120922';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120922';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612120922';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612120922';
+import { loadLevel } from './levels.js?v=202612120922';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612120922';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612120922';
+import { displayVictoryScreen } from './screens.js?v=202612120922';
+import { drawTitleScreen } from './titleScreen.js?v=202612120922';
+import { updateHazards } from './hazards.js?v=202612120922';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612120922';
+import { addScore, drawPopups } from './progress.js?v=202612120922';
+import { drawStory } from './story.js?v=202612120922';
+import { spawnIceWave } from './asteroids.js?v=202612120922';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612120922';
+import { drawCelebration } from './celebrate.js?v=202612120922';
+import { updateLasers } from './weapons.js?v=202612120922';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
 let musicCheckAt = 0;
 function keepMusicPlaying(now) {
   const m = G.gameMusic;
-  if (!m || !m.paused || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
+  if (!m || !m.paused || G.musicHold || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
   if (now - musicCheckAt < 2000) return;
   musicCheckAt = now;
   m.play().catch(() => {});
@@ -117,7 +118,9 @@ function frame(timestamp) {
 
   // Draw the background (drifting), then this world's hazards under everything.
   drawBackground();
-  const spawning = !G.levelAdvancing && !G.storyActive;
+  // Nothing new comes in between levels, during story pages, or for the
+  // first moment of each level.
+  const spawning = !G.levelAdvancing && !G.storyActive && !G.celebration && performance.now() >= (G.spawnHoldUntil || 0);
   updateHazards(deltaTime, levelConfig(G.currentLevel), spawning);
 
   // Update the rocket's position if the game is not frozen and not over.
@@ -227,6 +230,7 @@ function frame(timestamp) {
   drawActivePowerups();
   drawPopups(deltaTime);
   drawLevelOverlayText();
+  drawCelebration(deltaTime);
   drawStory();
   if (SHOW_FPS) drawFps(timestamp);
   keepMusicPlaying(timestamp);
