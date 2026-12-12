@@ -1,11 +1,11 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612112048';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112048';
-import { maxRocketHealth } from './config.js?v=202612112048';
-import { targetImage } from './images.js?v=202612112048';
-import { isBossLevel } from './levels/index.js?v=202612112048';
-import { sprite, canvasLost } from './sprites.js?v=202612112048';
-import { rocketHitSound } from './sounds.js?v=202612112048';
+import { G } from './state.js?v=202612112051';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112051';
+import { maxRocketHealth } from './config.js?v=202612112051';
+import { targetImage } from './images.js?v=202612112051';
+import { isBossLevel } from './levels/index.js?v=202612112051';
+import { sprite, canvasLost } from './sprites.js?v=202612112051';
+import { rocketHitSound } from './sounds.js?v=202612112051';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -74,9 +74,13 @@ export function drawLives() {
     return;
   }
 
-  const iconWidth = 50; // Size of the extra lives icons.
-  const iconHeight = 90; 
-  const margin = 10; // Space between extra lives icons.
+  // Narrow (zoomed-in phone) screens: smaller icons on their own row, with
+  // the counters on the row below, so nothing overlaps.
+  const narrow = canvas.width < 1000;
+  const iconWidth = narrow ? 30 : 50; // Size of the extra lives icons.
+  const iconHeight = narrow ? 54 : 90;
+  const margin = narrow ? 8 : 10; // Space between extra lives icons.
+  const top = narrow ? 12 : 20;
   
   // Calculate the total width of all extra lives icons and spaces between them.
   const totalWidth = G.lives * iconWidth + (G.lives - 1) * margin;
@@ -87,7 +91,7 @@ export function drawLives() {
 
   // Draw each extra life icon.
   G.lifeImages.forEach((_, index) => {
-    ctx.drawImage(targetImage, startX + (iconWidth + margin) * index, 20, iconWidth, iconHeight);
+    ctx.drawImage(targetImage, startX + (iconWidth + margin) * index, top, iconWidth, iconHeight);
   });
 }
 
@@ -97,6 +101,26 @@ export function drawLives() {
 /**
  * Draw counters for "Destroyed" and "Remaining" on the canvas.
  */
+// Upright phones: "Destroyed: 0" on the left edge and "Remaining: 5" on the
+// right edge, on a row below the lives, each shrunk to fit its half.
+function paintCountersNarrow(c) {
+  const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
+  const remaining = surviving ? Math.max(0, Math.ceil(G.surviveLeft)) : Math.max(0, G.targetAsteroids - G.asteroidsDestroyed);
+  const left = `Destroyed: ${G.asteroidsDestroyed}`;
+  const right = `${surviving ? 'Survive' : 'Remaining'}: ${remaining}`;
+  const W = canvas.width, edge = 24, room = W / 2 - edge - 16;
+  c.font = '52px "Nasalization", sans-serif';
+  // Same size for both sides: fit the wider one (with room for 2-digit numbers).
+  const widest = Math.max(c.measureText(left.replace(/\d+$/, '00')).width, c.measureText(right.replace(/\d+$/, '00')).width);
+  if (widest > room) c.font = (52 * room / widest).toFixed(1) + 'px "Nasalization", sans-serif';
+  const g = c.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'cyan'); g.addColorStop(0.5, 'magenta'); g.addColorStop(1, 'yellow');
+  c.fillStyle = g;
+  const y = 118;
+  c.textAlign = 'left'; c.fillText(left, edge, y);
+  c.textAlign = 'right'; c.fillText(right, W - edge, y);
+}
+
 // Text is slow to draw on phones, so the counters are drawn once into a hidden
 // canvas and only redrawn when a number changes; each frame just copies it.
 const countersCache = document.createElement('canvas');
@@ -121,6 +145,7 @@ export function drawCounters() {
 }
 
 function paintCounters(ctx) {
+  if (canvas.width < 1000) { paintCountersNarrow(ctx); return; }
   const marginPercentage = 5;  // Use 5% of the canvas width as margin.
   const marginLeft = canvas.width * (marginPercentage / 100);
   const marginRight = canvas.width - marginLeft;
