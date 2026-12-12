@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612121309';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121309';
-import { maxRocketHealth } from './config.js?v=202612121309';
-import { targetImage } from './images.js?v=202612121309';
-import { isBossLevel } from './levels/index.js?v=202612121309';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612121309';
-import { shipImage, shipSize } from './ship.js?v=202612121309';
-import { rocketHitSound } from './sounds.js?v=202612121309';
+import { G } from './state.js?v=202612121325';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121325';
+import { maxRocketHealth } from './config.js?v=202612121325';
+import { targetImage } from './images.js?v=202612121325';
+import { isBossLevel } from './levels/index.js?v=202612121325';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612121325';
+import { shipImage, shipSize } from './ship.js?v=202612121325';
+import { rocketHitSound } from './sounds.js?v=202612121325';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -241,27 +241,42 @@ export function drawLevelOverlayText() {
 
 // Score: centered below the counters (top left during boss fights).
 export function drawScore() {
-  // "SCORE" in the HUD's cool cyan, the number in bright white, both with a
-  // dark outline so they read over any photo.
-  const label = 'SCORE ', num = (G.score || 0).toLocaleString();
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-  ctx.textAlign = 'left';
-  ctx.font = '24px "Nasalization", sans-serif';
-  const lw = ctx.measureText(label).width;
-  ctx.font = '32px "Nasalization", sans-serif';
-  const nw = ctx.measureText(num).width;
+  // An arcade-style score readout: a dark glass capsule with a cyan edge, a
+  // small SCORE tag, and the six-digit number in the pixel font with a
+  // cyan-to-violet gradient (matching the counters). It pops a little each
+  // time points come in.
+  const score = G.score || 0;
+  if (score !== G.scoreShown) { if (score > (G.scoreShown || 0)) G.scorePop = 1; G.scoreShown = score; }
+  G.scorePop = Math.max(0, (G.scorePop || 0) - 0.06);
+  const num = String(score).padStart(6, '0');
   const boss = isBossLevel(G.currentLevel);
-  const x = boss ? 20 : canvas.width / 2 - (lw + nw) / 2;
-  const y = boss ? 40 : canvas.width < 1000 ? 165 : canvas.height * 0.07 + 55;
-  ctx.font = '24px "Nasalization", sans-serif';
-  ctx.strokeText(label, x, y); ctx.fillStyle = '#6fdcff'; ctx.fillText(label, x, y);
-  ctx.font = '32px "Nasalization", sans-serif';
-  const g = ctx.createLinearGradient(0, y - 26, 0, y + 2);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cdeeff');
-  ctx.strokeText(num, x + lw, y); ctx.fillStyle = g; ctx.fillText(num, x + lw, y);
+  const px = 26, tag = 13;
+  ctx.save();
+  ctx.font = `${px}px "Arcade", monospace`;
+  const nw = ctx.measureText(num).width;
+  ctx.font = `${tag}px "Arcade", monospace`;
+  const tw = ctx.measureText('SCORE').width;
+  const pad = 18, gap = 14, w = tw + gap + nw + pad * 2, h = px + 22;
+  const cx = canvas.width / 2;
+  // Boss fights: just under the boss's health bar, clear of its name.
+  const cy = boss ? 168 : (canvas.width < 1000 ? 160 : canvas.height * 0.07 + 48);
+  const x = cx - w / 2, y = cy - h / 2;
+  // Capsule.
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h);
+  ctx.fillStyle = 'rgba(6, 10, 30, 0.6)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(111, 220, 255, 0.7)'; ctx.stroke();
+  // Tag.
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#6fdcff';
+  ctx.fillText('SCORE', x + pad, cy + 1);
+  // Number, with a little pop on new points.
+  const s = 1 + 0.18 * G.scorePop;
+  ctx.translate(x + pad + tw + gap, cy + 2); ctx.scale(s, s);
+  ctx.font = `${px}px "Arcade", monospace`;
+  ctx.fillStyle = '#000'; ctx.fillText(num, 2, 2);
+  const g = ctx.createLinearGradient(0, 0, nw, 0);
+  g.addColorStop(0, '#6fdcff'); g.addColorStop(1, '#c77dff');
+  ctx.fillStyle = g; ctx.fillText(num, 0, 0);
   ctx.restore();
 }
 
