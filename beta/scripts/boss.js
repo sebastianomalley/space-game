@@ -1,17 +1,17 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612111937';
-import { stopGameMusic } from './audio.js?v=202612111937';
-import { canvas, ctx } from './canvas.js?v=202612111937';
-import { freezeDuration, targetRadius } from './config.js?v=202612111937';
-import { createExplosion } from './effects.js?v=202612111937';
-import { freezeRocket } from './player.js?v=202612111937';
-import { displayVictoryScreen } from './screens.js?v=202612111937';
-import { bossExplosionSound } from './sounds.js?v=202612111937';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612111937';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612111937';
-import { showLevelText } from './hud.js?v=202612111937';
-import { loadLevel } from './levels.js?v=202612111937';
+import { G } from './state.js?v=202612111945';
+import { stopGameMusic } from './audio.js?v=202612111945';
+import { canvas, ctx } from './canvas.js?v=202612111945';
+import { freezeDuration, targetRadius } from './config.js?v=202612111945';
+import { createExplosion } from './effects.js?v=202612111945';
+import { freezeRocket } from './player.js?v=202612111945';
+import { displayVictoryScreen } from './screens.js?v=202612111945';
+import { bossExplosionSound } from './sounds.js?v=202612111945';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612111945';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612111945';
+import { showLevelText } from './hud.js?v=202612111945';
+import { loadLevel } from './levels.js?v=202612111945';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.

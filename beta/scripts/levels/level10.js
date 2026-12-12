@@ -1,5 +1,5 @@
 // Level 10: deep space. Everything at once.
-import { music } from './music.js?v=202612111937';
+import { music } from './music.js?v=202612111945';
 
 export default {
   goal: { destroy: 15 },
