@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121101';
-import { canvas, ctx } from './canvas.js?v=202612121101';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121101';
-import { targetImage } from './images.js?v=202612121101';
-import { isBossLevel } from './levels/index.js?v=202612121101';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121101';
-import { sprite } from './sprites.js?v=202612121101';
-import { hurtEffect } from './effects.js?v=202612121101';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121101';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121101';
-import { shieldBlocks } from './powerups.js?v=202612121101';
-import { flashSound, freezeSound } from './sounds.js?v=202612121101';
+import { G } from './state.js?v=202612121112';
+import { canvas, ctx } from './canvas.js?v=202612121112';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121112';
+import { targetImage } from './images.js?v=202612121112';
+import { isBossLevel } from './levels/index.js?v=202612121112';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612121112';
+import { sprite } from './sprites.js?v=202612121112';
+import { hurtEffect } from './effects.js?v=202612121112';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612121112';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121112';
+import { shieldBlocks } from './powerups.js?v=202612121112';
+import { flashSound, freezeSound } from './sounds.js?v=202612121112';
 
 
 export function freezeRocket(duration = 1) {
@@ -294,7 +294,9 @@ export function drawTargetNormal() {
   const want = Math.max(-0.26, Math.min(0.26, dx * 0.025));
   G.shipTilt = (G.shipTilt || 0) + (want - (G.shipTilt || 0)) * 0.18;
   ctx.save();
-  ctx.translate(G.targetX, G.targetY); ctx.rotate(G.shipTilt); ctx.translate(-G.targetX, -G.targetY);
+  // Like tilting a flat card: it narrows, and the side it turns toward dips.
+  const r = G.shipTilt;
+  ctx.translate(G.targetX, G.targetY); ctx.transform(1 - Math.abs(r) * 0.9, r * 0.35, 0, 1, 0, 0); ctx.translate(-G.targetX, -G.targetY);
   drawEngines(w, h);
   const ship = shipImage();
   if (ship.complete && ship.naturalWidth) ctx.drawImage(ship, G.targetX - w / 2, G.targetY - h / 2, w, h);
