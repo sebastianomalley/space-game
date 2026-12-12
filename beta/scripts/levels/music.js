@@ -32,23 +32,21 @@ export const stingDeck = new Audio();
 [...decks, stingDeck].forEach((d) => { d.preload = 'auto'; d.track = null; });
 decks.forEach((d) => { d.loop = true; });
 
-// Each track is downloaded whole into memory before it plays, so a slow
-// connection can never make the music stop partway (streamed tracks did:
-// the player ran out of downloaded music and went quiet). Tracks are also
-// saved on the device after the first visit (see sw.js).
-const whole = {};      // url -> promise of a ready-to-play copy
-const ready = {};      // url -> the ready copy, once it's here
+// Each track is downloaded whole before it plays, and the game's helper
+// (sw.js) keeps that copy on the device and hands the player its music from
+// it, so a slow connection can't make the music stop partway. The players
+// still use the track's normal address (no in-memory copies, which iPhones
+// may not play through the game's volume control).
+const whole = {};      // url -> promise that resolves once it's fully downloaded
 export function loadTrack(url) {
   if (!url) return Promise.resolve(null);
   if (!whole[url]) {
     whole[url] = fetch(url)
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-      .then((b) => (ready[url] = URL.createObjectURL(b)))
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(() => url)
       .catch(() => { delete whole[url]; return null; });
   }
   return whole[url];
 }
-// The best source for a track right now: the whole copy if it's downloaded,
-// otherwise the file itself (streams while it plays).
-export function trackSrc(url) { return ready[url] || url; }
+export function trackSrc(url) { return url; }
 export const prefetchTrack = loadTrack;
