@@ -1,12 +1,15 @@
 // Keeps a copy of every NASA photo the game has shown on this device, so the
 // title photo and level backgrounds load instantly (and the same way every
 // time) after the first visit, even when NASA's servers are slow.
-const CACHE = 'defender-photos-v1';
-const PHOTO_HOSTS = ['images.weserv.nl', 'assets.science.nasa.gov', 'web.archive.org', 'apod.nasa.gov'];
+const CACHE = 'defender-photos-v2';
+// (Also the DEFENDER logo font's website, so the logo is ready right away too.)
+const PHOTO_HOSTS = ['images.weserv.nl', 'assets.science.nasa.gov', 'web.archive.org', 'apod.nasa.gov', 'fonts.cdnfonts.com'];
 const MAX_PHOTOS = 60;
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith('defender-')).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())));
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -19,7 +22,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.open(CACHE).then(async (cache) => {
       const saved = await cache.match(req, { ignoreVary: true });
       if (saved) return saved;
-      const res = await fetch(req);
+      const res = await fetch(req);   // (If this fails, the page tries its backup source.)
       if (res.ok || res.type === 'opaque') {
         cache.put(req, res.clone()).then(() => trim(cache)).catch(() => {});
       }

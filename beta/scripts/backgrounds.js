@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612121638';
-import { checkAllImagesLoaded } from './assets.js?v=202612121638';
-import { levels } from './levels/index.js?v=202612121638';
+import { G } from './state.js?v=202612121650';
+import { checkAllImagesLoaded } from './assets.js?v=202612121650';
+import { levels } from './levels/index.js?v=202612121650';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
@@ -30,18 +30,22 @@ export async function apodImageUrl(dateParam) {
 }
 
 // Resolves to a loaded, ready-to-draw image URL for the date (or null).
-export function resolveBackground(dateInput) {
+export function resolveBackground(dateInput, small = false) {
   const dateParam = toDateParam(dateInput);
-  if (!resolved[dateParam]) {
-    resolved[dateParam] = apodImageUrl(dateParam).then(url => {
+  const key = dateParam + (small ? ':small' : '');
+  if (!resolved[key]) {
+    resolved[key] = apodImageUrl(dateParam).then(url => {
       if (!url) return null;
       const bare = url.replace(/^https?:\/\//, '');
       // Ask for a copy at least as big as the screen in both directions
       // (fit=outside keeps the shape), so cropping to fill never looks soft.
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const round = n => Math.round(n / 80) * 80;
-      const w = Math.min(2400, Math.max(960, round((window.innerWidth || 1280) * dpr)));
-      const h = Math.min(2400, Math.max(640, round((window.innerHeight || 800) * dpr)));
+      let w = Math.min(2400, Math.max(960, round((window.innerWidth || 1280) * dpr)));
+      let h = Math.min(2400, Math.max(640, round((window.innerHeight || 800) * dpr)));
+      // The title photo on an upright phone only needs to be screen-wide
+      // (it's fitted, not stretched to fill), so ask for a much smaller file.
+      if (small) { w = Math.max(640, round((window.innerWidth || 390) * dpr)); h = 80; }
       const viaCdn = (u) => 'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + u) + '&w=' + w + '&h=' + h + '&fit=outside&we&output=webp&q=80';
       let sources;
       if (/^assets\.science\.nasa\.gov\/dynamicimage\//.test(bare)) {
@@ -78,7 +82,7 @@ export function resolveBackground(dateInput) {
       });
     });
   }
-  return resolved[dateParam];
+  return resolved[key];
 }
 
 // The background date for a level: the player's pick if it's in the archive,
@@ -90,9 +94,9 @@ export function levelBackgroundDate(levelIndex) {
   return levels[levelIndex].backgroundAPI.date;
 }
 
-export async function fetchImage(dateInput, imgElement, imgKey) {
+export async function fetchImage(dateInput, imgElement, imgKey, small = false) {
   const finish = () => { G.imagesLoaded[imgKey] = true; checkAllImagesLoaded(); };
-  const src = await resolveBackground(dateInput);
+  const src = await resolveBackground(dateInput, small);
   if (!src) { console.error(`No background image for ${toDateParam(dateInput)}`); finish(); return; }
   if (imgElement.src === src && imgElement.complete && imgElement.naturalWidth) { finish(); return; }
   // Decode the photo fully before it's used, so it appears all at once.

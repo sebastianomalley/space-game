@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121645';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121645';
-import { drawCover } from './effects.js?v=202612121645';
-import { highScore, savedWorld } from './progress.js?v=202612121645';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121645';
-import { drawBoard } from './scoreboard.js?v=202612121645';
-import { titleBackgroundImage } from './images.js?v=202612121645';
-import { destroySound } from './sounds.js?v=202612121645';
+import { G } from './state.js?v=202612121650';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121650';
+import { drawCover } from './effects.js?v=202612121650';
+import { highScore, savedWorld } from './progress.js?v=202612121650';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121650';
+import { drawBoard } from './scoreboard.js?v=202612121650';
+import { titleBackgroundImage } from './images.js?v=202612121650';
+import { destroySound } from './sounds.js?v=202612121650';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -37,29 +37,18 @@ export function drawAndUpdateStars() {
 export function drawTitleScreen() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Until the photo and fonts are ready: a black screen (with three soft
-  // dots if it takes more than a moment). Then everything fades in together.
+  // Until the photo and fonts are ready (at most 1.5 s): a black screen.
+  // Then everything fades in together.
   if (!G.titleReady) {
-    G.titleWaitStart = G.titleWaitStart || performance.now();
     ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (performance.now() - G.titleWaitStart > 800) {
-      const t = performance.now() / 1000, r = Math.max(3, canvas.width / 180);
-      for (let i = 0; i < 3; i++) {
-        ctx.globalAlpha = 0.25 + 0.6 * Math.max(0, Math.sin(t * 4 - i * 0.7));
-        ctx.fillStyle = '#9ff0ff';
-        ctx.beginPath(); ctx.arc(canvas.width / 2 + (i - 1) * r * 4, canvas.height / 2, r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
     G.menuRects = [];
     return;
   }
 
-  // Draw background image if loaded.
-  if (G.imagesLoaded.titleBackground) {
-    drawTitlePhoto();
-  }
+  // The Saturn photo (its space is kept even before it arrives, so nothing
+  // shifts when it does).
+  drawTitlePhoto();
 
   // Draw the stars first.
   drawAndUpdateStars();
@@ -198,8 +187,16 @@ let photo = null;
 // Phones held sideways, and computers, fill the screen edge to edge.
 function drawTitlePhoto() {
   const img = titleBackgroundImage;
-  const iw = img.naturalWidth, ih = img.naturalHeight;
-  if (!iw || !ih) { photo = null; return; }
+  const ready = G.imagesLoaded.titleBackground && img.naturalWidth && img.naturalHeight;
+  // Before the photo arrives, use its shape from last time (or a close guess)
+  // to keep its space, so the logo and menu don't jump when it shows up.
+  let shape = 1.6;
+  try { shape = parseFloat(localStorage.getItem('defender-title-shape')) || 1.6; } catch (e) { /* guess */ }
+  if (ready && !G.titleShapeSaved) {
+    G.titleShapeSaved = true;
+    try { localStorage.setItem('defender-title-shape', String(img.naturalWidth / img.naturalHeight)); } catch (e) { /* fine */ }
+  }
+  const iw = ready ? img.naturalWidth : 1000 * shape, ih = ready ? img.naturalHeight : 1000;
   // Sized by the screen's shape, not by whether it's a touchscreen, so an
   // upright phone always gets the fitted Saturn (it can't come out huge if
   // the phone isn't recognized as one).
@@ -210,7 +207,14 @@ function drawTitlePhoto() {
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;
   const y = upright ? canvas.height * 0.36 - h / 2 : (canvas.height - h) / 2;
+  // Normally the photo is ready when the screen fades in. If it arrived
+  // late (slow connection), it fades in softly instead of popping.
+  if (!ready) { photo = { x, y, w, h }; return; }
+  if (!G.titlePhotoAt) G.titlePhotoAt = Math.max(performance.now(), G.titleReady || 0);
+  const late = G.titlePhotoAt - (G.titleReady || 0) > 50;
+  ctx.globalAlpha = late ? Math.min(1, (performance.now() - G.titlePhotoAt) / 700) : 1;
   ctx.drawImage(img, x, y, w, h);
+  ctx.globalAlpha = 1;
   photo = { x, y, w, h };
   if (upright) {
     // Cover the small photo credit printed in the bottom corner (on wider
