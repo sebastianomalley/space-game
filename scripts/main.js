@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612121645';
-import { canvas, resizeCanvas } from './canvas.js?v=202612121645';
-import { numStars } from './config.js?v=202612121645';
-import { levels } from './levels/index.js?v=202612121645';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121645';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121645';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121645';
-import { unlockTitleMusic } from './audio.js?v=202612121645';
-import { animate } from './titleScreen.js?v=202612121645';
-import { drawTargetNormal } from './player.js?v=202612121645';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612121645';
-import { setupTouch } from './touch.js?v=202612121645';
+import { G } from './state.js?v=202612121650';
+import { canvas, resizeCanvas } from './canvas.js?v=202612121650';
+import { numStars } from './config.js?v=202612121650';
+import { levels } from './levels/index.js?v=202612121650';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612121650';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612121650';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612121650';
+import { unlockTitleMusic } from './audio.js?v=202612121650';
+import { animate } from './titleScreen.js?v=202612121650';
+import { drawTargetNormal } from './player.js?v=202612121650';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612121650';
+import { setupTouch } from './touch.js?v=202612121650';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -74,14 +74,18 @@ window.addEventListener('load', function () {
   // Rocket image and title screen background.
   loadImage(targetImage, 'assets/images/art/ships/mk1.png', 'target');
   // The title screen shows everything at once: it waits for the photo and
-  // both fonts (at most 7 s), then fades in as one piece.
+  // the fonts, then fades in as one piece. It never waits more than 1.5 s;
+  // anything still on its way then fades in by itself when it arrives.
+  // (After the first visit the photo and fonts are saved on the device, so
+  // they're ready almost immediately.)
+  const upright = window.innerHeight > window.innerWidth;
   Promise.race([
     Promise.all([
-      fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground'),
+      fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground', upright),
       arcadeFont,
       document.fonts.load('10pt "Nasalization"').catch(() => {}),
     ]),
-    new Promise((resolve) => setTimeout(resolve, 7000)),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).then(() => { G.titleReady = performance.now(); });
 
   // Blink the "Press Space" prompt.
