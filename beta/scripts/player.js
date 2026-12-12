@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121258';
-import { canvas, ctx } from './canvas.js?v=202612121258';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121258';
-import { targetImage } from './images.js?v=202612121258';
-import { isBossLevel } from './levels/index.js?v=202612121258';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121258';
-import { sprite } from './sprites.js?v=202612121258';
-import { hurtEffect } from './effects.js?v=202612121258';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121258';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121258';
-import { shieldBlocks } from './powerups.js?v=202612121258';
-import { flashSound, freezeSound } from './sounds.js?v=202612121258';
+import { G } from './state.js?v=202612121309';
+import { canvas, ctx } from './canvas.js?v=202612121309';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121309';
+import { targetImage } from './images.js?v=202612121309';
+import { isBossLevel } from './levels/index.js?v=202612121309';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612121309';
+import { sprite } from './sprites.js?v=202612121309';
+import { hurtEffect } from './effects.js?v=202612121309';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612121309';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121309';
+import { shieldBlocks } from './powerups.js?v=202612121309';
+import { flashSound, freezeSound } from './sounds.js?v=202612121309';
 
 
 export function freezeRocket(duration = 1) {
@@ -297,9 +297,9 @@ export function drawBankedShip(img, cx, cy, w, h, r) {
 }
 
 export function drawTargetNormal() {
-  // Hidden while the big upgraded ship is on screen.
-  // Hidden on the between-worlds screens (ship upgrade, world title).
-  if (G.storyActive && ['upgrade', 'world'].includes(G.storyActive.pages[G.storyActive.i].kind)) return;
+  // Hidden behind every story screen; when the story ends it flies up into place.
+  if (G.storyActive) return;
+  const enter = Math.min(1, (performance.now() - (G.shipEnterAt || 0)) / 700);
   // Bail out if game over or rocket hidden
   if (G.gameOverFlag || !G.targetVisible) {
     return;
@@ -313,6 +313,11 @@ export function drawTargetNormal() {
   const want = Math.max(-0.32, Math.min(0.32, dx * 0.04));
   G.shipTilt = (G.shipTilt || 0) + (want - (G.shipTilt || 0)) * 0.18;
   ctx.save();
+  if (enter < 1) {   // Flying up into place after the story.
+    const e = 1 - Math.pow(1 - enter, 3);
+    ctx.globalAlpha *= e;
+    ctx.translate(0, (1 - e) * canvas.height * 0.35);
+  }
   drawEngines(w, h);
   const ship = shipImage();
   if (ship.complete && ship.naturalWidth) drawBankedShip(ship, G.targetX, G.targetY, w, h, G.shipTilt);
