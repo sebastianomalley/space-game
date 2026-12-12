@@ -1,27 +1,27 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612120830';
-import { stopGameMusic } from './audio.js?v=202612120830';
-import { canvas, ctx } from './canvas.js?v=202612120830';
-import { freezeDuration, targetRadius } from './config.js?v=202612120830';
-import { createExplosion } from './effects.js?v=202612120830';
-import { freezeRocket } from './player.js?v=202612120830';
-import { displayVictoryScreen } from './screens.js?v=202612120830';
-import { bossExplosionSound } from './sounds.js?v=202612120830';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120830';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120830';
-import { showLevelText } from './hud.js?v=202612120830';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120830';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120830';
-import { backgroundImage } from './images.js?v=202612120830';
-import { art } from './art.js?v=202612120830';
-import { spawnDroneAt } from './asteroids.js?v=202612120830';
-import { addScore } from './progress.js?v=202612120830';
-import { saveScore, saveWorldReached } from './progress.js?v=202612120830';
-import { ENDING, briefing, showStory } from './story.js?v=202612120830';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120830';
-import { chime } from './sfx.js?v=202612120830';
-import { loadLevel } from './levels.js?v=202612120830';
+import { G } from './state.js?v=202612120837';
+import { stopGameMusic } from './audio.js?v=202612120837';
+import { canvas, ctx } from './canvas.js?v=202612120837';
+import { freezeDuration, targetRadius } from './config.js?v=202612120837';
+import { createExplosion } from './effects.js?v=202612120837';
+import { freezeRocket } from './player.js?v=202612120837';
+import { displayVictoryScreen } from './screens.js?v=202612120837';
+import { bossExplosionSound } from './sounds.js?v=202612120837';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612120837';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612120837';
+import { showLevelText } from './hud.js?v=202612120837';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120837';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612120837';
+import { backgroundImage } from './images.js?v=202612120837';
+import { art, bossImages } from './art.js?v=202612120837';
+import { spawnDroneAt } from './asteroids.js?v=202612120837';
+import { addScore } from './progress.js?v=202612120837';
+import { saveScore, saveWorldReached } from './progress.js?v=202612120837';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612120837';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612120837';
+import { chime } from './sfx.js?v=202612120837';
+import { loadLevel } from './levels.js?v=202612120837';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -203,14 +203,6 @@ function bossDefeated() {
   G.levelAdvancing = true;
   saveWorldReached(levelConfig(next).world);
   const later = (ms, fn) => setTimeout(() => { if (!G.isGameOver) fn(); }, ms);
-  // Ship upgrade: a bright flash around the ship and the new Mark's name.
-  later(2600, () => {
-    G.shipMark = levelConfig(next).world;
-    G.upgradeFlash = 1;
-    chime('life');
-    showLevelText(`DEFENDER ${MARK_NAMES[G.shipMark]}`, MARK_PERKS[G.shipMark], 170);
-  });
-
   // 1. Everything left on screen pops, and the next level's photo comes in.
   later(900, () => {
     G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 10, 8));
@@ -219,10 +211,13 @@ function bossDefeated() {
     G.bossProjectiles = [];
     fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
   });
-  // 2. The next world's briefing, then into its first level.
-  later(5600, () => {
+  // 2. The ship upgrade moment, then the next world's title and briefing.
+  later(3200, () => {
     G.bossAsteroid = null;
-    showStory([briefing(levelConfig(next).world)], () => {
+    G.shipMark = levelConfig(next).world;
+    G.upgradeFlash = 1;
+    chime('life');
+    showStory([upgradePage(G.shipMark), briefing(levelConfig(next).world)], () => {
       loadLevel(next, true);
       G.levelAdvancing = false;
     });
@@ -273,7 +268,8 @@ function drawStormBody(b) {
   const pulseRadius = b.radius + Math.sin(Date.now() / 200) * 10;
   glowAt(Math.random() > 0.5 ? 'rgba(0, 0, 255, 0.3)' : 'rgba(173, 216, 230, 0.3)', b.x, b.y, pulseRadius);
 
-  // Boss body with a radial gradient (adds texture).
+  // The painted storm cloud, slowly turning.
+  if (artBody(b, bossImages.storm, 1.08, -Date.now() / 2600)) { stormBolts(b); return; }
   const r = Math.round(b.radius);
   const body = sprite('storm:' + r, r * 2 + 2, r * 2 + 2, (c, w) => {
     const g = c.createRadialGradient(w / 2, w / 2, r * 0.1, w / 2, w / 2, r);
@@ -281,7 +277,9 @@ function drawStormBody(b) {
     c.fillStyle = g; c.beginPath(); c.arc(w / 2, w / 2, r, 0, Math.PI * 2); c.fill();
   });
   drawCentered(ctx, body, b.x, b.y);
-
+  stormBolts(b);
+}
+function stormBolts(b) {
   // Lightning pulses around the boss.
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -292,6 +290,21 @@ function drawStormBody(b) {
   ctx.strokeStyle = `rgba(0, 191, 255, ${Math.random() * 0.5 + 0.5})`;
   ctx.lineWidth = Math.random() * 2 + 1;
   ctx.stroke();
+}
+
+// Draw a boss's painted body, sized to its hit circle, optionally turning.
+// Returns false until the picture has loaded (the old drawn body shows).
+function artBody(b, img, scale = 1, rot = 0) {
+  if (!img || !img.complete || !img.naturalWidth) return false;
+  const size = b.radius * 2 * scale;
+  const w = img.naturalWidth >= img.naturalHeight ? size : size * img.naturalWidth / img.naturalHeight;
+  const h = w * img.naturalHeight / img.naturalWidth;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  if (rot) ctx.rotate(rot);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  return true;
 }
 
 function sphere(b, key, inner, mid, outer) {
@@ -336,7 +349,7 @@ function drawCometBody(b, boss) {
   // Glowing coma around the icy head.
   const warn = boss.mode === 'windup';
   drawGlow(ctx, glowSprite(warn ? '255, 70, 70' : '150, 215, 255', 0.7), b.x, b.y, b.radius * (2.1 + Math.sin(Date.now() / 140) * 0.12));
-  sphere(b, 'comet', '#ffffff', '#9fd8ff', '#2a5ca8');
+  if (!artBody(b, bossImages.comet, 1.05, Date.now() / 5000)) sphere(b, 'comet', '#ffffff', '#9fd8ff', '#2a5ca8');
   if (warn) aimMarker(boss, b);
 }
 
@@ -348,8 +361,8 @@ function shardPos(boss, s, b) {
   return { x: b.x + Math.cos(a) * RING_R, y: b.y + Math.sin(a) * RING_R * 0.8 };
 }
 function drawRingGuardian(b, boss) {
-  glowAt('rgba(120, 220, 255, 0.35)', b.x, b.y, b.radius * 1.5 + Math.sin(Date.now() / 200) * 8);
-  sphere(b, 'ringG', '#ffffff', '#9fe6ff', '#1d4f7a');
+  glowAt('rgba(255, 180, 70, 0.3)', b.x, b.y, b.radius * 1.5 + Math.sin(Date.now() / 200) * 8);
+  if (!artBody(b, bossImages.ring, 1.05)) sphere(b, 'ringG', '#ffffff', '#9fe6ff', '#1d4f7a');
   boss.shards.forEach((s) => {
     if (!s.alive) return;
     const p = shardPos(boss, s, b);
@@ -365,6 +378,7 @@ function drawRingGuardian(b, boss) {
 function drawSwarmQueen(b, boss) {
   const enraged = boss.currentHits > boss.hitsRequired / 2;
   glowAt(enraged ? 'rgba(255, 40, 120, 0.4)' : 'rgba(170, 60, 255, 0.4)', b.x, b.y, b.radius * 1.6 + Math.sin(Date.now() / 150) * 10);
+  if (artBody(b, bossImages.queen, 1.3)) return;
   const img = art.drone;
   if (img.complete) {
     const w = b.radius * 2.6, h = w * img.naturalHeight / img.naturalWidth;
@@ -373,7 +387,13 @@ function drawSwarmQueen(b, boss) {
 }
 
 function drawTwinBody(b) {
-  glowAt(b.hue === 'purple' ? 'rgba(170, 60, 255, 0.3)' : 'rgba(255, 110, 30, 0.3)', b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6);
+  const purple = b.hue === 'purple';
+  if (bossImages.twins[0].complete && bossImages.twins[0].naturalWidth) {
+    glowAt(purple ? 'rgba(255, 60, 220, 0.3)' : 'rgba(40, 230, 220, 0.3)', b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6);
+    artBody(b, bossImages.twins[purple ? 0 : 1], 1.12);
+    return;
+  }
+  glowAt(purple ? 'rgba(170, 60, 255, 0.3)' : 'rgba(255, 110, 30, 0.3)', b.x, b.y, b.radius + 12 + Math.sin(Date.now() / 180) * 6);
   if (b.hue === 'purple') sphere(b, 'twinP', '#e2b0ff', '#7a22c8', '#1a0030');
   else sphere(b, 'twinO', '#ffd090', '#d0461a', '#300a00');
 }
@@ -412,6 +432,17 @@ function drawDarkStar(b, boss) {
   }
   ctx.restore();
 
+  // The painted lava rock, slowly turning, with its cracks pulsing hot.
+  if (artBody(b, bossImages.darkstar, 1.04, Date.now() / 7000)) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, glowSprite(enraged ? '255, 60, 20' : '255, 120, 20', 0.5), b.x, b.y, r * 1.05, 0.12 + 0.12 * Math.sin(t * 5));
+    ctx.restore();
+  } else darkStarCore(b, boss, r, enraged, t);
+  darkStarLightning(b, r, enraged);
+  if (boss.mode === 'windup') aimMarker(boss, b);
+}
+function darkStarCore(b, boss, r, enraged, t) {
   // The pitch-black core, with only a thin ember rim where the fire meets it.
   const core = ctx.createRadialGradient(b.x - r * 0.25, b.y - r * 0.25, r * 0.1, b.x, b.y, r);
   core.addColorStop(0, '#0d0503');
@@ -435,7 +466,11 @@ function drawDarkStar(b, boss) {
     }
   });
 
+  ctx.restore();
+}
+function darkStarLightning(b, r, enraged) {
   // Orange lightning crackling off the edge.
+  ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < (enraged ? 5 : 3); k++) {
     let a = Math.random() * Math.PI * 2, d = r * 0.95;
@@ -446,7 +481,6 @@ function drawDarkStar(b, boss) {
     ctx.stroke();
   }
   ctx.restore();
-  if (boss.mode === 'windup') aimMarker(boss, b);
 }
 
 export function drawBossAsteroid() {

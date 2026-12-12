@@ -119,6 +119,23 @@ const CHIMES = {
   nova: [[220, 0], [440, 0.06], [880, 0.12], [1760, 0.18]],
   shieldBreak: [[700, 0], [500, 0.05], [320, 0.1], [200, 0.15]],
 };
+// A soft, ringing chord that swells in when you arrive in a new world.
+export function arrival() {
+  if (!ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime;
+  [[196, 0], [294, 0.12], [392, 0.24], [587, 0.36], [784, 0.5]].forEach(([f, at]) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t0 + at);
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.12, t0 + at + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 2.6);
+    o.connect(g).connect(ctx.destination);
+    o.start(t0 + at);
+    o.stop(t0 + at + 2.7);
+  });
+}
 export function chime(kind) {
   if (!ctx || ctx.state !== 'running') return;
   const notes = CHIMES[kind] || CHIMES.shield;
