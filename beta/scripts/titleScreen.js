@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121613';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121613';
-import { drawCover } from './effects.js?v=202612121613';
-import { highScore, savedWorld } from './progress.js?v=202612121613';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121613';
-import { drawBoard } from './scoreboard.js?v=202612121613';
-import { titleBackgroundImage } from './images.js?v=202612121613';
-import { destroySound } from './sounds.js?v=202612121613';
+import { G } from './state.js?v=202612121624';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121624';
+import { drawCover } from './effects.js?v=202612121624';
+import { highScore, savedWorld } from './progress.js?v=202612121624';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121624';
+import { drawBoard } from './scoreboard.js?v=202612121624';
+import { titleBackgroundImage } from './images.js?v=202612121624';
+import { destroySound } from './sounds.js?v=202612121624';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -90,12 +90,18 @@ export function drawTitleScreen() {
   if (G.loading) {
     ctx.font = '30px "Nasalization", sans-serif';
     outlinedText("LOADING\u2026", canvas.width / 2, promptY());
-  } else if (Math.floor(performance.now() / 600) % 2 === 0) {
-    // Blinks on and off, like an old arcade cabinet.
-    ctx.font = `${Math.min(26, canvas.width / 26)}px "Arcade", monospace`;
-    ctx.fillStyle = '#ffe14d';
-    ctx.textAlign = 'center';
-    if (G.touchMode && !G.soundReady) arcadeText("TAP FOR SOUND", canvas.width / 2, promptY(), '#ffe14d');
+  } else if (G.touchMode && !G.soundReady) {
+    // Pale cyan with a soft pulse and a little speaker, so it reads at a glance.
+    const size = Math.min(26, canvas.width / 26);
+    ctx.save();
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(performance.now() / 380);
+    ctx.font = `${size}px "Arcade", monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = 'TAP FOR SOUND', tw = ctx.measureText(label).width;
+    const cx = canvas.width / 2 + size * 0.9, y = promptY();
+    arcadeText(label, cx, y, '#9ff0ff');
+    drawSpeaker(cx - tw / 2 - size * 1.1, y, size, '#9ff0ff');
+    ctx.restore();
   }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -111,12 +117,16 @@ export function drawTitleScreen() {
   const world = savedWorld(), best = highScore();
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
   ctx.textAlign = 'center';
-  const px = Math.min(22, canvas.width / 30);
+  const px = Math.min(22, canvas.width / 30, canvas.height / 40);
   // Placed lower, with room above (the logo and photo) and below (the button).
   const btnTop = canvas.height - 100 - 30 - 60;
   let y = promptY() + Math.max(px * 4, (btnTop - promptY()) * 0.2);
-  // The TOP 5 board (initials and scores).
-  y += drawBoard(canvas.width / 2, y, px) + px * 1.4;
+  // On short screens (computers), raise the scores so the menu still fits under them.
+  const ms0 = Math.round(px * 1.25);
+  const block = px * 2.2 + 3 * px * 1.75 + ms0 * 2.4 + ms0 * 2.4 + ms0 * 0.5;
+  y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
+  // The top 3 (initials and scores), always three rows so nothing shifts.
+  y += drawBoard(canvas.width / 2, y, px, -1, 3);
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   // The menu, Contra style: CONTINUE above START NEW GAME, centered, both in
@@ -130,8 +140,9 @@ export function drawTitleScreen() {
   items.push({ label: 'START NEW GAME', action: 'new' });
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
-  const ms = Math.round(px * 1.25), step = ms * 2.6;
-  const top = canvas.height - 100 - 40 - step * (items.length - 1) - ms * 0.5;
+  const ms = Math.round(px * 1.25), step = ms * 2.4;
+  // Right under the scores, but never down into the black bar at the bottom.
+  const top = Math.min(y + ms * 2.4, canvas.height - 120 - step * (items.length - 1) - ms * 0.5);
   const hue = (G.frameCount || 0) % 360;
   const now = performance.now(), burst = G.menuBurst;
   G.menuRects = [];
@@ -299,6 +310,22 @@ function drawMenuBurst(now) {
   // A faint white flash at the moment it bursts.
   const flash = 0.16 * Math.max(0, 1 - (now - b.t0) / 200);
   if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.restore();
+}
+
+// A small speaker with two sound waves, drawn centered at (x, y).
+function drawSpeaker(x, y, size, color) {
+  const s = size / 2;
+  ctx.save();
+  ctx.translate(x, y);
+  [[2, '#000'], [0, color]].forEach(([d, c]) => {
+    ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, size / 9);
+    ctx.beginPath();
+    ctx.moveTo(-s + d, -s * 0.4 + d); ctx.lineTo(-s * 0.45 + d, -s * 0.4 + d); ctx.lineTo(s * 0.15 + d, -s + d);
+    ctx.lineTo(s * 0.15 + d, s + d); ctx.lineTo(-s * 0.45 + d, s * 0.4 + d); ctx.lineTo(-s + d, s * 0.4 + d);
+    ctx.closePath(); ctx.fill();
+    [0.55, 0.95].forEach((r) => { ctx.beginPath(); ctx.arc(s * 0.2 + d, d, s * r, -0.8, 0.8); ctx.stroke(); });
+  });
   ctx.restore();
 }
 
