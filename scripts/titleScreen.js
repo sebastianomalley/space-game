@@ -1,11 +1,11 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121440';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121440';
-import { drawCover } from './effects.js?v=202612121440';
-import { highScore, savedWorld } from './progress.js?v=202612121440';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121440';
-import { drawBoard } from './scoreboard.js?v=202612121440';
-import { titleBackgroundImage } from './images.js?v=202612121440';
+import { G } from './state.js?v=202612121458';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121458';
+import { drawCover } from './effects.js?v=202612121458';
+import { highScore, savedWorld } from './progress.js?v=202612121458';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121458';
+import { drawBoard } from './scoreboard.js?v=202612121458';
+import { titleBackgroundImage } from './images.js?v=202612121458';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -94,7 +94,7 @@ export function drawTitleScreen() {
     ctx.font = `${Math.min(26, canvas.width / 26)}px "Arcade", monospace`;
     ctx.fillStyle = '#ffe14d';
     ctx.textAlign = 'center';
-    arcadeText(G.touchMode ? (G.soundReady ? "TAP TO START" : "TAP FOR SOUND") : "PRESS SPACE TO START", canvas.width / 2, promptY(), '#ffe14d');
+    if (G.touchMode && !G.soundReady) arcadeText("TAP FOR SOUND", canvas.width / 2, promptY(), '#ffe14d');
   }
 
   // Draw the black line at the bottom last to cover artist info.  Clean look. 
@@ -118,22 +118,46 @@ export function drawTitleScreen() {
   y += drawBoard(canvas.width / 2, y, px) + px * 1.4;
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
-  if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
-  // Two clear choices once there's progress: CONTINUE (cyan) picks up at the
-  // furthest world reached, START NEW GAME (pink) begins at level 1.
-  // With no progress yet there's just START NEW GAME. (A tap anywhere else
-  // also starts a new game.)
-  const cont = world > 1 && !(pick > 0);
-  G.continueOffered = cont;
-  const bh = 60, bottom = canvas.height - 100 - 30 - bh;
-  const newLabel = G.touchMode ? 'START NEW GAME' : 'N: START NEW GAME';
-  const contLabel = G.touchMode ? `CONTINUE \u00b7 WORLD ${world}` : `C: CONTINUE \u00b7 WORLD ${world}`;
-  ctx.font = `${Math.round(px * 0.9)}px "Arcade", monospace`;
-  const same = (cont ? Math.max(ctx.measureText(newLabel).width, ctx.measureText(contLabel).width) : 0) + 64;   // Both the same width.
-  G.newGameRect = arcadeButton(newLabel, bottom, px, ['#ff5cf0', '#8a2cff', '#5a1180', '255, 60, 240'], same);
-  if (cont) {
-    G.continueRect = arcadeButton(contLabel, bottom - bh - 30, px, ['#5ff2ff', '#1f7bff', '#0c3a7a', '60, 200, 255'], same);
-  } else G.continueRect = null;
+  // An NES-style menu: the choices stacked as plain words, a blinking yellow
+  // arrow beside the selected one. The selected word glows in its color
+  // (cyan CONTINUE, pink NEW GAME); the other sits dimmer. Tap a word to
+  // choose it; on a keyboard, arrows move the arrow and Enter picks.
+  const items = [];
+  if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test', rgb: '95, 232, 255' });
+  else if (world > 1) items.push({ label: 'CONTINUE', sub: `WORLD ${world}`, action: 'continue', rgb: '95, 232, 255' });
+  items.push({ label: 'NEW GAME', action: 'new', rgb: '255, 92, 240' });
+  G.menuItems = items;
+  if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
+  const ms = Math.round(px * 1.25), step = ms * 2.6;
+  const top = canvas.height - 100 - 40 - step * (items.length - 1) - ms;
+  ctx.font = `${ms}px "Arcade", monospace`;
+  const widest = Math.max(...items.map((it) => ctx.measureText(it.label).width));
+  const left = canvas.width / 2 - widest / 2;
+  G.menuRects = [];
+  items.forEach((it, i) => {
+    const yy = top + i * step, on = i === G.menuSel;
+    ctx.font = `${ms}px "Arcade", monospace`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    if (on) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, glowSprite(it.rgb, 0.45), canvas.width / 2, yy, widest * 0.75, 0.5 + 0.2 * Math.sin(performance.now() / 400));
+      ctx.restore();
+    }
+    ctx.fillStyle = '#000'; ctx.fillText(it.label, left + 3, yy + 3);
+    ctx.fillStyle = on ? `rgb(${it.rgb})` : 'rgba(200, 205, 220, 0.55)';
+    ctx.fillText(it.label, left, yy);
+    if (on && Math.floor(performance.now() / 400) % 2 === 0) {
+      ctx.fillStyle = '#000'; ctx.fillText('\u25B6', left - ms * 1.6 + 3, yy + 3);
+      ctx.fillStyle = '#ffe14d'; ctx.fillText('\u25B6', left - ms * 1.6, yy);
+    }
+    if (it.sub) {
+      ctx.font = `${Math.round(ms * 0.5)}px "Arcade", monospace`;
+      ctx.fillStyle = on ? 'rgba(200, 235, 255, 0.75)' : 'rgba(200, 205, 220, 0.4)';
+      ctx.fillText(it.sub, left, yy + ms * 1.15);
+    }
+    G.menuRects.push({ x: left - ms * 2, y: yy - step / 2, w: widest + ms * 4, h: step, i });
+  });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).
@@ -180,31 +204,6 @@ function promptY() {
 }
 
 // White text with a thin dark edge so it reads over any photo.
-// A chunky arcade button: bright gradient face, a darker base for depth, a
-// shine along the top, a yellow edge and a soft pulsing glow. Returns where
-// it is (for taps).
-function arcadeButton(label, by, px, [top, bottomColor, base, glow], minW = 0) {
-  ctx.font = `${Math.round(px * 0.9)}px "Arcade", monospace`;
-  const w = Math.max(ctx.measureText(label).width + 64, canvas.width * 0.5, minW), h = 60;
-  const x = canvas.width / 2 - w / 2;
-  const rr = (yy, hh, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yy, w, hh, r) : ctx.rect(x, yy, w, hh); };
-  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 500);
-  ctx.save();
-  drawGlow(ctx, glowSprite(glow, 0.6), canvas.width / 2, by + h / 2, w * 0.65, 0.3 + 0.3 * pulse);
-  ctx.fillStyle = base; rr(by + 6, h, 14); ctx.fill();
-  const face = ctx.createLinearGradient(0, by, 0, by + h);
-  face.addColorStop(0, top); face.addColorStop(1, bottomColor);
-  ctx.fillStyle = face; rr(by, h, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x + 16, by + 6); ctx.lineTo(x + w - 16, by + 6); ctx.stroke();
-  ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; rr(by, h, 14); ctx.stroke();
-  ctx.restore();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  arcadeText(label, canvas.width / 2, by + h / 2 + 2, '#ffffff');
-  ctx.textBaseline = 'alphabetic';
-  return { x, y: by, w, h: h + 6 };
-}
-
 // Pixel-font text with a hard black drop shadow, like an arcade screen.
 function arcadeText(text, x, y, color) {
   const d = Math.max(2, Math.round(parseInt(ctx.font, 10) / 8));

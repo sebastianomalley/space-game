@@ -1,17 +1,17 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121440';
-import { G } from './state.js?v=202612121440';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121440';
-import { stopTitleMusic } from './audio.js?v=202612121440';
-import { gameLoop } from './gameLoop.js?v=202612121440';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121440';
-import { fireVictoryLaser } from './screens.js?v=202612121440';
-import { savedWorld } from './progress.js?v=202612121440';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121440';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121440';
-import { showLevelBanner } from './levels.js?v=202612121440';
-import { initialsKey } from './scoreboard.js?v=202612121440';
-import { fireWeapon } from './weapons.js?v=202612121440';
+import { levels } from './levels/index.js?v=202612121458';
+import { G } from './state.js?v=202612121458';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121458';
+import { stopTitleMusic } from './audio.js?v=202612121458';
+import { gameLoop } from './gameLoop.js?v=202612121458';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121458';
+import { fireVictoryLaser } from './screens.js?v=202612121458';
+import { savedWorld } from './progress.js?v=202612121458';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121458';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121458';
+import { showLevelBanner } from './levels.js?v=202612121458';
+import { initialsKey } from './scoreboard.js?v=202612121458';
+import { fireWeapon } from './weapons.js?v=202612121458';
 
 // ===========================
 // Event Handlers
@@ -40,13 +40,15 @@ export function handleKeyDown(e) {
   }
 
   if (G.storyActive && (e.keyCode === 32 || e.keyCode === 13)) { e.preventDefault(); advanceStory(); return; }
-  if (!G.gameStarted && e.keyCode === 78) { G.newGameButton = true; startGame(); return; } // N: new game.
-  if (!G.gameStarted && e.keyCode === 67 && G.continueOffered) { G.continueGame = true; startGame(); return; } // C: continue.
   if (!G.gameStarted) {
-    console.log("Not in game, handling title screen input.");
-    if (e.keyCode === 32) { // Spacebar to start the game.
+    // The title menu: up/down move the arrow, Enter or Space picks.
+    const items = G.menuItems || [];
+    if (e.keyCode === 38 || e.keyCode === 40) {
       e.preventDefault();
-      startGame();
+      G.menuSel = ((G.menuSel || 0) + (e.keyCode === 40 ? 1 : -1) + items.length) % Math.max(1, items.length);
+    } else if ((e.keyCode === 13 || e.keyCode === 32) && items.length) {
+      e.preventDefault();
+      chooseMenu(items[G.menuSel || 0].action);
     }
     return;
   }
@@ -70,6 +72,15 @@ export function handleKeyUp(e) {
 // Waits for level 1's background so play never starts on a blank sky
 // (LOADING shows meanwhile; gives up waiting after 8 seconds). Levels 2 and 3
 // keep downloading in the background while you play level 1.
+// A title menu choice: continue at the furthest world, start a new game, or
+// (on a test link) start the test level.
+export function chooseMenu(action) {
+  if (G.starting) return;
+  if (action === 'continue') G.continueGame = true;
+  else if (action === 'new') G.newGameButton = true;
+  startGame();
+}
+
 export async function startGame() {
   if (G.starting) return;
   G.starting = true;

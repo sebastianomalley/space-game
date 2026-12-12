@@ -1,6 +1,6 @@
 // The player's ship: which Mark it is, how big it's drawn, and how it fires.
-import { G } from './state.js?v=202612121440';
-import { shipImages } from './art.js?v=202612121440';
+import { G } from './state.js?v=202612121458';
+import { shipImages } from './art.js?v=202612121458';
 
 export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI'];
 export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest'];

@@ -1,8 +1,8 @@
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612121440';
-import { canvas, ctx } from './canvas.js?v=202612121440';
+import { G } from './state.js?v=202612121458';
+import { canvas, ctx } from './canvas.js?v=202612121458';
 
 const KEY = 'defender-top';
 const LAST = 'defender-initials';
@@ -16,9 +16,11 @@ function load() {
     // Carry over a best score saved before the board existed.
     try {
       const old = (JSON.parse(localStorage.getItem('defender-progress')) || {}).highScore;
-      if (old > 0) list = [{ i: '---', s: old }];
+      if (old > 0) { list = [{ i: '---', s: old }]; save(list); }   // Saved once, so it can't be copied again.
     } catch (e) { /* nothing saved */ }
   }
+  // A carried-over "---" score that matches a real entry is the same score: drop it.
+  list = list.filter((e) => e.i !== '---' || !list.some((o) => o !== e && o.i !== '---' && o.s === e.s));
   return list.sort((a, b) => b.s - a.s).slice(0, SIZE);
 }
 function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* private mode */ } }
@@ -31,7 +33,7 @@ export function qualifies(score) {
   return t.length < SIZE || score > t[t.length - 1].s;
 }
 export function addTop(initials, score) {
-  const t = load();
+  const t = load().filter((e) => !(e.i === '---' && e.s === score));   // Replaces its own carried-over copy.
   const entry = { i: initials, s: score, d: Date.now() };
   t.push(entry);
   t.sort((a, b) => b.s - a.s || (a === entry ? -1 : 1));
