@@ -3,20 +3,20 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612121033';
-import { canvas } from './canvas.js?v=202612121033';
-import { targetRadius } from './config.js?v=202612121033';
-import { levels, isBossLevel } from './levels/index.js?v=202612121033';
-import { decks } from './levels/music.js?v=202612121033';
-import { fadeMusic } from './sfx.js?v=202612121033';
-import { unlockTitleMusic } from './audio.js?v=202612121033';
-import { startGame } from './input.js?v=202612121033';
-import { shipBounds } from './player.js?v=202612121033';
-import { fireWeapon } from './weapons.js?v=202612121033';
-import { fireVictoryLaser } from './screens.js?v=202612121033';
-import { fireInterval } from './ship.js?v=202612121033';
-import { advanceStory } from './story.js?v=202612121033';
-import * as sounds from './sounds.js?v=202612121033';
+import { G } from './state.js?v=202612121050';
+import { canvas } from './canvas.js?v=202612121050';
+import { targetRadius } from './config.js?v=202612121050';
+import { levels, isBossLevel } from './levels/index.js?v=202612121050';
+import { decks } from './levels/music.js?v=202612121050';
+import { fadeMusic } from './sfx.js?v=202612121050';
+import { unlockTitleMusic } from './audio.js?v=202612121050';
+import { startGame } from './input.js?v=202612121050';
+import { shipBounds } from './player.js?v=202612121050';
+import { fireWeapon } from './weapons.js?v=202612121050';
+import { fireVictoryLaser } from './screens.js?v=202612121050';
+import { fireInterval } from './ship.js?v=202612121050';
+import { advanceStory } from './story.js?v=202612121050';
+import * as sounds from './sounds.js?v=202612121050';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
