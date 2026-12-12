@@ -1,8 +1,8 @@
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612121613';
-import { canvas, ctx } from './canvas.js?v=202612121613';
+import { G } from './state.js?v=202612121624';
+import { canvas, ctx } from './canvas.js?v=202612121624';
 
 const KEY = 'defender-top';
 const LAST = 'defender-initials';
@@ -53,30 +53,56 @@ function arcade(text, x, y, color, size, align = 'center') {
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 const RANK = ['1ST', '2ND', '3RD', '4TH', '5TH'];
-const RANK_COLORS = ['#ffe14d', '#ffffff', '#ff9d4d', '#5fe8ff', '#c08cff'];
+// Colors: 1st place gets a warm pink-to-orange with a slow shimmer; the
+// others use the same cyan-to-violet as the in-game score readout.
+function rankFill(i, x0, x1) {
+  if (i === 0) {
+    const t = (performance.now() / 2600) % 1, w = x1 - x0;
+    const g = ctx.createLinearGradient(x0 - w + t * 2 * w, 0, x0 + t * 2 * w, 0);
+    g.addColorStop(0, '#ff5fa2'); g.addColorStop(0.45, '#ffb347'); g.addColorStop(0.5, '#fff1d6');
+    g.addColorStop(0.55, '#ffb347'); g.addColorStop(1, '#ff5fa2');
+    return g;
+  }
+  const g = ctx.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, '#6fdcff'); g.addColorStop(1, '#c77dff');
+  return g;
+}
 
-// The board itself. Returns the height it used.
-export function drawBoard(cx, top, px, highlight = -1) {
-  const list = load();
+// The board itself. Returns the height it used. `slots` (the title screen
+// uses 3) always shows that many rows, with empty ones as dim placeholders,
+// so the layout never moves as scores are added.
+export function drawBoard(cx, top, px, highlight = -1, slots = 0) {
+  const list = load().slice(0, slots || 5);
   const W = canvas.width;
-  arcade('HI-SCORES', cx, top, '#ff4848', px);
-  if (!list.length) { arcade('000000', cx, top + px * 2.2, '#ffffff', Math.round(px * 1.3)); return px * 3.2; }
+  arcade('HI-SCORES', cx, top, '#ff5fa2', px);
+  const rows = slots || list.length;
+  if (!rows) { arcade('000000', cx, top + px * 2.2, rankFill(1, cx - px * 4, cx + px * 4), Math.round(px * 1.3)); return px * 3.2; }
   const row = px * 1.75;
   const colW = Math.min(W * 0.8, px * 17);
-  list.forEach((e, i) => {
+  const x0 = cx - colW / 2, x1 = cx + colW / 2;
+  for (let i = 0; i < rows; i++) {
+    const e = list[i];
     const y = top + px * 2.2 + i * row;
-    const on = i === highlight && Math.floor(performance.now() / 300) % 2 === 0;
-    const c = on ? '#ffffff' : RANK_COLORS[i];
-    if (i === highlight) {
-      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = RANK_COLORS[i];
-      ctx.fillRect(cx - colW / 2 - px * 0.6, y - row * 0.45, colW + px * 1.2, row * 0.9); ctx.restore();
+    if (!e) {
+      ctx.save(); ctx.globalAlpha = 0.3;
+      arcade(RANK[i], x0, y, '#8a93b8', px, 'left');
+      arcade('---', cx - colW * 0.08, y, '#8a93b8', px, 'center');
+      arcade('000000', x1, y, '#8a93b8', px, 'right');
+      ctx.restore();
+      continue;
     }
-    arcade(RANK[i], cx - colW / 2, y, c, px, 'left');
+    const on = i === highlight && Math.floor(performance.now() / 300) % 2 === 0;
+    const c = on ? '#ffffff' : rankFill(i, x0, x1);
+    if (i === highlight) {
+      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = i === 0 ? '#ff5fa2' : '#6fdcff';
+      ctx.fillRect(x0 - px * 0.6, y - row * 0.45, colW + px * 1.2, row * 0.9); ctx.restore();
+    }
+    arcade(RANK[i], x0, y, c, px, 'left');
     arcade(e.i, cx - colW * 0.08, y, c, px, 'center');
-    arcade(String(e.s).padStart(6, '0'), cx + colW / 2, y, c, px, 'right');
-  });
+    arcade(String(e.s).padStart(6, '0'), x1, y, c, px, 'right');
+  }
   ctx.textAlign = 'center';
-  return px * 2.2 + list.length * row;
+  return px * 2.2 + rows * row;
 }
 
 // ---------------------------------------------------------------- Initials entry
