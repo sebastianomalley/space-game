@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612121244';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121244';
-import { maxRocketHealth } from './config.js?v=202612121244';
-import { targetImage } from './images.js?v=202612121244';
-import { isBossLevel } from './levels/index.js?v=202612121244';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612121244';
-import { shipImage, shipSize } from './ship.js?v=202612121244';
-import { rocketHitSound } from './sounds.js?v=202612121244';
+import { G } from './state.js?v=202612121258';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121258';
+import { maxRocketHealth } from './config.js?v=202612121258';
+import { targetImage } from './images.js?v=202612121258';
+import { isBossLevel } from './levels/index.js?v=202612121258';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612121258';
+import { shipImage, shipSize } from './ship.js?v=202612121258';
+import { rocketHitSound } from './sounds.js?v=202612121258';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -241,20 +241,27 @@ export function drawLevelOverlayText() {
 
 // Score: centered below the counters (top left during boss fights).
 export function drawScore() {
-  const text = `SCORE ${(G.score || 0).toLocaleString()}`;
+  // "SCORE" in the HUD's cool cyan, the number in bright white, both with a
+  // dark outline so they read over any photo.
+  const label = 'SCORE ', num = (G.score || 0).toLocaleString();
   ctx.save();
-  ctx.font = '30px "Nasalization", sans-serif';
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
-  ctx.fillStyle = '#ffe680';
-  if (isBossLevel(G.currentLevel)) {
-    ctx.textAlign = 'left';
-    ctx.strokeText(text, 20, 40); ctx.fillText(text, 20, 40);
-  } else {
-    ctx.textAlign = 'center';
-    const y = canvas.width < 1000 ? 165 : canvas.height * 0.07 + 55;
-    ctx.strokeText(text, canvas.width / 2, y); ctx.fillText(text, canvas.width / 2, y);
-  }
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.textAlign = 'left';
+  ctx.font = '24px "Nasalization", sans-serif';
+  const lw = ctx.measureText(label).width;
+  ctx.font = '32px "Nasalization", sans-serif';
+  const nw = ctx.measureText(num).width;
+  const boss = isBossLevel(G.currentLevel);
+  const x = boss ? 20 : canvas.width / 2 - (lw + nw) / 2;
+  const y = boss ? 40 : canvas.width < 1000 ? 165 : canvas.height * 0.07 + 55;
+  ctx.font = '24px "Nasalization", sans-serif';
+  ctx.strokeText(label, x, y); ctx.fillStyle = '#6fdcff'; ctx.fillText(label, x, y);
+  ctx.font = '32px "Nasalization", sans-serif';
+  const g = ctx.createLinearGradient(0, y - 26, 0, y + 2);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cdeeff');
+  ctx.strokeText(num, x + lw, y); ctx.fillStyle = g; ctx.fillText(num, x + lw, y);
   ctx.restore();
 }
 
