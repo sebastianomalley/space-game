@@ -1,9 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121009';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121009';
-import { drawCover } from './effects.js?v=202612121009';
-import { highScore, savedWorld } from './progress.js?v=202612121009';
-import { titleBackgroundImage } from './images.js?v=202612121009';
+import { G } from './state.js?v=202612121017';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121017';
+import { drawCover } from './effects.js?v=202612121017';
+import { highScore, savedWorld } from './progress.js?v=202612121017';
+import { titleBackgroundImage } from './images.js?v=202612121017';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -107,9 +107,9 @@ export function drawTitleScreen() {
   const world = savedWorld(), best = highScore();
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
   const parts = [];
-  if (pick > 0) parts.push(`LEVEL ${pick}`);
-  else if (world > 1) parts.push(`WORLD ${world}`);
-  if (best) parts.push(`HIGH SCORE ${best.toLocaleString('en-US')}`);
+  if (pick > 0) parts.push(`TEST START: LEVEL ${pick}`);
+  else if (world > 1) parts.push(`CONTINUES AT WORLD ${world}`);
+  if (best) parts.push(`BEST GAME ${best.toLocaleString('en-US')}`);
   ctx.textAlign = 'center';
   if (parts.length) {
     ctx.font = '22px "Nasalization", sans-serif';

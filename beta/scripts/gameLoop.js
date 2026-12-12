@@ -1,24 +1,25 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612121009';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612121009';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612121009';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121009';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612121009';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612121009';
-import { loadLevel } from './levels.js?v=202612121009';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612121009';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612121009';
-import { displayVictoryScreen } from './screens.js?v=202612121009';
-import { drawTitleScreen } from './titleScreen.js?v=202612121009';
-import { updateHazards } from './hazards.js?v=202612121009';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612121009';
-import { addScore, drawPopups } from './progress.js?v=202612121009';
-import { drawStory } from './story.js?v=202612121009';
-import { spawnIceWave } from './asteroids.js?v=202612121009';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612121009';
-import { drawCelebration } from './celebrate.js?v=202612121009';
-import { checkLevelMusic } from './levels.js?v=202612121009';
-import { updateLasers } from './weapons.js?v=202612121009';
+import { G } from './state.js?v=202612121017';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612121017';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612121017';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121017';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612121017';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612121017';
+import { loadLevel } from './levels.js?v=202612121017';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612121017';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612121017';
+import { displayVictoryScreen } from './screens.js?v=202612121017';
+import { drawTitleScreen } from './titleScreen.js?v=202612121017';
+import { updateHazards } from './hazards.js?v=202612121017';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612121017';
+import { addScore, drawPopups } from './progress.js?v=202612121017';
+import { drawStory } from './story.js?v=202612121017';
+import { spawnIceWave } from './asteroids.js?v=202612121017';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612121017';
+import { drawCelebration } from './celebrate.js?v=202612121017';
+import { checkLevelMusic } from './levels.js?v=202612121017';
+import { audioState, musicLevel } from './sfx.js?v=202612121017';
+import { updateLasers } from './weapons.js?v=202612121017';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -33,7 +34,7 @@ function keepMusicPlaying(now) {
 // Every few seconds, also check the right track is playing at full volume.
 let levelMusicCheckAt = 0;
 function watchLevelMusic(now) {
-  if (now - levelMusicCheckAt < 3000 || G.storyActive) return;
+  if (now - levelMusicCheckAt < 2000 || G.storyActive) return;
   levelMusicCheckAt = now;
   checkLevelMusic();
 }
@@ -241,6 +242,14 @@ function frame(timestamp) {
   drawCelebration(deltaTime);
   drawStory();
   if (SHOW_FPS) drawFps(timestamp);
+  if (G.debugAudio !== undefined && G.gameMusic) {
+    const m = G.gameMusic;
+    const a = { ctx: audioState(), track: (m.track || '').split('/').pop().split('?')[0], paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };
+    ctx.save(); ctx.font = '22px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(10, canvas.height - 150, 520, 34); ctx.fillStyle = '#9ef';
+    ctx.fillText(`audio ${a.ctx} · ${a.track} · ${a.paused ? 'PAUSED' : 'playing'} ${a.t}s · vol ${a.level}`, 18, canvas.height - 126);
+    ctx.restore();
+  }
   keepMusicPlaying(timestamp);
   watchLevelMusic(timestamp);
 

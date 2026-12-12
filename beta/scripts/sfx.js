@@ -16,6 +16,7 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
 if (ctx) {
   const wake = () => {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    window.dispatchEvent(new Event('music-check'));
     window.dispatchEvent(new Event('audio-wake'));
   };
   ['pointerdown', 'keydown', 'click', 'touchend'].forEach((t) => document.addEventListener(t, wake, true));
@@ -24,6 +25,8 @@ if (ctx) {
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 }
+
+export const audioState = () => (ctx ? ctx.state : 'none');
 
 export class Sfx {
   constructor(src) {
@@ -91,23 +94,29 @@ export function gainFor(el) {
 }
 
 // Smoothly change a music track's loudness (0 to 1) over `ms` milliseconds.
-export function fadeMusic(el, to, ms) {
+// Music fades are stepped by the game itself (a small change every 30 ms)
+// instead of being scheduled on the audio clock. Scheduled fades could get
+// stuck on iPhones (the music kept "playing" at zero volume), so a fade can
+// now never leave a track silent by accident.
+export function musicLevel(el) {
   const gain = gainFor(el);
-  if (gain) {
-    const now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(to, now + ms / 1000);
-    return;
-  }
-  // No Web Audio: step the element's own volume instead.
-  const from = el.volume, steps = 15;
-  let i = 0;
-  const timer = setInterval(() => {
-    i++;
-    el.volume = Math.max(0, Math.min(1, from + (to - from) * (i / steps)));
-    if (i >= steps) clearInterval(timer);
-  }, ms / steps);
+  return gain ? gain.gain.value : el.volume;
+}
+function setLevel(el, v) {
+  const gain = gainFor(el);
+  if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.value = v; }
+  else el.volume = Math.max(0, Math.min(1, v));
+}
+export function fadeMusic(el, to, ms) {
+  if (!el) return;
+  clearInterval(el._fadeTimer);
+  if (!ms) { setLevel(el, to); return; }
+  const from = musicLevel(el), t0 = performance.now();
+  el._fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    setLevel(el, from + (to - from) * k);
+    if (k >= 1) clearInterval(el._fadeTimer);
+  }, 30);
 }
 
 // Short synthesized sounds for power-ups (no audio files needed).
@@ -159,6 +168,7 @@ export function chime(kind) {
 // the very first tap while the phone is still waking its audio up.
 export function softStart(el, to = 1, ms = 4000) {
   const gain = gainFor(el);
+  clearInterval(el._fadeTimer);
   const set = (v) => { if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.value = v; } else el.volume = Math.min(1, v * 0.4); };
   set(0);
   const p = el.play();
