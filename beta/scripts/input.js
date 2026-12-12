@@ -1,12 +1,12 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612111818';
-import { G } from './state.js?v=202612111818';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111818';
-import { stopTitleMusic } from './audio.js?v=202612111818';
-import { gameLoop } from './gameLoop.js?v=202612111818';
-import { loadLevel } from './levels.js?v=202612111818';
-import { fireVictoryLaser } from './screens.js?v=202612111818';
-import { fireWeapon } from './weapons.js?v=202612111818';
+import { levels } from './levels/index.js?v=202612111937';
+import { G } from './state.js?v=202612111937';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612111937';
+import { stopTitleMusic } from './audio.js?v=202612111937';
+import { gameLoop } from './gameLoop.js?v=202612111937';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612111937';
+import { fireVictoryLaser } from './screens.js?v=202612111937';
+import { fireWeapon } from './weapons.js?v=202612111937';
 
 // ===========================
 // Event Handlers
@@ -68,13 +68,15 @@ export async function startGame() {
   // Testing shortcut: add ?level=6 to the address to start on level 6.
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
   const first = pick >= 1 && pick <= levels.length ? pick : 1;
+  // Swap title music for level music right now, during the tap.
+  stopTitleMusic();
+  switchLevelMusic(first);
   await Promise.race([
     resolveBackground(levelBackgroundDate(first - 1)),
     new Promise((resolve) => setTimeout(resolve, 8000)),
   ]);
   G.loading = false;
 
-  stopTitleMusic();
   loadLevel(first);
   G.gameStarted = true;
 
