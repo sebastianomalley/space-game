@@ -1,11 +1,11 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612112051';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112051';
-import { maxRocketHealth } from './config.js?v=202612112051';
-import { targetImage } from './images.js?v=202612112051';
-import { isBossLevel } from './levels/index.js?v=202612112051';
-import { sprite, canvasLost } from './sprites.js?v=202612112051';
-import { rocketHitSound } from './sounds.js?v=202612112051';
+import { G } from './state.js?v=202612112059';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112059';
+import { maxRocketHealth } from './config.js?v=202612112059';
+import { targetImage } from './images.js?v=202612112059';
+import { isBossLevel } from './levels/index.js?v=202612112059';
+import { sprite } from './sprites.js?v=202612112059';
+import { rocketHitSound } from './sounds.js?v=202612112059';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -40,18 +40,15 @@ export function drawRocketHealthBar() {
   ctx.lineWidth = 2;
   ctx.strokeRect((canvas.width - barWidth) / 2, barY, barWidth, barHeight);
 
-  // "NASA" label below the bar (drawn once, then copied).
-  const nasa = sprite(`nasaLabel:${canvas.width}:${document.fonts ? document.fonts.status : ''}`, canvas.width, 80, (c, w) => {
-    const g = c.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, "#001f3f"); // Deep Space Blue.
-    g.addColorStop(0.5, "#00aced"); // Light Astral Blue.
-    g.addColorStop(1, "#FF4136"); // Mars Red.
-    c.font = '60px "Nasalization", sans-serif';
-    c.fillStyle = g;
-    c.textAlign = 'center';
-    c.fillText('NASA', w / 2, 60);
-  });
-  ctx.drawImage(nasa, 0, textY - 60);
+  // "NASA" label below the bar.
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, "#001f3f"); // Deep Space Blue.
+  gradient.addColorStop(0.5, "#00aced"); // Light Astral Blue.
+  gradient.addColorStop(1, "#FF4136"); // Mars Red.
+  ctx.font = '60px "Nasalization", sans-serif';
+  ctx.fillStyle = gradient;
+  ctx.textAlign = 'center';
+  ctx.fillText('NASA', canvas.width / 2, textY);
 }
 
 /**
@@ -121,27 +118,9 @@ function paintCountersNarrow(c) {
   c.textAlign = 'right'; c.fillText(right, W - edge, y);
 }
 
-// Text is slow to draw on phones, so the counters are drawn once into a hidden
-// canvas and only redrawn when a number changes; each frame just copies it.
-const countersCache = document.createElement('canvas');
-const countersCtx = countersCache.getContext('2d');
-let countersKey = '';
-countersCache.addEventListener('contextlost', () => { countersKey = ''; });
-window.addEventListener('sprites-reset', () => { countersKey = ''; });
 export function drawCounters() {
   if (isBossLevel(G.currentLevel)) return;
-  const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
-  const remaining = surviving ? Math.ceil(G.surviveLeft) : G.targetAsteroids - G.asteroidsDestroyed;
-  const key = [canvas.width, canvas.height, G.asteroidsDestroyed, remaining, surviving, document.fonts ? document.fonts.status : ''].join('|');
-  if (canvasLost(countersCtx)) countersKey = ''; // Wiped by the phone: redraw.
-  if (key !== countersKey) {
-    countersKey = key;
-    countersCache.width = canvas.width;
-    countersCache.height = Math.ceil(canvas.height * 0.07 + 60);
-    countersCtx.clearRect(0, 0, countersCache.width, countersCache.height);
-    paintCounters(countersCtx);
-  }
-  ctx.drawImage(countersCache, 0, 0);
+  paintCounters(ctx);
 }
 
 function paintCounters(ctx) {
@@ -229,41 +208,32 @@ function fitTo(c, text, maxWidth) {
 export function drawLevelOverlayText() {
   if (G.levelTextDisplayTime > 0) {
     const W = canvas.width;
-    const banner = sprite(`banner:${G.levelText}|${G.levelSubText}|${W}|${document.fonts ? document.fonts.status : ''}`, W, 260, (c) => {
-      c.translate(W / 2, 130);
-      // Same colors as before: orange to red to yellow across the screen.
-      const gradient = c.createLinearGradient(0, 0, W, 0);
-      gradient.addColorStop(0, "orange");
-      gradient.addColorStop(1, "yellow");
-      gradient.addColorStop(.5, "red");
-      c.font = '120px "Nasalization", sans-serif';
-      fitTo(c, G.levelText, W * 0.85);
-      c.fillStyle = gradient;
-      c.textAlign = 'center';
-      c.fillText(G.levelText, 0, 0);
-      c.strokeStyle = "black";
-      c.lineWidth = 3;
-      c.strokeText(G.levelText, 0, 0);
-      // Second line: what to do on this level, or the boss's name.
-      if (G.levelSubText) {
-        c.font = '56px "Nasalization", sans-serif';
-        fitTo(c, G.levelSubText, W * 0.85);
-        c.fillStyle = 'white';
-        c.fillText(G.levelSubText, 0, 90);
-        c.lineWidth = 2;
-        c.strokeText(G.levelSubText, 0, 90);
-      }
-    });
-
-    // Animate with a slight pulsing effect.
-    const scale = 1 + Math.sin((180 - G.levelTextDisplayTime) / 10) * 0.05;
+    const scale = 1 + Math.sin((180 - G.levelTextDisplayTime) / 10) * 0.05; // Pulsing animation.
     ctx.save();
     ctx.translate(W / 2, canvas.height / 2 - 40);
     ctx.scale(scale, scale);
-    ctx.drawImage(banner, -W / 2, -130);
+    const gradient = ctx.createLinearGradient(0, 0, W, 0);
+    gradient.addColorStop(0, "orange");
+    gradient.addColorStop(1, "yellow");
+    gradient.addColorStop(.5, "red");
+    ctx.font = '120px "Nasalization", sans-serif';
+    fitTo(ctx, G.levelText, W * 0.85);
+    ctx.fillStyle = gradient;
+    ctx.textAlign = 'center';
+    ctx.fillText(G.levelText, 0, 0);
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 3;
+    ctx.strokeText(G.levelText, 0, 0);
+    // Second line: what to do on this level, or the boss's name.
+    if (G.levelSubText) {
+      ctx.font = '56px "Nasalization", sans-serif';
+      fitTo(ctx, G.levelSubText, W * 0.85);
+      ctx.fillStyle = 'white';
+      ctx.fillText(G.levelSubText, 0, 90);
+      ctx.lineWidth = 2;
+      ctx.strokeText(G.levelSubText, 0, 90);
+    }
     ctx.restore();
-
-    // Reduce the display time.
     G.levelTextDisplayTime--;
   }
 }

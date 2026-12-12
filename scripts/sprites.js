@@ -6,33 +6,46 @@
 // switch apps). A wiped sprite would draw as nothing, so every sprite is
 // checked before use and simply redrawn if it was wiped.
 const cache = new Map();
-const MAX_SPRITES = 120;
+const MAX_SPRITES = 80;
+const EMPTY = document.createElement('canvas'); // 1x1, draws nothing.
+EMPTY.width = EMPTY.height = 1;
+let built = 0, budgetFrom = 0; // At most a few new sprites per second.
 
 export const canvasLost = (c2d) => !!(c2d && c2d.isContextLost && c2d.isContextLost());
 
 // Get (or make once) a sprite: draw(ctx, w, h) paints it.
 export function sprite(key, w, h, draw) {
   let entry = cache.get(key);
-  if (entry && (entry.lost || canvasLost(entry.ctx))) { cache.delete(key); entry = null; }
-  if (!entry) {
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.ceil(w));
-    c.height = Math.max(1, Math.ceil(h));
-    entry = { c, ctx: c.getContext('2d'), lost: false };
-    c.addEventListener('contextlost', () => { entry.lost = true; });
-    draw(entry.ctx, c.width, c.height);
-    cache.set(key, entry);
-    // Keep memory small: forget the oldest sprites (they redraw if needed).
-    while (cache.size > MAX_SPRITES) cache.delete(cache.keys().next().value);
+  const now = performance.now();
+  if (now - budgetFrom > 1000) { budgetFrom = now; built = 0; }
+  // Wiped by the phone to free memory: redraw it, but only if we haven't
+  // just tried (a phone that's short on memory must not be asked over and over).
+  if (entry && (entry.lost || canvasLost(entry.ctx)) && now - entry.made > 3000 && built < 8) {
+    cache.delete(key);
+    entry = null;
   }
-  return entry.c;
+  if (entry) return entry.c;
+  if (built >= 8) return EMPTY; // Try again next second.
+  built++;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w));
+  c.height = Math.max(1, Math.ceil(h));
+  const ctx = c.getContext('2d');
+  if (!ctx) return EMPTY; // Phone refused: skip drawing it this time.
+  entry = { c, ctx, lost: false, made: now };
+  c.addEventListener('contextlost', () => { entry.lost = true; });
+  try { draw(ctx, c.width, c.height); } catch (e) { return EMPTY; }
+  cache.set(key, entry);
+  // Keep memory small: forget the oldest sprites (they redraw if needed).
+  while (cache.size > MAX_SPRITES) cache.delete(cache.keys().next().value);
+  return c;
 }
 
 // Start fresh (all sprites redraw on next use).
 export function resetSprites() { cache.clear(); }
 
 // Coming back to the game after switching apps: redraw everything fresh.
-const onReturn = () => { if (document.visibilityState === 'visible') { resetSprites(); window.dispatchEvent(new Event('sprites-reset')); } };
+const onReturn = () => { if (document.visibilityState === 'visible') resetSprites(); };
 document.addEventListener('visibilitychange', onReturn);
 window.addEventListener('pageshow', onReturn);
 

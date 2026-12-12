@@ -1,8 +1,8 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612112051';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612112051';
-import { drawCover } from './effects.js?v=202612112051';
-import { titleBackgroundImage } from './images.js?v=202612112051';
+import { G } from './state.js?v=202612112059';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612112059';
+import { drawCover } from './effects.js?v=202612112059';
+import { titleBackgroundImage } from './images.js?v=202612112059';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {

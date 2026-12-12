@@ -1,12 +1,12 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612112051';
-import { canvas, ctx } from './canvas.js?v=202612112051';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112051';
-import { targetImage } from './images.js?v=202612112051';
-import { isBossLevel } from './levels/index.js?v=202612112051';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612112051';
-import { sprite } from './sprites.js?v=202612112051';
-import { flashSound, freezeSound } from './sounds.js?v=202612112051';
+import { G } from './state.js?v=202612112059';
+import { canvas, ctx } from './canvas.js?v=202612112059';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612112059';
+import { targetImage } from './images.js?v=202612112059';
+import { isBossLevel } from './levels/index.js?v=202612112059';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612112059';
+import { sprite } from './sprites.js?v=202612112059';
+import { flashSound, freezeSound } from './sounds.js?v=202612112059';
 
 
 export function freezeRocket(duration = 1) {
@@ -56,7 +56,7 @@ export function freezeRocket(duration = 1) {
     const scaledHeight = targetRadius * 4 * rocketScaleY;
 
     ctx.save();
-
+    try {
     // 2) Glow ring (pre-drawn; brightness steps down as it fades).
     if (G.rocketHitFlashTime > 0) {
       const glowIntensity = Math.min(255, 100 + Math.round(G.rocketHitFlashTime / 4) * 20);
@@ -80,8 +80,9 @@ export function freezeRocket(duration = 1) {
       if (targetImage.complete) c.drawImage(targetImage, pad, pad, scaledWidth, scaledHeight);
     });
     ctx.drawImage(glowing, G.targetX - scaledWidth / 2 - pad, G.targetY - scaledHeight / 2 - pad);
-
-    ctx.restore();
+    } finally {
+      ctx.restore(); // Always, so a hiccup can't leave the drawing settings stuck.
+    }
   };
 
   // Restore the original drawTarget after the freeze duration
