@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612120710';
-import { canvas, ctx } from './canvas.js?v=202612120710';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120710';
-import { backgroundImage } from './images.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas, ctx } from './canvas.js?v=202612120807';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612120807';
+import { backgroundImage } from './images.js?v=202612120807';
 
 // ===========================
 // Explosion Effects
@@ -98,8 +98,41 @@ export function drawContain(img) {
 }
 
 // Draw background.
+// Moving background: the photo is drawn a little larger than the screen and
+// drifts slowly (mostly up and down, a little sideways), with a faint layer of
+// star dust streaming past faster for depth. Boss fights slow it to a crawl.
+let bgPhase = 0, bgLast = 0;
+const dust = [];
 export function drawBackground() {
-  if (G.imagesLoaded.background) drawCover(backgroundImage);
+  const now = performance.now();
+  const dt = bgLast ? Math.min(100, now - bgLast) : 16;
+  bgLast = now;
+  const speed = G.bgSpeed === undefined ? 1 : G.bgSpeed;
+  bgPhase += (dt / 1000) * speed;
+
+  const img = backgroundImage;
+  if (G.imagesLoaded.background && img.naturalWidth) {
+    const W = canvas.width, H = canvas.height;
+    const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.15;
+    const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+    const ex = w - W, ey = h - H;
+    const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
+    const y = -ey / 2 + Math.sin(bgPhase * 2 * Math.PI / 80) * ey * 0.45;
+    ctx.drawImage(img, x, y, w, h);
+  }
+
+  // Star dust.
+  if (!dust.length) {
+    for (let i = 0; i < 70; i++) dust.push({ x: Math.random(), y: Math.random(), z: Math.random() });
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  const f = (dt / 16.7) * speed;
+  dust.forEach((d) => {
+    d.y += (0.0006 + d.z * 0.0016) * f;
+    if (d.y > 1) { d.y -= 1; d.x = Math.random(); }
+    const size = 1 + d.z * 2;
+    ctx.fillRect(d.x * canvas.width, d.y * canvas.height, size, size);
+  });
 }
 
 // ===========================
@@ -112,6 +145,12 @@ export function hurtEffect() {
 }
 
 export function drawHurtEffects() {
+  // Screen shake (from hits, mine blasts and Nova), by moving the page element.
+  if (G.shake > 0) {
+    G.shake--;
+    const m = G.shake * 0.8;
+    canvas.style.transform = G.shake ? `translate(${(Math.random() - 0.5) * m}px, ${(Math.random() - 0.5) * m}px)` : '';
+  }
   if (!(G.hurtFlash > 0)) return;
   const t = G.hurtFlash / 36;
   ctx.save();
@@ -130,10 +169,4 @@ export function drawHurtEffects() {
   ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
   ctx.globalAlpha = a;
   G.hurtFlash--;
-  // Shake the whole screen a little (moving the page element costs nothing).
-  if (G.shake > 0) {
-    G.shake--;
-    const m = G.shake * 0.8;
-    canvas.style.transform = G.shake ? `translate(${(Math.random() - 0.5) * m}px, ${(Math.random() - 0.5) * m}px)` : '';
-  }
 }

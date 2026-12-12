@@ -1,8 +1,9 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612120710';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120710';
-import { drawCover } from './effects.js?v=202612120710';
-import { titleBackgroundImage } from './images.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120807';
+import { drawCover } from './effects.js?v=202612120807';
+import { highScore, savedWorld } from './progress.js?v=202612120807';
+import { titleBackgroundImage } from './images.js?v=202612120807';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -98,6 +99,28 @@ export function drawTitleScreen() {
   const barHeight = 100;
   ctx.fillStyle = 'black';
   ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+
+  // Saved progress: where "defend" continues from, the best score, and a
+  // way to start over (tap the button, or press N on a keyboard).
+  const world = savedWorld(), best = highScore();
+  const y0 = promptY() + 56;
+  ctx.textAlign = 'center';
+  ctx.font = '26px "Nasalization", sans-serif';
+  if (world > 1) outlinedText(`CONTINUE FROM WORLD ${world}`, canvas.width / 2, y0);
+  if (best) { ctx.font = '22px "Nasalization", sans-serif'; outlinedText(`HIGH SCORE ${best.toLocaleString()}`, canvas.width / 2, y0 + (world > 1 ? 40 : 0)); }
+  if (world > 1) {
+    const label = G.touchMode ? 'NEW GAME' : 'PRESS N FOR A NEW GAME';
+    ctx.font = '24px "Nasalization", sans-serif';
+    const w = ctx.measureText(label).width + 40, h = 50;
+    const x = canvas.width / 2 - w / 2, y = canvas.height - barHeight - 30 - h;
+    G.newGameRect = { x, y, w, h };
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    outlinedText(label, canvas.width / 2, y + 34);
+  } else {
+    G.newGameRect = null;
+  }
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).

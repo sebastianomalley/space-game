@@ -1,16 +1,21 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612120710';
-import { canvas, ctx } from './canvas.js?v=202612120710';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120710';
-import { targetImage } from './images.js?v=202612120710';
-import { isBossLevel } from './levels/index.js?v=202612120710';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612120710';
-import { sprite } from './sprites.js?v=202612120710';
-import { hurtEffect } from './effects.js?v=202612120710';
-import { flashSound, freezeSound } from './sounds.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas, ctx } from './canvas.js?v=202612120807';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612120807';
+import { targetImage } from './images.js?v=202612120807';
+import { isBossLevel } from './levels/index.js?v=202612120807';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612120807';
+import { sprite } from './sprites.js?v=202612120807';
+import { hurtEffect } from './effects.js?v=202612120807';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612120807';
+import { glowSprite, drawGlow } from './sprites.js?v=202612120807';
+import { shieldBlocks } from './powerups.js?v=202612120807';
+import { flashSound, freezeSound } from './sounds.js?v=202612120807';
 
 
 export function freezeRocket(duration = 1) {
+  if (shieldBlocks()) return; // The shield takes the lightning.
+  G.levelHitFree = false;
   if (G.rocketFrozen) {
     console.log("Rocket is already frozen. Skipping additional freeze.");
     return;
@@ -52,9 +57,8 @@ export function freezeRocket(duration = 1) {
 
   // Override drawTarget to add the blue-glow effect:
   G.drawTarget = function () {
-    // 1) Recompute the rocket’s drawn size
-    const scaledWidth  = targetRadius * 4 * rocketScaleX;
-    const scaledHeight = targetRadius * 4 * rocketScaleY;
+    // 1) The ship's drawn size
+    const { w: scaledWidth, h: scaledHeight } = shipSize();
 
     ctx.save();
     try {
@@ -75,10 +79,11 @@ export function freezeRocket(duration = 1) {
     // 3 + 4) The rocket with its blue glow. The blurred glow is drawn once
     // (blur is very slow on phones every frame) and then copied.
     const pad = 50;
-    const glowing = sprite(`rocketGlow:${Math.round(scaledWidth)}x${Math.round(scaledHeight)}:${targetImage.complete}`, scaledWidth + pad * 2, scaledHeight + pad * 2, (c) => {
+    const ship = shipImage();
+    const glowing = sprite(`rocketGlow:${shipMark()}:${Math.round(scaledWidth)}x${Math.round(scaledHeight)}:${ship.complete}`, scaledWidth + pad * 2, scaledHeight + pad * 2, (c) => {
       c.shadowBlur = 40;
       c.shadowColor = 'rgb(0, 110, 255)';
-      if (targetImage.complete) c.drawImage(targetImage, pad, pad, scaledWidth, scaledHeight);
+      if (ship.complete) c.drawImage(ship, pad, pad, scaledWidth, scaledHeight);
     });
     ctx.drawImage(glowing, G.targetX - scaledWidth / 2 - pad, G.targetY - scaledHeight / 2 - pad);
     } finally {
@@ -98,6 +103,8 @@ export function freezeRocket(duration = 1) {
 // Life Management Functions
 // ===========================
 export function loseLife(damage = 20) {
+  if (shieldBlocks()) return; // The shield takes it.
+  G.levelHitFree = false;
   hurtEffect(); // Red flare and shake so you feel the hit.
   if (!isBossLevel(G.currentLevel)) {
     // Regular levels: Life-based system.
@@ -198,21 +205,21 @@ export function updatePosition(deltaTime) {
   } else {
       // Regular game movement logic.
       if (G.keys[37] || G.keys[74]) { // Left Arrow or 'J'
-        G.targetX = Math.max(0, G.targetX - moveStep * deltaTime);
+        G.targetX = Math.max(0, G.targetX - moveStep * (G.slowFactor || 1) * deltaTime);
       }
       if (G.keys[39] || G.keys[76]) { // Right Arrow or 'L'
-        G.targetX = Math.min(canvas.width, G.targetX + moveStep * deltaTime);
+        G.targetX = Math.min(canvas.width, G.targetX + moveStep * (G.slowFactor || 1) * deltaTime);
       }
       if (G.keys[38] || G.keys[73]) { // Up Arrow or 'I'
-        G.targetY = Math.max(uiBoundaryHeight + targetRadius, G.targetY - moveStep * deltaTime); // Prevent flying behind top UI.
+        G.targetY = Math.max(uiBoundaryHeight + targetRadius, G.targetY - moveStep * (G.slowFactor || 1) * deltaTime); // Prevent flying behind top UI.
       }
       if (G.keys[40] || G.keys[75]) { // Down Arrow or 'K'
         if (isBossLevel(G.currentLevel)) {
           // Boss levels: Prevent flying behind the NASA health bar.
-          G.targetY = Math.min(canvas.height - nasaHealthBarHeight - targetRadius, G.targetY + moveStep * deltaTime);
+          G.targetY = Math.min(canvas.height - nasaHealthBarHeight - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * deltaTime);
         } else {
           // Levels 1 & 2: Allow full bottom movement.
-          G.targetY = Math.min(canvas.height - targetRadius, G.targetY + moveStep * deltaTime);
+          G.targetY = Math.min(canvas.height - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * deltaTime);
         }
       }
     }
@@ -222,7 +229,7 @@ export function updatePosition(deltaTime) {
 // health bar at the top and the NASA bar at the bottom (with room for the
 // whole rocket, not just its center).
 export function shipBounds() {
-  const half = (targetRadius * 4 * rocketScaleY) / 2;
+  const half = shipSize().h / 2;
   if (isBossLevel(G.currentLevel)) {
     return { top: 120 + half + 10, bottom: canvas.height - 130 - half - 10 };
   }
@@ -237,22 +244,45 @@ export function keepShipInBounds() {
 }
 
 // Draw target (rocket) with separate width and height scaling.
+// Two flickering engine flames below the ship.
+function drawEngines(w, h) {
+  const flick = 0.75 + Math.random() * 0.25;
+  const y = G.targetY + h * 0.47;
+  const glow = glowSprite('255, 170, 60', 0.9);
+  const core = glowSprite('200, 235, 255', 0.9);
+  [-0.16, 0.16].forEach((k) => {
+    const x = G.targetX + w * k;
+    drawGlow(ctx, glow, x, y, 16 * flick);
+    drawGlow(ctx, core, x, y - 2, 8 * flick);
+  });
+}
+
+// Shield power-up: a shimmering bubble around the ship.
+export function drawShield() {
+  if (!G.shield) return;
+  const { w, h } = shipSize();
+  const r = Math.max(w, h) * 0.62;
+  const t = performance.now() / 1000;
+  drawGlow(ctx, glowSprite('80, 180, 255', 0.35), G.targetX, G.targetY, r * 1.25, 0.8 + Math.sin(t * 3) * 0.2);
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = `rgba(150, 220, 255, ${0.6 + Math.sin(t * 4) * 0.25})`;
+  ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, t * 2, t * 2 + 0.9); ctx.stroke();
+  ctx.restore();
+}
+
 export function drawTargetNormal() {
   // Bail out if game over or rocket hidden
   if (G.gameOverFlag || !G.targetVisible) {
     return;
   }
 
-  // Compute these here so they're always in scope
-  const scaledWidth  = targetRadius * 4 * rocketScaleX;
-  const scaledHeight = targetRadius * 4 * rocketScaleY;
-
-  // Draw the rocket centered on (targetX, targetY)
-  ctx.drawImage(
-    targetImage,
-    G.targetX - scaledWidth  / 2,
-    G.targetY - scaledHeight / 2,
-    scaledWidth,
-    scaledHeight
-  );
+  // Engine glow flickering under the ship, then the ship itself.
+  const { w, h } = shipSize();
+  drawEngines(w, h);
+  ctx.drawImage(shipImage(), G.targetX - w / 2, G.targetY - h / 2, w, h);
+  drawShield();
 }

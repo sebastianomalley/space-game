@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612120710';
-import { canvas, resizeCanvas } from './canvas.js?v=202612120710';
-import { numStars } from './config.js?v=202612120710';
-import { levels } from './levels/index.js?v=202612120710';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612120710';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612120710';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612120710';
-import { unlockTitleMusic } from './audio.js?v=202612120710';
-import { animate } from './titleScreen.js?v=202612120710';
-import { drawTargetNormal } from './player.js?v=202612120710';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612120710';
-import { setupTouch } from './touch.js?v=202612120710';
+import { G } from './state.js?v=202612120807';
+import { canvas, resizeCanvas } from './canvas.js?v=202612120807';
+import { numStars } from './config.js?v=202612120807';
+import { levels } from './levels/index.js?v=202612120807';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612120807';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612120807';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612120807';
+import { unlockTitleMusic } from './audio.js?v=202612120807';
+import { animate } from './titleScreen.js?v=202612120807';
+import { drawTargetNormal } from './player.js?v=202612120807';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612120807';
+import { setupTouch } from './touch.js?v=202612120807';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // Add ?debug to the address to see them.
@@ -23,12 +23,12 @@ window.addEventListener('load', function () {
   // Ensure the font is loaded.
   document.fonts.load('10pt "Nasalization"');
 
-  satelliteImage.src = 'assets/images/satellite.png';
+  satelliteImage.src = 'assets/images/art/hazards/satellite.png';
 
   // Load all asteroid images.
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 3; i++) {
     const img = new Image();
-    img.src = `assets/images/asteroid_${String(i).padStart(3, '0')}.png`; // asteroid_001.png, etc.
+    img.src = `assets/images/art/hazards/rock${i}.png`; // Original DEFENDER art.
     img.onload = () => {
       G.imagesLoaded[`asteroid${i}`] = true;
       checkAllImagesLoaded();
@@ -59,7 +59,7 @@ window.addEventListener('load', function () {
   });
 
   // Rocket image and title screen background.
-  loadImage(targetImage, 'assets/images/rocket.png', 'target');
+  loadImage(targetImage, 'assets/images/art/ships/mk1.png', 'target');
   fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground');
 
   // Blink the "Press Space" prompt.
