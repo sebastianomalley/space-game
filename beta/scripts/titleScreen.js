@@ -1,11 +1,11 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121411';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121411';
-import { drawCover } from './effects.js?v=202612121411';
-import { highScore, savedWorld } from './progress.js?v=202612121411';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121411';
-import { drawBoard } from './scoreboard.js?v=202612121411';
-import { titleBackgroundImage } from './images.js?v=202612121411';
+import { G } from './state.js?v=202612121429';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121429';
+import { drawCover } from './effects.js?v=202612121429';
+import { highScore, savedWorld } from './progress.js?v=202612121429';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121429';
+import { drawBoard } from './scoreboard.js?v=202612121429';
+import { titleBackgroundImage } from './images.js?v=202612121429';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -55,7 +55,7 @@ export function drawTitleScreen() {
   gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
 
   ctx.font = '170px "Nasalization", sans-serif';
-  fitFont("DEFENDER", canvas.width * 0.8);   // Room at the left and right edges.
+  fitFont("DEFENDER", canvas.width * 0.74);   // Room at the edges, a touch narrower than Saturn.
   ctx.textAlign = 'center';
 
   // Draw text at center without scaling.
@@ -119,11 +119,13 @@ export function drawTitleScreen() {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
-  else if (world > 1) arcadeText(`CONTINUE: WORLD ${world}`, canvas.width / 2, y, '#5fe8ff');
-  {   // Always shown, so there's always a clear way to start over.
+  {   // Tapping anywhere starts from the beginning. The button picks up at
+    // the furthest world reached (or, with no progress yet, is a plain start).
     // A chunky arcade button: bright gradient face, a darker base for depth,
     // and a soft pulsing glow.
-    const label = G.touchMode ? 'NEW GAME' : 'PRESS N: NEW GAME';
+    const cont = world > 1 && !(pick > 0);   // On a test link the button is New Game.
+    const label = cont ? (G.touchMode ? `CONTINUE: WORLD ${world}` : `C: CONTINUE WORLD ${world}`) : (G.touchMode ? 'NEW GAME' : 'SPACE: NEW GAME');
+    G.continueOffered = cont;
     ctx.font = `${Math.round(px * 0.9)}px "Arcade", monospace`;
     const w = ctx.measureText(label).width + 64, h = 60;
     const x = canvas.width / 2 - w / 2, by = canvas.height - 100 - 30 - h;
@@ -160,7 +162,7 @@ function drawTitlePhoto() {
   if (!iw || !ih) { photo = null; return; }
   const upright = G.touchMode && canvas.height > canvas.width;
   const scale = upright
-    ? Math.min(canvas.width / iw, canvas.height / ih) * 0.9
+    ? Math.min(canvas.width / iw, canvas.height / ih) * 0.95
     : Math.max(canvas.width / iw, canvas.height / ih);
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;
