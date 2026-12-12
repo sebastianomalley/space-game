@@ -8,8 +8,6 @@
 const cache = new Map();
 const MAX_SPRITES = 80;
 
-// Kept for older callers; images are never "lost".
-export const canvasLost = () => false;
 
 // Get (or make once) a sprite: draw(ctx, w, h) paints it.
 export function sprite(key, w, h, draw) {

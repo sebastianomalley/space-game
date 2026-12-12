@@ -1,17 +1,17 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121335';
-import { G } from './state.js?v=202612121335';
-import { preloadVictoryVideo } from './screens.js?v=202612121335';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121335';
-import { spawnBossAsteroid } from './boss.js?v=202612121335';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121335';
-import { showLevelText } from './hud.js?v=202612121335';
-import { backgroundImage } from './images.js?v=202612121335';
-import { decks } from './levels/music.js?v=202612121335';
-import { resetHazards } from './hazards.js?v=202612121335';
-import { resetPowerups } from './powerups.js?v=202612121335';
-import { createExplosion } from './effects.js?v=202612121335';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121335';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612121411';
+import { G } from './state.js?v=202612121411';
+import { preloadVictoryVideo } from './screens.js?v=202612121411';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612121411';
+import { spawnBossAsteroid } from './boss.js?v=202612121411';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612121411';
+import { showLevelText } from './hud.js?v=202612121411';
+import { backgroundImage } from './images.js?v=202612121411';
+import { decks } from './levels/music.js?v=202612121411';
+import { resetHazards } from './hazards.js?v=202612121411';
+import { resetPowerups } from './powerups.js?v=202612121411';
+import { createExplosion } from './effects.js?v=202612121411';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612121411';
 
 // ===========================
 // Level Loading Function
@@ -153,27 +153,35 @@ export function switchLevelMusic(level) {
 
 // Called every couple of seconds: if the music that should be playing
 // isn't (the phone stopped it, or a switch failed), put it right.
-export function checkLevelMusic(tapped = false) {
+export function checkLevelMusic() {
   if (!G.gameStarted || G.isGameOver || G.musicHold || G.victoryScreenActive || G.celebration) return;
   const want = levelConfig(G.currentLevel).music;
   const m = G.gameMusic;
   if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
   if (m.paused) m.play().catch(() => {});
   if (!m._fadeTimer && musicLevel(m) < 0.95) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back.
-  // Stuck at the same spot while "playing" (the phone stalled loading it):
-  // nudge it, and if that doesn't work, reload the track.
-  // (A track that's still downloading isn't stuck: leave it to load.)
-  const t = m.currentTime;
-  if (!m.paused && m.readyState >= 3 && Math.abs(t - (m._lastT ?? -1)) < 0.05) m._stuck = (m._stuck || 0) + 1;
-  else m._stuck = 0;
-  m._lastT = t;
-  if (m._stuck >= (tapped ? 2 : 3)) {
-    m._stuck = 0;
-    m._kicks = (m._kicks || 0) + 1;
-    try { m.pause(); } catch (e) {}
-    if (m._kicks % 2 === 0) { const src = m.src; m.src = src; m.load(); }
-    m.play().catch(() => {});
+  // Stuck at the same spot while "playing" (the phone stalled it): only
+  // judged from samples at least 1.5 seconds apart, so several checks in a
+  // row (one tap fires three events) can never look like a stall. A track
+  // that's still downloading isn't stuck either.
+  const now = performance.now(), t = m.currentTime;
+  if (now - (m._sampleAt || 0) >= 1500) {
+    const moved = Math.abs(t - (m._lastT ?? -1)) >= 0.05;
+    m._stuck = (!m.paused && m.readyState >= 3 && !moved) ? (m._stuck || 0) + 1 : 0;
+    m._lastT = t; m._sampleAt = now;
+    if (m._stuck >= 3) {   // Truly stuck for about 4.5 seconds: nudge it, then reload if needed.
+      m._stuck = 0;
+      m._kicks = (m._kicks || 0) + 1;
+      try { m.pause(); } catch (e) {}
+      if (m._kicks % 2 === 0) { const src = m.src; m.src = src; m.load(); }
+      m.play().catch(() => {});
+    }
   }
   if (G.debugAudio !== undefined) G.debugAudio = { ctx: audioState(), track: (m.track || '').split('/').pop(), paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };
 }
-window.addEventListener('music-check', () => { if (G.gameStarted && !G.storyActive) checkLevelMusic(true); });
+// A tap only restarts music that's actually paused (phones allow it during
+// a tap); it never counts toward deciding the music is stuck.
+window.addEventListener('music-check', () => {
+  const m = G.gameMusic;
+  if (G.gameStarted && !G.storyActive && !G.musicHold && m && m.paused && !G.isGameOver && !G.victoryScreenActive) m.play().catch(() => {});
+});

@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612121335';
-import { checkAllImagesLoaded } from './assets.js?v=202612121335';
-import { levels } from './levels/index.js?v=202612121335';
+import { G } from './state.js?v=202612121411';
+import { checkAllImagesLoaded } from './assets.js?v=202612121411';
+import { levels } from './levels/index.js?v=202612121411';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
