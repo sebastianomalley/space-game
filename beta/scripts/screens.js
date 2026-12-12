@@ -1,11 +1,11 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612120826';
-import { playTitleMusic } from './audio.js?v=202612120826';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612120826';
-import { drawCover } from './effects.js?v=202612120826';
-import { fireCooldown } from './config.js?v=202612120826';
-import { highScore, saveScore } from './progress.js?v=202612120826';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120826';
+import { G } from './state.js?v=202612120830';
+import { playTitleMusic } from './audio.js?v=202612120830';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612120830';
+import { drawCover } from './effects.js?v=202612120830';
+import { fireCooldown } from './config.js?v=202612120830';
+import { highScore, saveScore } from './progress.js?v=202612120830';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612120830';
 
 // ===========================
 // Game Over Handling
