@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121624';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121624';
-import { drawCover } from './effects.js?v=202612121624';
-import { highScore, savedWorld } from './progress.js?v=202612121624';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121624';
-import { drawBoard } from './scoreboard.js?v=202612121624';
-import { titleBackgroundImage } from './images.js?v=202612121624';
-import { destroySound } from './sounds.js?v=202612121624';
+import { G } from './state.js?v=202612121638';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121638';
+import { drawCover } from './effects.js?v=202612121638';
+import { highScore, savedWorld } from './progress.js?v=202612121638';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121638';
+import { drawBoard } from './scoreboard.js?v=202612121638';
+import { titleBackgroundImage } from './images.js?v=202612121638';
+import { destroySound } from './sounds.js?v=202612121638';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -36,6 +36,25 @@ export function drawAndUpdateStars() {
 // Integrate this into the drawTitleScreen function.
 export function drawTitleScreen() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Until the photo and fonts are ready: a black screen (with three soft
+  // dots if it takes more than a moment). Then everything fades in together.
+  if (!G.titleReady) {
+    G.titleWaitStart = G.titleWaitStart || performance.now();
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (performance.now() - G.titleWaitStart > 800) {
+      const t = performance.now() / 1000, r = Math.max(3, canvas.width / 180);
+      for (let i = 0; i < 3; i++) {
+        ctx.globalAlpha = 0.25 + 0.6 * Math.max(0, Math.sin(t * 4 - i * 0.7));
+        ctx.fillStyle = '#9ff0ff';
+        ctx.beginPath(); ctx.arc(canvas.width / 2 + (i - 1) * r * 4, canvas.height / 2, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    G.menuRects = [];
+    return;
+  }
 
   // Draw background image if loaded.
   if (G.imagesLoaded.titleBackground) {
@@ -163,6 +182,12 @@ export function drawTitleScreen() {
   });
   if (burst) drawMenuBurst(now);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  // The whole screen fades in as one piece once it's ready.
+  const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
+  if (fadeIn < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - fadeIn; ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+  }
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).
@@ -182,12 +207,7 @@ function drawTitlePhoto() {
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;
   const y = upright ? canvas.height * 0.36 - h / 2 : (canvas.height - h) / 2;
-  // Fade the photo in when it first appears (no sudden pop).
-  if (!G.titlePhotoShownAt) G.titlePhotoShownAt = performance.now();
-  const fade = Math.min(1, (performance.now() - G.titlePhotoShownAt) / 500);
-  ctx.globalAlpha = fade;
   ctx.drawImage(img, x, y, w, h);
-  ctx.globalAlpha = 1;
   photo = { x, y, w, h };
   if (upright) {
     // Cover the small photo credit printed in the bottom corner (on wider
