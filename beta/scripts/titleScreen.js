@@ -1,11 +1,11 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612121325';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612121325';
-import { drawCover } from './effects.js?v=202612121325';
-import { highScore, savedWorld } from './progress.js?v=202612121325';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121325';
-import { drawBoard } from './scoreboard.js?v=202612121325';
-import { titleBackgroundImage } from './images.js?v=202612121325';
+import { G } from './state.js?v=202612121335';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612121335';
+import { drawCover } from './effects.js?v=202612121335';
+import { highScore, savedWorld } from './progress.js?v=202612121335';
+import { glowSprite, drawGlow } from './sprites.js?v=202612121335';
+import { drawBoard } from './scoreboard.js?v=202612121335';
+import { titleBackgroundImage } from './images.js?v=202612121335';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -120,7 +120,7 @@ export function drawTitleScreen() {
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   if (pick > 0) arcadeText(`TEST START: LEVEL ${pick}`, canvas.width / 2, y, '#5fe8ff');
   else if (world > 1) arcadeText(`CONTINUE: WORLD ${world}`, canvas.width / 2, y, '#5fe8ff');
-  if (world > 1 && !(pick > 0)) {
+  {   // Always shown, so there's always a clear way to start over.
     // A chunky arcade button: bright gradient face, a darker base for depth,
     // and a soft pulsing glow.
     const label = G.touchMode ? 'NEW GAME' : 'PRESS N: NEW GAME';
@@ -145,8 +145,6 @@ export function drawTitleScreen() {
     ctx.textBaseline = 'middle';
     arcadeText(label, canvas.width / 2, by + h / 2 + 2, '#ffffff');
     ctx.textBaseline = 'alphabetic';
-  } else {
-    G.newGameRect = null;
   }
 }
 

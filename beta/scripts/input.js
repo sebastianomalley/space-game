@@ -1,17 +1,17 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612121325';
-import { G } from './state.js?v=202612121325';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121325';
-import { stopTitleMusic } from './audio.js?v=202612121325';
-import { gameLoop } from './gameLoop.js?v=202612121325';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612121325';
-import { fireVictoryLaser } from './screens.js?v=202612121325';
-import { savedWorld } from './progress.js?v=202612121325';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121325';
-import { firstLevelOfWorld } from './levels/index.js?v=202612121325';
-import { showLevelBanner } from './levels.js?v=202612121325';
-import { initialsKey } from './scoreboard.js?v=202612121325';
-import { fireWeapon } from './weapons.js?v=202612121325';
+import { levels } from './levels/index.js?v=202612121335';
+import { G } from './state.js?v=202612121335';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612121335';
+import { stopTitleMusic } from './audio.js?v=202612121335';
+import { gameLoop } from './gameLoop.js?v=202612121335';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612121335';
+import { fireVictoryLaser } from './screens.js?v=202612121335';
+import { savedWorld } from './progress.js?v=202612121335';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612121335';
+import { firstLevelOfWorld } from './levels/index.js?v=202612121335';
+import { showLevelBanner } from './levels.js?v=202612121335';
+import { initialsKey } from './scoreboard.js?v=202612121335';
+import { fireWeapon } from './weapons.js?v=202612121335';
 
 // ===========================
 // Event Handlers
@@ -77,7 +77,8 @@ export async function startGame() {
   // furthest world reached. (Testing shortcut: ?level=6 starts on level 6.)
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
   const world = G.newGame ? 1 : savedWorld();
-  const first = pick >= 1 && pick <= levels.length ? pick : firstLevelOfWorld(world);
+  // New Game always means level 1, even on a test link.
+  const first = G.newGame ? 1 : pick >= 1 && pick <= levels.length ? pick : firstLevelOfWorld(world);
   G.shipMark = levels[first - 1].world;
   G.score = 0;
   if (!pick && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
@@ -94,7 +95,7 @@ export async function startGame() {
   G.gameStarted = true;
 
   // Story first: the opening for a new game, the world briefing when continuing.
-  if (!pick) {
+  if (!pick || G.newGame) {
     const pages = first === 1 ? [...INTRO, briefing(1)] : [briefing(world)];
     G.levelAdvancing = true;
     G.levelTextDisplayTime = 0;
