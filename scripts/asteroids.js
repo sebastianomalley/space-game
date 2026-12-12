@@ -1,18 +1,18 @@
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612121434';
-import { canvas, ctx } from './canvas.js?v=202612121434';
-import { targetRadius } from './config.js?v=202612121434';
-import { asteroidImages, satelliteImage } from './images.js?v=202612121434';
-import { flashTarget, loseLife } from './player.js?v=202612121434';
-import { gameOver } from './screens.js?v=202612121434';
-import { rocketHitSound } from './sounds.js?v=202612121434';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121434';
-import { hurtEffect } from './effects.js?v=202612121434';
-import { art } from './art.js?v=202612121434';
-import { createExplosion } from './effects.js?v=202612121434';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612121434';
-import { shieldBlocks } from './powerups.js?v=202612121434';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612121434';
+import { G } from './state.js?v=202612121440';
+import { canvas, ctx } from './canvas.js?v=202612121440';
+import { targetRadius } from './config.js?v=202612121440';
+import { asteroidImages, satelliteImage } from './images.js?v=202612121440';
+import { flashTarget, loseLife } from './player.js?v=202612121440';
+import { gameOver } from './screens.js?v=202612121440';
+import { rocketHitSound } from './sounds.js?v=202612121440';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612121440';
+import { hurtEffect } from './effects.js?v=202612121440';
+import { art } from './art.js?v=202612121440';
+import { createExplosion } from './effects.js?v=202612121440';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612121440';
+import { shieldBlocks } from './powerups.js?v=202612121440';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612121440';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);

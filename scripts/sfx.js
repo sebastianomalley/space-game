@@ -53,6 +53,16 @@ export class Sfx {
   play() {
     if (this._fallback) { this._fallback.currentTime = 0; return this._fallback.play(); }
     if (!this._buffer) return Promise.resolve();
+    if (ctx.state !== 'running') {
+      // Audio still waking up (first moments, or after the phone paused it):
+      // wake it, then play this sound as soon as it's ready.
+      ctx.resume().then(() => this._start()).catch(() => {});
+      return Promise.resolve();
+    }
+    return this._start();
+  }
+
+  _start() {
     this.pause(); // One voice per sound, like an <audio> element restarting.
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();

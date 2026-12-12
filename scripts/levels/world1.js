@@ -1,5 +1,5 @@
 // World 1: Near Earth. Four levels, then a boss.
-import { music } from './music.js?v=202612121434';
+import { music } from './music.js?v=202612121440';
 
 export default {
   world: 1,
@@ -13,7 +13,7 @@ export default {
   },
   { // Level 2
     goal: { destroy: 10 }, spawnRolls: 2, satelliteChance: 0.12, junkChance: 0.08, powerupEvery: 25,
-    backgroundAPI: { date: '2022-11-17' }, /* Planet Earth from Orion */
+    backgroundAPI: { date: '2022-02-06' }, /* Blue Marble Earth */
     music: music.w1,
   },
   { // Level 3

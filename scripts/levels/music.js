@@ -21,4 +21,17 @@ export const music = {
 };
 
 export const decks = [new Audio(music.w1), new Audio(music.storm)];
+// A third player just for the short boss-win fanfare, so the two music
+// players stay free (one of them already holds the next world's track).
+export const stingDeck = new Audio(music.win);
+stingDeck.preload = 'auto'; stingDeck.track = music.win;
 decks.forEach((d, i) => { d.loop = true; d.preload = 'auto'; d.track = i ? music.storm : music.w1; });
+
+// Download a track ahead of time (into the browser's cache), so it can start
+// the instant its board begins instead of waiting on the network.
+const fetched = new Set();
+export function prefetchTrack(url) {
+  if (!url || fetched.has(url)) return;
+  fetched.add(url);
+  try { fetch(url, { cache: 'force-cache' }).catch(() => fetched.delete(url)); } catch (e) { /* fine */ }
+}
