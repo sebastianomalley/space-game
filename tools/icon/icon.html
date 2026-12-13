@@ -1,0 +1,118 @@
+<!doctype html><html><head><style>
+<!-- App icon artwork. To redraw: copy assets/fonts/StarhaltSans-Bold.woff2 and assets/images/art/ships/mk1.png and mk6.png next to this file, serve the folder, and open it. Canvas "b" is the chosen icon. -->
+@font-face{font-family:"Starhalt Bold";src:url(StarhaltSans-Bold.woff2)}
+body{margin:0;background:#000}canvas{display:block}
+</style></head><body>
+<canvas id=a width=1024 height=1024></canvas><canvas id=b width=1024 height=1024></canvas><canvas id=c width=1024 height=1024></canvas><canvas id=d width=1024 height=1024></canvas><canvas id=e width=1024 height=1024></canvas>
+<script>
+const S=1024;
+function rnd(seed){return()=>((seed=Math.imul(seed^seed>>>15,seed|1)+0x6d2b79f5|0)>>>0)/4294967296}
+function space(x,seed,hue){
+  const g=x.createRadialGradient(S*.5,S*.42,0,S*.5,S*.5,S*.75);
+  g.addColorStop(0,'#2a1260');g.addColorStop(.45,'#120a34');g.addColorStop(1,'#05030f');
+  x.fillStyle=g;x.fillRect(0,0,S,S);
+  // nebula wash
+  const n=x.createRadialGradient(S*.75,S*.2,0,S*.75,S*.2,S*.55);n.addColorStop(0,'rgba(255,46,200,.28)');n.addColorStop(1,'rgba(255,46,200,0)');
+  x.fillStyle=n;x.fillRect(0,0,S,S);
+  const m=x.createRadialGradient(S*.15,S*.85,0,S*.15,S*.85,S*.5);m.addColorStop(0,'rgba(40,140,255,.25)');m.addColorStop(1,'rgba(40,140,255,0)');
+  x.fillStyle=m;x.fillRect(0,0,S,S);
+  const r=rnd(seed);
+  for(let i=0;i<220;i++){const px=r()*S,py=r()*S,s=r()<.92?r()*1.8+.6:r()*3+2;x.globalAlpha=.4+r()*.6;x.fillStyle=r()<.2?'#ffd9f5':'#fff';x.beginPath();x.arc(px,py,s,0,7);x.fill()}
+  x.globalAlpha=1;
+}
+function chromeText(x,txt,size,cx,base){
+  x.font=`${size}px "Starhalt Bold"`;x.textAlign='center';x.lineJoin='round';
+  const top=base-size*.72;
+  x.save();x.shadowColor='#ff2ec8';x.shadowBlur=size*.18;x.strokeStyle='#ff2ec8';x.lineWidth=size*.12;x.strokeText(txt,cx,base);x.shadowBlur=size*.08;x.strokeText(txt,cx,base);x.restore();x.strokeStyle='#140a3c';x.lineWidth=size*.1;x.strokeText(txt,cx,base);
+  x.strokeStyle='#fff0ff';x.lineWidth=size*.035;x.strokeText(txt,cx,base);
+  const g=x.createLinearGradient(0,top,0,base);
+  [[0,'#285ac8'],[.3,'#aadcff'],[.49,'#ffffff'],[.5,'#3c1e28'],[.62,'#c85a28'],[.85,'#ffd278'],[1,'#fffadc']].forEach(([o,c])=>g.addColorStop(o,c));
+  x.fillStyle=g;x.fillText(txt,cx,base);
+}
+function planet(x,cx,cy,r){
+  // glowing planet limb at bottom
+  const h=x.createRadialGradient(cx,cy,r*.9,cx,cy,r*1.18);h.addColorStop(0,'rgba(255,90,200,.55)');h.addColorStop(1,'rgba(255,90,200,0)');
+  x.fillStyle=h;x.beginPath();x.arc(cx,cy,r*1.18,0,7);x.fill();
+  const p=x.createLinearGradient(0,cy-r,0,cy);p.addColorStop(0,'#ffb46a');p.addColorStop(.12,'#c8503c');p.addColorStop(.4,'#3c1650');p.addColorStop(1,'#0a0618');
+  x.fillStyle=p;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+  x.strokeStyle='rgba(255,240,255,.9)';x.lineWidth=5;x.beginPath();x.arc(cx,cy,r,Math.PI*1.12,Math.PI*1.88);x.stroke();
+}
+function shield(x,cx,cy,r){
+  x.lineCap='round';
+  [[40,.08],[24,.16],[12,.35],[5,1]].forEach(([w,a])=>{x.globalAlpha=a;x.strokeStyle=a==1?'#e6fbff':'#38d8ff';x.lineWidth=w;x.beginPath();x.arc(cx,cy,r,Math.PI*1.2,Math.PI*1.8);x.stroke()});
+  x.globalAlpha=1;
+}
+function shipGlow(x,img,cx,cy,w,col){
+  const h=w*img.height/img.width;
+  x.save();x.shadowColor=col;x.shadowBlur=60;x.drawImage(img,cx-w/2,cy-h/2,w,h);x.restore();
+  x.drawImage(img,cx-w/2,cy-h/2,w,h);
+  // engine flames
+  return h;
+}
+function flame(x,cx,y,w,len){
+  const g=x.createLinearGradient(0,y,0,y+len);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(120,220,255,.9)');g.addColorStop(1,'rgba(60,120,255,0)');
+  x.fillStyle=g;x.beginPath();x.moveTo(cx-w/2,y);x.quadraticCurveTo(cx,y+len*1.1,cx+w/2,y);x.fill();
+}
+
+function sky(x,seed){
+  const g=x.createLinearGradient(0,0,0,S*.66);g.addColorStop(0,'#04020c');g.addColorStop(.55,'#1a0838');g.addColorStop(1,'#4a0f5c');
+  x.fillStyle=g;x.fillRect(0,0,S,S);
+  const r=rnd(seed);
+  for(let i=0;i<90;i++){const px=r()*S,py=r()*S*.5;x.globalAlpha=(.3+r()*.7)*(1-py/(S*.6));x.fillStyle='#fff';x.beginPath();x.arc(px,py,r()*1.6+.6,0,7);x.fill()}
+  x.globalAlpha=1;
+}
+function sun(x,cx,cy,r,hz){
+  const halo=x.createRadialGradient(cx,cy,r*.85,cx,cy,r*1.7);halo.addColorStop(0,'rgba(255,60,170,.5)');halo.addColorStop(1,'rgba(255,60,170,0)');
+  x.fillStyle=halo;x.fillRect(0,0,S,hz);
+  const o=document.createElement('canvas');o.width=o.height=S;const q=o.getContext('2d');
+  q.beginPath();q.arc(cx,cy,r,0,7);q.clip();
+  const g=q.createLinearGradient(0,cy-r,0,cy+r);g.addColorStop(0,'#fff6c2');g.addColorStop(.3,'#ffc24a');g.addColorStop(.58,'#ff4d8d');g.addColorStop(.9,'#c0179a');
+  q.fillStyle=g;q.fillRect(0,0,S,S);
+  q.globalCompositeOperation='destination-out';
+  let y=cy-r*.02,gap=r*.03,band=r*.15;
+  while(y<hz){q.fillRect(0,y,S,gap);y+=gap+band;gap*=1.35;band*=.8}
+  q.fillRect(0,hz,S,S);
+  x.drawImage(o,0,0);
+}
+function grid(x,hz){
+  x.save();
+  const fl=x.createLinearGradient(0,hz,0,S);fl.addColorStop(0,'#2a0638');fl.addColorStop(1,'#07020f');
+  x.fillStyle=fl;x.fillRect(0,hz,S,S-hz);
+  x.beginPath();x.rect(0,hz,S,S-hz);x.clip();
+  x.shadowColor='#ff2ec8';x.shadowBlur=14;x.strokeStyle='#ff4fd8';
+  const vx=S/2;
+  for(let i=-14;i<=14;i++){x.lineWidth=2.5;x.globalAlpha=.85;x.beginPath();x.moveTo(vx+i*S*.012,hz);x.lineTo(vx+i*S*.16,S);x.stroke()}
+  for(let k=1;k<14;k++){const t=k/14,yy=hz+(S-hz)*Math.pow(t,2.2);x.globalAlpha=.25+.7*t;x.lineWidth=1.5+2.5*t;x.beginPath();x.moveTo(0,yy);x.lineTo(S,yy);x.stroke()}
+  // horizon glow line
+  x.globalAlpha=1;x.shadowBlur=30;x.strokeStyle='#ffd0f4';x.lineWidth=3;x.beginPath();x.moveTo(0,hz+1);x.lineTo(S,hz+1);x.stroke();
+  // fade grid into horizon haze
+  const hz2=x.createLinearGradient(0,hz,0,hz+S*.12);hz2.addColorStop(0,'rgba(74,15,92,.9)');hz2.addColorStop(1,'rgba(74,15,92,0)');
+  x.shadowBlur=0;x.fillStyle=hz2;x.fillRect(0,hz,S,S*.12);
+  x.restore();
+}
+Promise.all([document.fonts.load('100px "Starhalt Bold"'),...['mk1.png','mk6.png'].map(s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=s}))]).then(([_,mk1,mk6])=>{
+  // A: chrome S monogram
+  let x=a.getContext('2d');space(x,7);planet(x,S*.5,S*1.55,S*.78);chromeText(x,'S',S*.78,S*.5,S*.79);
+  // B: hero ship over planet, shield arc above
+  x=b.getContext('2d');space(x,11);planet(x,S*.5,S*1.62,S*.86);
+  let w=S*.5,h=w*mk1.height/mk1.width,cy=S*.52;
+  flame(x,S*.5-w*.135,cy+h*.42,w*.12,S*.16);flame(x,S*.5+w*.135,cy+h*.42,w*.12,S*.16);
+  shipGlow(x,mk1,S*.5,cy,w,'#38d8ff');shield(x,S*.5,S*.62,S*.44);
+  // C: ship + small chrome wordmark-less: ship with chrome S behind
+  x=c.getContext('2d');space(x,23);
+  x.globalAlpha=.9;chromeText(x,'S',S*.8,S*.5,S*.8);x.globalAlpha=1;
+  w=S*.46;h=w*mk6.height/mk6.width;cy=S*.55;
+  flame(x,S*.5-w*.1,cy+h*.4,w*.1,S*.14);flame(x,S*.5+w*.1,cy+h*.4,w*.1,S*.14);
+  shipGlow(x,mk6,S*.5,cy,w,'#ffd278');
+  const HZ=S*.66;
+  // D: chrome S over striped sun and grid
+  x=d.getContext('2d');sky(x,31);sun(x,S*.5,HZ-S*.2,S*.36,HZ);grid(x,HZ);chromeText(x,'S',S*.6,S*.5,S*.78);
+  // E: ship flying into the sun
+  x=e.getContext('2d');sky(x,41);sun(x,S*.5,HZ-S*.18,S*.34,HZ);grid(x,HZ);
+  w=S*.44;h=w*mk1.height/mk1.width;cy=S*.6;
+  flame(x,S*.5-w*.135,cy+h*.42,w*.12,S*.15);flame(x,S*.5+w*.135,cy+h*.42,w*.12,S*.15);
+  x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=40;x.shadowOffsetY=20;x.drawImage(mk1,S*.5-w/2,cy-h/2,w,h);x.restore();
+  x.save();x.globalCompositeOperation='source-atop';x.restore();
+  document.title='done';
+});
+</script></body></html>
