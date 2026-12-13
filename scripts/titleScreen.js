@@ -1,12 +1,13 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612131236';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131236';
-import { drawCover } from './effects.js?v=202612131236';
-import { highScore, savedWorld } from './progress.js?v=202612131236';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131236';
-import { drawBoard } from './scoreboard.js?v=202612131236';
-import { titleBackgroundImage } from './images.js?v=202612131236';
-import { destroySound } from './sounds.js?v=202612131236';
+import { testLevel } from './edition.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131434';
+import { drawCover } from './effects.js?v=202612131434';
+import { highScore, savedWorld } from './progress.js?v=202612131434';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131434';
+import { drawBoard } from './scoreboard.js?v=202612131434';
+import { titleBackgroundImage } from './images.js?v=202612131434';
+import { destroySound } from './sounds.js?v=202612131434';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -84,7 +85,7 @@ export function drawTitleScreen() {
   // Arcade-style score panel: HI-SCORE in red over a big zero-padded number,
   // then where "start" picks up.
   const world = savedWorld(), best = highScore();
-  const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
+  const pick = testLevel();
   ctx.textAlign = 'center';
   const px = Math.min(22, canvas.width / 30, canvas.height / 40);
   // Placed lower, with room above (the logo and photo) and below (the button).

@@ -1,15 +1,18 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612131236';
-import { playTitleMusic } from './audio.js?v=202612131236';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131236';
-import { drawCover } from './effects.js?v=202612131236';
-import { fireCooldown } from './config.js?v=202612131236';
-import { shipImages } from './art.js?v=202612131236';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131236';
-import { highScore, saveScore } from './progress.js?v=202612131236';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131236';
-import { drawBankedShip } from './player.js?v=202612131236';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131236';
+import { showStory } from './story.js?v=202612131434';
+import { fadeMusic } from './sfx.js?v=202612131434';
+import { APP_STORE_URL } from './edition.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { playTitleMusic } from './audio.js?v=202612131434';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131434';
+import { drawCover } from './effects.js?v=202612131434';
+import { fireCooldown } from './config.js?v=202612131434';
+import { shipImages } from './art.js?v=202612131434';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131434';
+import { highScore, saveScore } from './progress.js?v=202612131434';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131434';
+import { drawBankedShip } from './player.js?v=202612131434';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131434';
 
 // ===========================
 // Game Over Handling
@@ -24,6 +27,48 @@ function backToTitle() {
   const url = new URL(location.href);
   url.searchParams.delete('level');
   location.replace(url.toString());
+}
+
+// End of the free version (the website), after its last free level: two
+// short pages pointing to the full game on the App Store, then (for a top
+// score) initials and the board, then back to the title.
+export function endFreeGame() {
+  if (G.freeGameOver) return;
+  G.freeGameOver = true;
+  G.levelAdvancing = true;   // Nothing new comes in.
+  G.targetAsteroids = 0; G.surviveLeft = 0;   // The level is done: don't count it again.
+  G.levelTextDisplayTime = 0;                  // No level banner behind the pages.
+  const pages = [
+    { title: 'TO BE CONTINUED', text: "You've cleared the free levels. Four more worlds and 24 more levels are waiting, all the way to the Dark Star." },
+    APP_STORE_URL
+      ? { title: 'GET THE FULL GAME', text: 'STARHALT is on the App Store for iPhone, iPad and Mac. Tap to get it.' }
+      : { title: 'COMING SOON', text: 'The full game is coming to the App Store for iPhone, iPad and Mac.' },
+  ];
+  showStory(pages, () => {
+    if (APP_STORE_URL) window.open(APP_STORE_URL, '_blank', 'noopener');
+    G.isGameOver = true; G.gameOverFlag = true;
+    if (G.gameAnimationFrameId !== null) { cancelAnimationFrame(G.gameAnimationFrameId); G.gameAnimationFrameId = null; }
+    if (G.gameMusic) fadeMusic(G.gameMusic, 0, 1500);
+    saveScore();
+    if (!qualifies(G.score)) { setTimeout(backToTitle, 800); return; }
+    startInitials(G.score, (rank) => {
+      G.boardRank = rank; G.boardAt = performance.now();
+      setTimeout(() => backToTitle(), 6000);
+    });
+    const loop = () => {
+      if (!G.initials && G.boardAt === undefined) return;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '90px "Starhalt Bold", sans-serif'; fitFont('TO BE CONTINUED', canvas.width * 0.8);
+      ctx.fillStyle = '#9ff0ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('TO BE CONTINUED', canvas.width / 2, canvas.height * 0.18);
+      ctx.restore();
+      if (G.initials) drawInitials();
+      else drawBoard(canvas.width / 2, canvas.height * 0.32, Math.min(30, canvas.width / 24), G.boardRank);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
 }
 
 export function gameOver() {

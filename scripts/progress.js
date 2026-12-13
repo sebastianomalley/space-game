@@ -1,7 +1,8 @@
 // Score, high score and saved progress (which world you've reached).
-import { G } from './state.js?v=202612131236';
-import { bestScore } from './scoreboard.js?v=202612131236';
-import { ctx } from './canvas.js?v=202612131236';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { bestScore } from './scoreboard.js?v=202612131434';
+import { ctx } from './canvas.js?v=202612131434';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = 'defender-progress';
@@ -13,7 +14,8 @@ function write(p) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode: just don't save */ }
 }
 
-export const savedWorld = () => Math.max(1, Math.min(6, read().world || 1));
+// (The free version never continues past its last free world.)
+export const savedWorld = () => Math.max(1, Math.min(fullGame() ? 6 : LAST_FREE_WORLD, read().world || 1));
 export const highScore = () => Math.max(read().highScore || 0, bestScore());
 
 // Reaching a new world unlocks it for "Continue".
