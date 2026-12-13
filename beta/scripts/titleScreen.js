@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612130749';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130749';
-import { drawCover } from './effects.js?v=202612130749';
-import { highScore, savedWorld } from './progress.js?v=202612130749';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
-import { drawBoard } from './scoreboard.js?v=202612130749';
-import { titleBackgroundImage } from './images.js?v=202612130749';
-import { destroySound } from './sounds.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
+import { drawCover } from './effects.js?v=202612130933';
+import { highScore, savedWorld } from './progress.js?v=202612130933';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
+import { drawBoard } from './scoreboard.js?v=202612130933';
+import { titleBackgroundImage } from './images.js?v=202612130933';
+import { destroySound } from './sounds.js?v=202612130933';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -63,7 +63,7 @@ export function drawTitleScreen() {
   gradient.addColorStop(0.5, `hsl(${(baseHue + 120) % 360}, 100%, 50%)`);
   gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
 
-  ctx.font = '170px "Nasalization", sans-serif';
+  ctx.font = '170px "Starhalt Bold", sans-serif';
   fitFont("DEFENDER", canvas.width * 0.74);   // Room at the edges, a touch narrower than Saturn.
   ctx.textAlign = 'center';
 
@@ -96,7 +96,7 @@ export function drawTitleScreen() {
 
   // Blinking prompt text (unchanged).
   if (G.loading) {
-    ctx.font = '30px "Nasalization", sans-serif';
+    ctx.font = '30px "Starhalt", sans-serif';
     outlinedText("LOADING\u2026", canvas.width / 2, promptY());
   } else if (G.touchMode && !G.soundReady) {
     // Pale cyan with a soft pulse and a little speaker, so it reads at a glance.

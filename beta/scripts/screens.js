@@ -1,15 +1,15 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612130749';
-import { playTitleMusic } from './audio.js?v=202612130749';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130749';
-import { drawCover } from './effects.js?v=202612130749';
-import { fireCooldown } from './config.js?v=202612130749';
-import { shipImages } from './art.js?v=202612130749';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
-import { highScore, saveScore } from './progress.js?v=202612130749';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612130749';
-import { drawBankedShip } from './player.js?v=202612130749';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { playTitleMusic } from './audio.js?v=202612130933';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
+import { drawCover } from './effects.js?v=202612130933';
+import { fireCooldown } from './config.js?v=202612130933';
+import { shipImages } from './art.js?v=202612130933';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
+import { highScore, saveScore } from './progress.js?v=202612130933';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612130933';
+import { drawBankedShip } from './player.js?v=202612130933';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612130933';
 
 // ===========================
 // Game Over Handling
@@ -56,7 +56,7 @@ export function gameOver() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   // Draw "Game Over" text.
-  ctx.font = '140px "Nasalization", sans-serif';
+  ctx.font = '140px "Starhalt Bold", sans-serif';
   fitFont("GAME OVER", canvas.width * 0.92);
   ctx.fillStyle = 'red';
   ctx.textAlign = 'center';
@@ -86,7 +86,7 @@ export function gameOver() {
         if (!G.initials && G.boardAt === undefined) return;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.font = '90px "Nasalization", sans-serif'; fitFont('GAME OVER', canvas.width * 0.7);
+        ctx.font = '90px "Starhalt Bold", sans-serif'; fitFont('GAME OVER', canvas.width * 0.7);
         ctx.fillStyle = 'red'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('GAME OVER', canvas.width / 2, canvas.height * 0.18);
         ctx.restore();
@@ -147,7 +147,7 @@ export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
   ctx.globalAlpha = alpha;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `${size}px "Nasalization", sans-serif`;
+  ctx.font = `${size}px "Starhalt Bold", sans-serif`;
   fitFont(m.text, W * 0.88);
   const h = parseInt(ctx.font, 10);
   ctx.translate(x, y); ctx.scale(scale, scale);
@@ -324,7 +324,7 @@ function drawVictoryText(t, frameCount) {
   const words = 1 - fadeIn(t, LAP_START - 0.8, 0.8);   // Everything fades for the victory lap.
   if (words > 0.01) {
   ctx.globalAlpha = pop * words;
-  ctx.font = '130px "Nasalization", sans-serif';
+  ctx.font = '130px "Starhalt Bold", sans-serif';
   fitFont('CONGRATULATIONS!!', W * 0.9);
   ctx.translate(W / 2, H * 0.27); ctx.scale(scale, scale);
   ctx.shadowColor = 'rgba(255, 255, 255, 0.6)'; ctx.shadowBlur = 25;
@@ -343,7 +343,7 @@ function drawVictoryText(t, frameCount) {
   ];
   const START = 1.5, EACH = 2.8;
   // All three lines share one size: the size the longest one fits at.
-  ctx.font = '76px "Nasalization", sans-serif';
+  ctx.font = '76px "Starhalt Bold", sans-serif';
   const longest = MSG.reduce((a, m) => (m.text.length > a.length ? m.text : a), '');
   fitFont(longest, W * 0.88);
   const msgSize = parseInt(ctx.font, 10);

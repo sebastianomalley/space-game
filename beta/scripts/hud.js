@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612130749';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130749';
-import { maxRocketHealth } from './config.js?v=202612130749';
-import { targetImage } from './images.js?v=202612130749';
-import { isBossLevel } from './levels/index.js?v=202612130749';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612130749';
-import { shipImage, shipSize } from './ship.js?v=202612130749';
-import { rocketHitSound } from './sounds.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
+import { maxRocketHealth } from './config.js?v=202612130933';
+import { targetImage } from './images.js?v=202612130933';
+import { isBossLevel } from './levels/index.js?v=202612130933';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612130933';
+import { shipImage, shipSize } from './ship.js?v=202612130933';
+import { rocketHitSound } from './sounds.js?v=202612130933';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -46,7 +46,7 @@ export function drawRocketHealthBar() {
   gradient.addColorStop(0, "#001f3f"); // Deep Space Blue.
   gradient.addColorStop(0.5, "#00aced"); // Light Astral Blue.
   gradient.addColorStop(1, "#FF4136"); // Mars Red.
-  ctx.font = '60px "Nasalization", sans-serif';
+  ctx.font = '60px "Starhalt Bold", sans-serif';
   ctx.fillStyle = gradient;
   ctx.textAlign = 'center';
   ctx.fillText('DEFENDER', canvas.width / 2, textY);
@@ -107,10 +107,10 @@ function paintCountersNarrow(c) {
   const left = `Destroyed: ${G.asteroidsDestroyed}`;
   const right = `${surviving ? 'Survive' : 'Remaining'}: ${remaining}`;
   const W = canvas.width, edge = 24, room = W / 2 - edge - 16;
-  c.font = '52px "Nasalization", sans-serif';
+  c.font = '52px "Starhalt", sans-serif';
   // Same size for both sides: fit the wider one (with room for 2-digit numbers).
   const widest = Math.max(c.measureText(left.replace(/\d+$/, '00')).width, c.measureText(right.replace(/\d+$/, '00')).width);
-  if (widest > room) c.font = (52 * room / widest).toFixed(1) + 'px "Nasalization", sans-serif';
+  if (widest > room) c.font = (52 * room / widest).toFixed(1) + 'px "Starhalt", sans-serif';
   const g = c.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, 'cyan'); g.addColorStop(0.5, 'magenta'); g.addColorStop(1, 'yellow');
   c.fillStyle = g;
@@ -135,7 +135,7 @@ function paintCounters(ctx) {
   gradient.addColorStop(0, 'cyan');
   gradient.addColorStop(0.5, 'magenta');
   gradient.addColorStop(1, 'yellow');
-  ctx.font = '60px "Nasalization", sans-serif';
+  ctx.font = '60px "Starhalt Bold", sans-serif';
   ctx.fillStyle = gradient;
 
   if (isBossLevel(G.currentLevel)) {
@@ -150,7 +150,7 @@ function paintCounters(ctx) {
     const centerX = canvas.width / 2;
     const topSection = canvas.height * 0.07; // 7% from the top, adjust as needed.
 
-    ctx.font = '80px "Nasalization", sans-serif'; // Ensure the font is loaded and consistent.  Double check on other systems for Nasalization.
+    ctx.font = '80px "Starhalt Bold", sans-serif';
     // Narrow screens: shrink so "Remaining: 00" still ends inside the right edge.
     const roomRight = canvas.width * 0.24 - 30;
     const needRight = ctx.measureText("Remaining: ").width / 2 + ctx.measureText("00").width;
@@ -217,7 +217,7 @@ export function drawLevelOverlayText() {
     gradient.addColorStop(0, "orange");
     gradient.addColorStop(1, "yellow");
     gradient.addColorStop(.5, "red");
-    ctx.font = '120px "Nasalization", sans-serif';
+    ctx.font = '120px "Starhalt Bold", sans-serif';
     fitTo(ctx, G.levelText, W * 0.85);
     ctx.fillStyle = gradient;
     ctx.textAlign = 'center';
@@ -227,7 +227,7 @@ export function drawLevelOverlayText() {
     ctx.strokeText(G.levelText, 0, 0);
     // Second line: what to do on this level, or the boss's name.
     if (G.levelSubText) {
-      ctx.font = '56px "Nasalization", sans-serif';
+      ctx.font = '56px "Starhalt Bold", sans-serif';
       fitTo(ctx, G.levelSubText, W * 0.85);
       ctx.fillStyle = 'white';
       ctx.fillText(G.levelSubText, 0, 90);

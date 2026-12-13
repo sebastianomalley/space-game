@@ -3,7 +3,7 @@
 // time) after the first visit, even when NASA's servers are slow.
 const CACHE = 'defender-photos-v4';
 // (Also the DEFENDER logo font's website, so the logo is ready right away too.)
-const PHOTO_HOSTS = ['images.weserv.nl', 'assets.science.nasa.gov', 'web.archive.org', 'apod.nasa.gov', 'fonts.cdnfonts.com'];
+const PHOTO_HOSTS = ['images.weserv.nl', 'assets.science.nasa.gov', 'web.archive.org', 'apod.nasa.gov'];
 const MAX_PHOTOS = 60;
 
 self.addEventListener('install', () => self.skipWaiting());

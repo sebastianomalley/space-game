@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612130749';
-import { canvas, resizeCanvas } from './canvas.js?v=202612130749';
-import { numStars } from './config.js?v=202612130749';
-import { levels } from './levels/index.js?v=202612130749';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612130749';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612130749';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612130749';
-import { unlockTitleMusic } from './audio.js?v=202612130749';
-import { animate } from './titleScreen.js?v=202612130749';
-import { drawTargetNormal } from './player.js?v=202612130749';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612130749';
-import { setupTouch } from './touch.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { canvas, resizeCanvas } from './canvas.js?v=202612130933';
+import { numStars } from './config.js?v=202612130933';
+import { levels } from './levels/index.js?v=202612130933';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612130933';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612130933';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612130933';
+import { unlockTitleMusic } from './audio.js?v=202612130933';
+import { animate } from './titleScreen.js?v=202612130933';
+import { drawTargetNormal } from './player.js?v=202612130933';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612130933';
+import { setupTouch } from './touch.js?v=202612130933';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -19,6 +19,16 @@ let arcadeFont = Promise.resolve();
 try {
   const arcade = new FontFace('Arcade', 'url(assets/fonts/PressStart2P.woff2)');
   arcadeFont = arcade.load().then((f) => document.fonts.add(f)).catch(() => {});
+} catch (e) { /* older browsers: falls back to the regular font */ }
+// The game's own font, Starhalt Sans (drawn for this game by A Digital Media
+// Studio, source in tools/font). Bold is its own family name so canvas code
+// can still read the size from ctx.font.
+let gameFont = Promise.resolve();
+try {
+  gameFont = Promise.all([
+    ['Starhalt', 'StarhaltSans-Regular'], ['Starhalt Bold', 'StarhaltSans-Bold'],
+  ].map(([family, file]) => new FontFace(family, `url(assets/fonts/${file}.woff2)`).load()
+    .then((f) => document.fonts.add(f)).catch(() => {})));
 } catch (e) { /* older browsers: falls back to the regular font */ }
 
 // Saves NASA photos on this device after the first visit (see sw.js).
@@ -33,8 +43,6 @@ if (new URLSearchParams(location.search).has('audio')) G.debugAudio = null; // ?
 
 // Protective onload.
 window.addEventListener('load', function () {
-  // Ensure the font is loaded.
-  document.fonts.load('10pt "Nasalization"');
 
   satelliteImage.src = 'assets/images/art/hazards/satellite.png';
 
@@ -83,7 +91,7 @@ window.addEventListener('load', function () {
     Promise.all([
       fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground', upright),
       arcadeFont,
-      document.fonts.load('10pt "Nasalization"').catch(() => {}),
+      gameFont,
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).then(() => { G.titleReady = performance.now(); });

@@ -3,7 +3,7 @@ body, html {
     padding: 0;
     overflow: hidden; /* Prevents scrolling. */
     background-color: black;
-    font-family: 'Nasalization', sans-serif;
+    font-family: 'Starhalt', sans-serif;
 }
 
 #canvas-container {
