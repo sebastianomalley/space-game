@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612130933';
-import { canvas, ctx } from './canvas.js?v=202612130933';
-import { worlds } from './levels/index.js?v=202612130933';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612130933';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130933';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
-import { arrival } from './sfx.js?v=202612130933';
+import { G } from './state.js?v=202612130940';
+import { canvas, ctx } from './canvas.js?v=202612130940';
+import { worlds } from './levels/index.js?v=202612130940';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612130940';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130940';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130940';
+import { arrival } from './sfx.js?v=202612130940';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {
@@ -30,7 +30,7 @@ export const INTRO = [
 ];
 export const ENDING = [
   { title: 'THE SURGE IS OVER', text: 'The black hole is quiet, and the debris drifts harmlessly by. Earth is safe.' },
-  { title: 'THANK YOU, DEFENDER', text: 'Every rock, every satellite, every storm. You held the line.' },
+  { title: 'THANK YOU, PILOT', text: 'Every rock, every satellite, every storm. You held the line.' },
 ];
 export const briefing = (world) => {
   const w = worlds[world - 1];
@@ -217,9 +217,9 @@ function drawUpgrade(page, age, W, H) {
   ctx.fillStyle = g;
   ctx.fillText('SHIP UPGRADED', W / 2, H * 0.66);
   ctx.shadowBlur = 0;
-  fitTitle(`DEFENDER ${MARK_NAMES[page.mark]}`, W * 0.85, Math.min(44, W / 16));
+  fitTitle(`STARHALT ${MARK_NAMES[page.mark]}`, W * 0.85, Math.min(44, W / 16));
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`DEFENDER ${MARK_NAMES[page.mark]}`, W / 2, H * 0.66 + 60);
+  ctx.fillText(`STARHALT ${MARK_NAMES[page.mark]}`, W / 2, H * 0.66 + 60);
   ctx.font = `${Math.min(32, W / 24)}px sans-serif`;
   ctx.fillStyle = 'rgba(255, 225, 160, 0.95)';
   ctx.fillText(MARK_PERKS[page.mark], W / 2, H * 0.66 + 108);
@@ -293,7 +293,7 @@ export function drawStory() {
   const hs = Math.min(15, W / 48);
   ctx.font = `${hs}px "Arcade", monospace`;
   ctx.fillStyle = `rgb(${acc})`;
-  ctx.fillText(theme ? 'INCOMING TRANSMISSION' : 'DEFENDER LOG', W / 2, py + hs * 2.2);
+  ctx.fillText(theme ? 'INCOMING TRANSMISSION' : 'STARHALT LOG', W / 2, py + hs * 2.2);
   // Body, typed out.
   ctx.font = `${fs}px "Starhalt", sans-serif`;
   ctx.fillStyle = '#eef6ff';

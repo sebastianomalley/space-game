@@ -1,12 +1,12 @@
-// The title screen: drifting starfield, rainbow DEFENDER logo, blinking prompt.
-import { G } from './state.js?v=202612130933';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
-import { drawCover } from './effects.js?v=202612130933';
-import { highScore, savedWorld } from './progress.js?v=202612130933';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
-import { drawBoard } from './scoreboard.js?v=202612130933';
-import { titleBackgroundImage } from './images.js?v=202612130933';
-import { destroySound } from './sounds.js?v=202612130933';
+// The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
+import { G } from './state.js?v=202612130940';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130940';
+import { drawCover } from './effects.js?v=202612130940';
+import { highScore, savedWorld } from './progress.js?v=202612130940';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130940';
+import { drawBoard } from './scoreboard.js?v=202612130940';
+import { titleBackgroundImage } from './images.js?v=202612130940';
+import { destroySound } from './sounds.js?v=202612130940';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -53,46 +53,7 @@ export function drawTitleScreen() {
   // Draw the stars first.
   drawAndUpdateStars();
 
-  // Return to the original hue cycling logic for the gradient.
-  const speedFactor = 1; // Controls how fast hues cycle.
-  const baseHue = (G.frameCount * speedFactor) % 360;
-
-  // Create the HSL-based gradient for a pinwheel rainbow effect.
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, `hsl(${baseHue}, 100%, 50%)`);
-  gradient.addColorStop(0.5, `hsl(${(baseHue + 120) % 360}, 100%, 50%)`);
-  gradient.addColorStop(1, `hsl(${(baseHue + 240) % 360}, 100%, 50%)`);
-
-  ctx.font = '170px "Starhalt Bold", sans-serif';
-  fitFont("DEFENDER", canvas.width * 0.74);   // Room at the edges, a touch narrower than Saturn.
-  ctx.textAlign = 'center';
-
-  // Draw text at center without scaling.
-  ctx.save();
-  ctx.translate(canvas.width / 2, promptY() - 60);
-
-  // Glow: soft colored outlines layered behind the letters. (A canvas
-  // shadow blur looked the same on computers but drew a visible box on
-  // iPhones, and cost more to draw every frame.)
-  ctx.lineJoin = 'round';
-  const glow = `hsl(${(baseHue + 60) % 360}, 100%, 50%)`;
-  ctx.strokeStyle = glow;
-  [[30, 0.10], [22, 0.16], [14, 0.26]].forEach(([width, alpha]) => {
-    ctx.globalAlpha = alpha;
-    ctx.lineWidth = width;
-    ctx.strokeText("DEFENDER", 0, 0);
-  });
-  ctx.globalAlpha = 1;
-
-  ctx.fillStyle = gradient;
-  ctx.fillText("DEFENDER", 0, 0);
-
-  // Outline the text for better readability.
-  ctx.strokeStyle = "black";
-  ctx.lineWidth = 6;
-  ctx.strokeText("DEFENDER", 0, 0);
-
-  ctx.restore();
+  drawLogo();
 
   // Blinking prompt text (unchanged).
   if (G.loading) {
@@ -138,7 +99,7 @@ export function drawTitleScreen() {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   // The menu, Contra style: CONTINUE above START NEW GAME, centered, both in
-  // the same style. Each word cycles through the DEFENDER logo's rainbow with
+  // the same style. Each word cycles through a rainbow with
   // a light sweeping across it. Tap (or click) either one and it bursts into
   // pixels, then the game starts. On a computer the up/down keys pick one
   // (the other is dimmed) and Enter bursts it.
@@ -224,8 +185,81 @@ function drawTitlePhoto() {
   }
 }
 
+// The STARHALT logo: 80s chrome letters (a blue sky top, a hard horizon, a
+// sunset bottom) with a dark edge, a thin bright rim and a pink glow, and
+// the tagline under it. Drawn once to a side canvas for each size and reused
+// every frame; a band of light sweeps across it every few seconds.
+const TAGLINE = 'NOTHING GETS THROUGH.';
+let logoCache = null;
+function buildLogo(size) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = `${size}px "Starhalt Bold", sans-serif`;
+  x.font = font;
+  const spacing = size * 0.07;
+  if ('letterSpacing' in x) x.letterSpacing = `${spacing}px`;
+  const w = x.measureText('STARHALT').width, pad = size * 0.5;
+  c.width = Math.ceil(w + pad * 2); c.height = Math.ceil(size * 1.0 + pad * 2);
+  x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${spacing}px`;
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+  const cx = c.width / 2, base = pad + size * 0.72, top = base - size * 0.72;
+  // Pink glow: soft layered outlines (cheaper and cleaner than shadowBlur on iPhones).
+  x.strokeStyle = '#ff2ec8';
+  [[size * 0.42, 0.06], [size * 0.3, 0.1], [size * 0.2, 0.16], [size * 0.12, 0.28]].forEach(([lw, a]) => {
+    x.globalAlpha = a; x.lineWidth = lw; x.strokeText('STARHALT', cx, base);
+  });
+  x.globalAlpha = 1;
+  // Dark edge, then a thin bright rim just inside it.
+  x.strokeStyle = '#140a3c'; x.lineWidth = size * 0.1; x.strokeText('STARHALT', cx, base);
+  x.strokeStyle = '#fff0ff'; x.lineWidth = size * 0.035; x.strokeText('STARHALT', cx, base);
+  // Chrome fill.
+  const g = x.createLinearGradient(0, top, 0, base);
+  [[0, '#285ac8'], [0.3, '#aadcff'], [0.49, '#ffffff'], [0.5, '#3c1e28'], [0.62, '#c85a28'], [0.85, '#ffd278'], [1, '#fffadc']]
+    .forEach(([o, col]) => g.addColorStop(o, col));
+  x.fillStyle = g; x.fillText('STARHALT', cx, base);
+  return { c, size, base, cx };
+}
+function drawLogo() {
+  ctx.save();
+  ctx.font = '170px "Starhalt Bold", sans-serif';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${170 * 0.07}px`;
+  fitFont('STARHALT', canvas.width * 0.74);   // Room at the edges, a touch narrower than Saturn.
+  const size = Math.round(parseFloat(ctx.font.match(/([\d.]+)px/)[1]));
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+  if (!logoCache || logoCache.size !== size) logoCache = buildLogo(size);
+  const L = logoCache;
+  const tag = Math.max(Math.round(size * 0.13), Math.round(Math.min(14, canvas.width / 30)));
+  const baseY = promptY() - 60 - tag * 1.4;
+  const x0 = canvas.width / 2 - L.cx, y0 = baseY - L.base;
+  ctx.drawImage(L.c, x0, y0);
+
+  // The light sweep: a soft white band crossing the letters for 0.9 s every 6 s.
+  const t = (performance.now() % 6000) / 900;
+  if (t < 1) {
+    if (!L.sweep) { L.sweep = document.createElement('canvas'); L.sweep.width = L.c.width; L.sweep.height = L.c.height; }
+    const s = L.sweep.getContext('2d');
+    s.globalCompositeOperation = 'source-over';
+    s.clearRect(0, 0, L.sweep.width, L.sweep.height);
+    s.drawImage(L.c, 0, 0);
+    s.globalCompositeOperation = 'source-atop';
+    const bx = -L.c.width * 0.2 + t * L.c.width * 1.4, bw = L.size * 0.9;
+    const bg = s.createLinearGradient(bx - bw, 0, bx + bw, 0);
+    bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(0.5, 'rgba(255,255,255,0.55)'); bg.addColorStop(1, 'rgba(255,255,255,0)');
+    s.fillStyle = bg; s.fillRect(0, 0, L.sweep.width, L.sweep.height);
+    ctx.save(); ctx.globalAlpha = Math.sin(t * Math.PI); ctx.drawImage(L.sweep, x0, y0); ctx.restore();
+  }
+
+  // Tagline.
+  ctx.save();
+  ctx.font = `${tag}px "Arcade", monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${tag * 0.15}px`;
+  arcadeText(TAGLINE, canvas.width / 2, baseY + tag * 1.7, '#ff78dc');
+  ctx.restore();
+}
+
 // Height of the "Tap to defend" line. On phones it sits in the dark lower
-// part of Saturn, with DEFENDER just above; on computers it stays where it
+// part of Saturn, with STARHALT just above; on computers it stays where it
 // always was.
 function promptY() {
   const upright = canvas.height > canvas.width;

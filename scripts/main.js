@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612130933';
-import { canvas, resizeCanvas } from './canvas.js?v=202612130933';
-import { numStars } from './config.js?v=202612130933';
-import { levels } from './levels/index.js?v=202612130933';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612130933';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612130933';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612130933';
-import { unlockTitleMusic } from './audio.js?v=202612130933';
-import { animate } from './titleScreen.js?v=202612130933';
-import { drawTargetNormal } from './player.js?v=202612130933';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612130933';
-import { setupTouch } from './touch.js?v=202612130933';
+import { G } from './state.js?v=202612130940';
+import { canvas, resizeCanvas } from './canvas.js?v=202612130940';
+import { numStars } from './config.js?v=202612130940';
+import { levels } from './levels/index.js?v=202612130940';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612130940';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612130940';
+import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612130940';
+import { unlockTitleMusic } from './audio.js?v=202612130940';
+import { animate } from './titleScreen.js?v=202612130940';
+import { drawTargetNormal } from './player.js?v=202612130940';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612130940';
+import { setupTouch } from './touch.js?v=202612130940';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -49,7 +49,7 @@ window.addEventListener('load', function () {
   // Load all asteroid images.
   for (let i = 1; i <= 3; i++) {
     const img = new Image();
-    img.src = `assets/images/art/hazards/rock${i}.png`; // Original DEFENDER art.
+    img.src = `assets/images/art/hazards/rock${i}.png`; // Original STARHALT art.
     img.onload = () => {
       G.imagesLoaded[`asteroid${i}`] = true;
       checkAllImagesLoaded();

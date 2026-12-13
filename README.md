@@ -1,16 +1,16 @@
-# Defender Space Game
+# STARHALT
 
-![Defender Icon](assets/images/rocket.png)
+![STARHALT Icon](assets/images/rocket.png)
 
 ## Introduction
 
-The Defender Space Game is an action-packed, arcade-style shooter set in outer space. Players pilot a spaceship through multiple levels, fending off waves of enemies, dodging obstacles, and striving for high scores. Originally developed as a standalone experience, the integration with the NASA APOD image gallery has now brought dynamic, customizable backgrounds to each level, enhancing the game's visual appeal and replay value.
+The STARHALT is an action-packed, arcade-style shooter set in outer space. Players pilot a spaceship through multiple levels, fending off waves of enemies, dodging obstacles, and striving for high scores. Originally developed as a standalone experience, the integration with the NASA APOD image gallery has now brought dynamic, customizable backgrounds to each level, enhancing the game's visual appeal and replay value.
 
 ---
 
 ## Background (Context)
 
-The Defender game was created to challenge players with fast-paced, skill-based combat in a vibrant interstellar environment. While the core gameplay worked well, the static backgrounds felt repetitive. By integrating with the NASA APOD gallery, players can now personalize each gameplay session by choosing unique cosmic imagery as their level backdrops—making each run feel fresh and immersive.
+STARHALT was created to challenge players with fast-paced, skill-based combat in a vibrant interstellar environment. While the core gameplay worked well, the static backgrounds felt repetitive. By integrating with the NASA APOD gallery, players can now personalize each gameplay session by choosing unique cosmic imagery as their level backdrops—making each run feel fresh and immersive.
 
 Key motivations for this enhancement include:
 
@@ -40,7 +40,7 @@ Key motivations for this enhancement include:
   - Visual and audio feedback (flashing objects, alarm sounds, explosions) inform the player of hits and damage taken.
 
 - **Custom Backgrounds from NASA APOD:**  
-  Personalize each level's background by selecting images in the NASA APOD gallery companion app. The Defender game reads these selections and displays them as level backdrops.
+  Personalize each level's background by selecting images in the NASA APOD gallery companion app. STARHALT reads these selections and displays them as level backdrops.
 
 - **Score & Persistence:**  
   Although traditional score tracking is minimal, the primary goal is survival and defeating enemies. Locally stored backgrounds ensure that each subsequent play session can maintain user-selected imagery.
@@ -53,7 +53,7 @@ Key motivations for this enhancement include:
    No special setup required. Simply open `index.html` in a modern web browser (Chrome, Firefox, Safari, or Edge).
 
 2. **No Additional Dependencies:**  
-   The Defender game runs on vanilla HTML, CSS, and JavaScript. No extra build tools or packages are needed.
+   STARHALT runs on vanilla HTML, CSS, and JavaScript. No extra build tools or packages are needed.
 
 3. **Optional NASA APOD Integration:**  
    If you have the NASA APOD gallery integrated alongside this game, any backgrounds you set there will appear here. Otherwise, the game defaults to its original backgrounds.
@@ -84,10 +84,10 @@ Key motivations for this enhancement include:
 When the NASA APOD gallery is available:
 
 - **Applying Backgrounds:**  
-  After selecting and applying an APOD image to a particular level in the gallery, simply load or refresh the Defender game. The chosen APOD image will replace the default background for that level.
+  After selecting and applying an APOD image to a particular level in the gallery, simply load or refresh STARHALT. The chosen APOD image will replace the default background for that level.
 
 - **Persistent Customization:**  
-  The NASA APOD gallery stores user-selected backgrounds in local storage. The Defender game reads these values, ensuring each session can start with your chosen cosmic imagery already in place.
+  The NASA APOD gallery stores user-selected backgrounds in local storage. STARHALT reads these values, ensuring each session can start with your chosen cosmic imagery already in place.
 
 ---
 
@@ -154,6 +154,6 @@ This project showcases several front-end development concepts:
 
 ## Conclusion
 
-The Defender Space Game provides a classic arcade shooter experience infused with modern flexibility. With integration to the NASA APOD gallery, players can tailor their interstellar playground with stunning, real-world astronomical imagery—bridging the gap between pure entertainment and a subtle educational element. As the project evolves, enhancements like closures, more varied enemies, and online features can further enrich this cosmic experience.
+The STARHALT provides a classic arcade shooter experience infused with modern flexibility. With integration to the NASA APOD gallery, players can tailor their interstellar playground with stunning, real-world astronomical imagery—bridging the gap between pure entertainment and a subtle educational element. As the project evolves, enhancements like closures, more varied enemies, and online features can further enrich this cosmic experience.
 
 Enjoy defending the cosmos and discovering new vistas among the stars!

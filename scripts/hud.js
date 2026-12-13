@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612130933';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
-import { maxRocketHealth } from './config.js?v=202612130933';
-import { targetImage } from './images.js?v=202612130933';
-import { isBossLevel } from './levels/index.js?v=202612130933';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612130933';
-import { shipImage, shipSize } from './ship.js?v=202612130933';
-import { rocketHitSound } from './sounds.js?v=202612130933';
+import { G } from './state.js?v=202612130940';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130940';
+import { maxRocketHealth } from './config.js?v=202612130940';
+import { targetImage } from './images.js?v=202612130940';
+import { isBossLevel } from './levels/index.js?v=202612130940';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612130940';
+import { shipImage, shipSize } from './ship.js?v=202612130940';
+import { rocketHitSound } from './sounds.js?v=202612130940';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -41,7 +41,7 @@ export function drawRocketHealthBar() {
   ctx.lineWidth = 2;
   ctx.strokeRect((canvas.width - barWidth) / 2, barY, barWidth, barHeight);
 
-  // "DEFENDER" label below the bar (your ship's hull).
+  // "STARHALT" label below the bar (your ship's hull).
   const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
   gradient.addColorStop(0, "#001f3f"); // Deep Space Blue.
   gradient.addColorStop(0.5, "#00aced"); // Light Astral Blue.
@@ -49,7 +49,7 @@ export function drawRocketHealthBar() {
   ctx.font = '60px "Starhalt Bold", sans-serif';
   ctx.fillStyle = gradient;
   ctx.textAlign = 'center';
-  ctx.fillText('DEFENDER', canvas.width / 2, textY);
+  ctx.fillText('STARHALT', canvas.width / 2, textY);
 }
 
 /**
