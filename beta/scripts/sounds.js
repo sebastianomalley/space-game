@@ -1,6 +1,6 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
-import { Sfx } from './sfx.js?v=202612131011';
+import { Sfx } from './sfx.js?v=202612131014';
 export const laserSound = new Sfx('assets/sound_fx/laser3.wav');
 export const hitSound = new Sfx('assets/sound_fx/hit_sound.wav');
 hitSound.volume = 1.0;
@@ -20,7 +20,7 @@ flashSound.volume = 1.0;
 export const titleMusic = new Audio('assets/sound_fx/ost/title.mp3?v=3');
 titleMusic.loop = true; // Loop during the title screen.
 titleMusic.volume = 0.4;
-queueMicrotask(() => import('./sfx.js?v=202612131011').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
+queueMicrotask(() => import('./sfx.js?v=202612131014').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
 
 export const gameOverSound = new Audio('assets/sound_fx/theme3.wav');
 gameOverSound.volume = 0.4;

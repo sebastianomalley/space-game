@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612131011';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131011';
-import { drawCover } from './effects.js?v=202612131011';
-import { highScore, savedWorld } from './progress.js?v=202612131011';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131011';
-import { drawBoard } from './scoreboard.js?v=202612131011';
-import { titleBackgroundImage } from './images.js?v=202612131011';
-import { destroySound } from './sounds.js?v=202612131011';
+import { G } from './state.js?v=202612131014';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131014';
+import { drawCover } from './effects.js?v=202612131014';
+import { highScore, savedWorld } from './progress.js?v=202612131014';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131014';
+import { drawBoard } from './scoreboard.js?v=202612131014';
+import { titleBackgroundImage } from './images.js?v=202612131014';
+import { destroySound } from './sounds.js?v=202612131014';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -201,10 +201,8 @@ function drawTitlePhoto() {
 }
 
 // The STARHALT logo: 80s chrome letters (a blue sky top, a hard horizon, a
-// sunset bottom) with a dark edge, a thin bright rim and a pink glow, and
-// the tagline under it. Drawn once to a side canvas for each size and reused
+// sunset bottom) with a dark edge, a thin bright rim and a pink glow. Drawn once to a side canvas for each size and reused
 // every frame; a band of light sweeps across it every few seconds.
-const TAGLINE = 'NOTHING GETS THROUGH.';
 let logoCache = null;
 function buildLogo(size) {
   const c = document.createElement('canvas'), x = c.getContext('2d');
@@ -243,8 +241,7 @@ function drawLogo() {
   ctx.restore();
   if (!logoCache || logoCache.size !== size) logoCache = buildLogo(size);
   const L = logoCache;
-  const tag = Math.max(Math.round(size * 0.13), Math.round(Math.min(14, canvas.width / 30)));
-  const baseY = promptY() - 60 - tag * 2.2;
+  const baseY = promptY() - 60;
   const x0 = canvas.width / 2 - L.cx, y0 = baseY - L.base;
   ctx.drawImage(L.c, x0, y0);
 
@@ -264,13 +261,6 @@ function drawLogo() {
     ctx.save(); ctx.globalAlpha = Math.sin(t * Math.PI); ctx.drawImage(L.sweep, x0, y0); ctx.restore();
   }
 
-  // Tagline.
-  ctx.save();
-  ctx.font = `${tag}px "Arcade", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if ('letterSpacing' in ctx) ctx.letterSpacing = `${tag * 0.15}px`;
-  arcadeText(TAGLINE, canvas.width / 2, baseY + tag * 2.6, '#ff78dc');   // A clear gap under the logo.
-  ctx.restore();
 }
 
 // Height of the "Tap to defend" line. On phones it sits in the dark lower
