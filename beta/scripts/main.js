@@ -1,17 +1,17 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612131014';
-import { canvas, resizeCanvas } from './canvas.js?v=202612131014';
-import { numStars } from './config.js?v=202612131014';
-import { levels } from './levels/index.js?v=202612131014';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612131014';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612131014';
-import { resolveBackground, levelBackgroundDate, fetchImage } from './backgrounds.js?v=202612131014';
-import { unlockTitleMusic } from './audio.js?v=202612131014';
-import { animate } from './titleScreen.js?v=202612131014';
-import { drawTargetNormal } from './player.js?v=202612131014';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612131014';
-import { setupTouch } from './touch.js?v=202612131014';
+import { G } from './state.js?v=202612131025';
+import { canvas, resizeCanvas } from './canvas.js?v=202612131025';
+import { numStars } from './config.js?v=202612131025';
+import { levels } from './levels/index.js?v=202612131025';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612131025';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612131025';
+import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612131025';
+import { unlockTitleMusic } from './audio.js?v=202612131025';
+import { animate } from './titleScreen.js?v=202612131025';
+import { drawTargetNormal } from './player.js?v=202612131025';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612131025';
+import { setupTouch } from './touch.js?v=202612131025';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -92,6 +92,7 @@ window.addEventListener('load', function () {
       fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground', upright),
       arcadeFont,
       gameFont,
+      dropUnusablePicks().catch(() => {}),
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).then(() => { G.titleReady = performance.now(); });

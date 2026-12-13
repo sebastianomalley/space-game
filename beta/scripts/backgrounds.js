@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612131014';
-import { checkAllImagesLoaded } from './assets.js?v=202612131014';
-import { levels } from './levels/index.js?v=202612131014';
+import { G } from './state.js?v=202612131025';
+import { checkAllImagesLoaded } from './assets.js?v=202612131025';
+import { levels } from './levels/index.js?v=202612131025';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
@@ -25,8 +25,30 @@ export async function apodImageUrl(dateParam) {
   }
   const e = (await archiveYears[year])[dateParam];
   // The gallery's archive is updated daily from NASA's current site, so it
-  // has every day; NASA's old API is no longer used.
-  return e && e.m === 'image' ? e.u : null;
+  // has every day; NASA's old API is no longer used. Only photos that are
+  // free to use (no copyright holder in APOD's credit line) are ever shown.
+  return freeToUse(e) ? e.u : null;
+}
+const freeToUse = (e) => !!e && e.m === 'image' && e.c === 'NA';
+
+// Drops any level photo picked in the gallery that isn't free to use (picked
+// before the gallery started hiding those), so that level goes back to its
+// original photo.
+export async function dropUnusablePicks() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('backgrounds') || '{}') || {}; } catch (e) { return; }
+  let changed = false;
+  for (const [level, date] of Object.entries(saved)) {
+    const year = String(date).slice(0, 4);
+    if (!(year in archiveYears)) {
+      archiveYears[year] = fetch(`https://sebastianomalley.github.io/apod-viewer/data/apod-${year}.json`)
+        .then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+    }
+    const data = await archiveYears[year];
+    if (!Object.keys(data).length) continue;          // Couldn't check (offline): leave it.
+    if (!freeToUse(data[date])) { delete saved[level]; changed = true; }
+  }
+  if (changed) try { localStorage.setItem('backgrounds', JSON.stringify(saved)); } catch (e) { /* fine */ }
 }
 
 // Resolves to a loaded, ready-to-draw image URL for the date (or null).
