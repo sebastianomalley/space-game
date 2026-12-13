@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612130946';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130946';
-import { drawCover } from './effects.js?v=202612130946';
-import { highScore, savedWorld } from './progress.js?v=202612130946';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130946';
-import { drawBoard } from './scoreboard.js?v=202612130946';
-import { titleBackgroundImage } from './images.js?v=202612130946';
-import { destroySound } from './sounds.js?v=202612130946';
+import { G } from './state.js?v=202612130959';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130959';
+import { drawCover } from './effects.js?v=202612130959';
+import { highScore, savedWorld } from './progress.js?v=202612130959';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130959';
+import { drawBoard } from './scoreboard.js?v=202612130959';
+import { titleBackgroundImage } from './images.js?v=202612130959';
+import { destroySound } from './sounds.js?v=202612130959';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -95,7 +95,8 @@ export function drawTitleScreen() {
   const block = px * 2.2 + 3 * px * 1.75 + ms0 * 2.4 + ms0 * 2.4 + ms0 * 0.5;
   y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
   // The top 3 (initials and scores), always three rows so nothing shifts.
-  y += drawBoard(canvas.width / 2, y, px, -1, 3);
+  // (While asking about photos on a new game, the question takes their place.)
+  if (G.photoAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, 3);
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   // The menu, Contra style: CONTINUE above START NEW GAME, centered, both in
@@ -104,14 +105,28 @@ export function drawTitleScreen() {
   // pixels, then the game starts. On a computer the up/down keys pick one
   // (the other is dimmed) and Enter bursts it.
   const items = [];
-  if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
-  else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
-  items.push({ label: 'START NEW GAME', action: 'new' });
+  if (G.photoAsk) {
+    // Start New Game with the player's own photos on some levels: keep them,
+    // or put back the originals.
+    items.push({ label: 'KEEP MY PHOTOS', action: 'keep' }, { label: 'RESTORE ORIGINALS', action: 'restore' }, { label: 'BACK', action: 'back' });
+  } else {
+    if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
+    else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
+    items.push({ label: 'START NEW GAME', action: 'new' });
+  }
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
   const ms = Math.round(px * 1.25), step = ms * 2.4;
   // Right under the scores, but never down into the black bar at the bottom.
   const top = Math.min(y + ms * 2.4, canvas.height - 120 - step * (items.length - 1) - ms * 0.5);
+  if (G.photoAsk && !G.menuBurst) {
+    // The question, small, just above the choices.
+    const qs = Math.max(9, Math.round(ms * 0.6));
+    ctx.save();
+    ctx.font = `${qs}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    arcadeText('NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
+    ctx.restore();
+  }
   const hue = (G.frameCount || 0) % 360;
   const now = performance.now(), burst = G.menuBurst;
   G.menuRects = [];
