@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612130959';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130959';
-import { drawCover } from './effects.js?v=202612130959';
-import { highScore, savedWorld } from './progress.js?v=202612130959';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130959';
-import { drawBoard } from './scoreboard.js?v=202612130959';
-import { titleBackgroundImage } from './images.js?v=202612130959';
-import { destroySound } from './sounds.js?v=202612130959';
+import { G } from './state.js?v=202612131011';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131011';
+import { drawCover } from './effects.js?v=202612131011';
+import { highScore, savedWorld } from './progress.js?v=202612131011';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131011';
+import { drawBoard } from './scoreboard.js?v=202612131011';
+import { titleBackgroundImage } from './images.js?v=202612131011';
+import { destroySound } from './sounds.js?v=202612131011';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -244,7 +244,7 @@ function drawLogo() {
   if (!logoCache || logoCache.size !== size) logoCache = buildLogo(size);
   const L = logoCache;
   const tag = Math.max(Math.round(size * 0.13), Math.round(Math.min(14, canvas.width / 30)));
-  const baseY = promptY() - 60 - tag * 1.4;
+  const baseY = promptY() - 60 - tag * 2.2;
   const x0 = canvas.width / 2 - L.cx, y0 = baseY - L.base;
   ctx.drawImage(L.c, x0, y0);
 
@@ -269,7 +269,7 @@ function drawLogo() {
   ctx.font = `${tag}px "Arcade", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${tag * 0.15}px`;
-  arcadeText(TAGLINE, canvas.width / 2, baseY + tag * 1.7, '#ff78dc');
+  arcadeText(TAGLINE, canvas.width / 2, baseY + tag * 2.6, '#ff78dc');   // A clear gap under the logo.
   ctx.restore();
 }
 
