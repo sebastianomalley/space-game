@@ -1,7 +1,7 @@
 // Everything that changes while the game runs, in one shared object so every
 // part of the game reads and updates the same values.
-import { levels } from './levels/index.js?v=202612130933';
-import { maxRocketHealth } from './config.js?v=202612130933';
+import { levels } from './levels/index.js?v=202612130940';
+import { maxRocketHealth } from './config.js?v=202612130940';
 
 export const G = {
   // Rocket.
@@ -62,7 +62,7 @@ export const G = {
   clouds: [],                 // Energy clouds (Nebula).
   blasts: [],                 // Mine explosions.
   score: 0,
-  shipMark: 1,                // Which DEFENDER (Mark I to VI).
+  shipMark: 1,                // Which STARHALT ship (Mark I to VI).
   slowFactor: 1,              // Below 1 inside a nebula cloud.
   storyActive: null,          // Story page on screen.
   showerTimer: 0,             // Seconds until the next meteor shower.

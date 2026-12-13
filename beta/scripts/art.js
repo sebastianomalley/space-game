@@ -1,9 +1,9 @@
-// DEFENDER's original artwork (ships, hazards, power-ups), loaded once.
+// STARHALT's original artwork (ships, hazards, power-ups), loaded once.
 // If a picture fails to download (a bad connection), try once more.
 function retry(img, src) { img.onerror = () => { img.onerror = null; setTimeout(() => { img.src = src + '?r=' + Date.now(); }, 800); }; }
 const load = (path) => { const img = new Image(); const src = `assets/images/art/${path}.png`; retry(img, src); img.src = src; return img; };
 
-// Six marks of the DEFENDER: one per world, upgraded after each boss.
+// Six marks of the STARHALT: one per world, upgraded after each boss.
 export const shipImages = [1, 2, 3, 4, 5, 6].map((n) => load(`ships/mk${n}`));
 
 export const art = {

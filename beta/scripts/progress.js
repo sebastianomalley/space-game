@@ -1,8 +1,9 @@
 // Score, high score and saved progress (which world you've reached).
-import { G } from './state.js?v=202612130933';
-import { bestScore } from './scoreboard.js?v=202612130933';
-import { ctx } from './canvas.js?v=202612130933';
+import { G } from './state.js?v=202612130940';
+import { bestScore } from './scoreboard.js?v=202612130940';
+import { ctx } from './canvas.js?v=202612130940';
 
+// Saved under the game's old name on purpose, so players keep their progress.
 const KEY = 'defender-progress';
 
 function read() {

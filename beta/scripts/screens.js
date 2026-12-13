@@ -1,15 +1,15 @@
 // Game over and the victory celebration.
-import { G } from './state.js?v=202612130933';
-import { playTitleMusic } from './audio.js?v=202612130933';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612130933';
-import { drawCover } from './effects.js?v=202612130933';
-import { fireCooldown } from './config.js?v=202612130933';
-import { shipImages } from './art.js?v=202612130933';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
-import { highScore, saveScore } from './progress.js?v=202612130933';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612130933';
-import { drawBankedShip } from './player.js?v=202612130933';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612130933';
+import { G } from './state.js?v=202612130940';
+import { playTitleMusic } from './audio.js?v=202612130940';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612130940';
+import { drawCover } from './effects.js?v=202612130940';
+import { fireCooldown } from './config.js?v=202612130940';
+import { shipImages } from './art.js?v=202612130940';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130940';
+import { highScore, saveScore } from './progress.js?v=202612130940';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612130940';
+import { drawBankedShip } from './player.js?v=202612130940';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612130940';
 
 // ===========================
 // Game Over Handling
@@ -136,7 +136,7 @@ export function preloadVictoryVideo() {
 }
 
 // The words build one at a time, so the win lands as a moment:
-// CONGRATULATIONS, then EARTH IS SAFE, THANKS TO YOU, DEFENDER, then
+// CONGRATULATIONS, then EARTH IS SAFE, THANKS TO YOU, PILOT, then
 // YOU'RE THE HERO and the final score. One simple hint sits at the bottom
 // until the player fires their first celebration shot, then it fades away.
 let victoryStart = 0, victoryNewBest = false;
@@ -164,7 +164,7 @@ export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
 }
 
 // ---------------------------------------------------------------------------
-// The victory lap: the DEFENDER sweeps a big loop around the screen trailing a
+// The victory lap: the STARHALT sweeps a big loop around the screen trailing a
 // rainbow streak while fireworks go off, then settles. The final score counts
 // up arcade-style, and a new high score slams in big, overshoots and settles.
 // ---------------------------------------------------------------------------
@@ -338,7 +338,7 @@ function drawVictoryText(t, frameCount) {
   // and makes way for the next. The last one stays, with the score.
   const MSG = [
     { text: 'EARTH IS SAFE', top: '#ffffff', bottom: '#8fd8ff', glow: '90, 200, 255' },
-    { text: 'THANKS TO YOU, DEFENDER', top: '#ffffff', bottom: '#b9a4ff', glow: '170, 140, 255' },
+    { text: 'THANKS TO YOU, PILOT', top: '#ffffff', bottom: '#b9a4ff', glow: '170, 140, 255' },
     { text: "YOU'RE THE HERO!!", top: '#fff4b8', bottom: '#ffae1a', glow: '255, 170, 40' },
   ];
   const START = 1.5, EACH = 2.8;
