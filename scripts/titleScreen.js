@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612131014';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131014';
-import { drawCover } from './effects.js?v=202612131014';
-import { highScore, savedWorld } from './progress.js?v=202612131014';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131014';
-import { drawBoard } from './scoreboard.js?v=202612131014';
-import { titleBackgroundImage } from './images.js?v=202612131014';
-import { destroySound } from './sounds.js?v=202612131014';
+import { G } from './state.js?v=202612131025';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131025';
+import { drawCover } from './effects.js?v=202612131025';
+import { highScore, savedWorld } from './progress.js?v=202612131025';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131025';
+import { drawBoard } from './scoreboard.js?v=202612131025';
+import { titleBackgroundImage } from './images.js?v=202612131025';
+import { destroySound } from './sounds.js?v=202612131025';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {

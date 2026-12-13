@@ -1,5 +1,5 @@
 // World 1: Near Earth. Four levels, then a boss.
-import { music } from './music.js?v=202612131014';
+import { music } from './music.js?v=202612131025';
 
 export default {
   world: 1,
@@ -8,7 +8,7 @@ export default {
   levels: [
   { // Level 1
     goal: { destroy: 8 }, spawnRolls: 2, junkChance: 0.05, powerupEvery: 25,
-    backgroundAPI: { date: '2025-04-20' }, /* Orion Nebula, visible and infrared */
+    backgroundAPI: { date: '2009-02-22' }, /* Orion Nebula: the Hubble view (NASA, ESA: free to use) */
     music: music.w1,
   },
   { // Level 2
