@@ -2,9 +2,10 @@
 // button, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
 // gallery page, shown full screen in a frame; it tells the game when the
 // player closes it or sets a level's photo.
-import { G } from './state.js?v=202612131434';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612131434';
-import { backgroundImage } from './images.js?v=202612131434';
+import { G } from './state.js?v=202612131752';
+import { fullGame } from './edition.js?v=202612131752';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612131752';
+import { backgroundImage } from './images.js?v=202612131752';
 
 // Where the gallery lives: next to the game (same site, so both share the
 // saved level photos). Opened from anywhere else: the live gallery.
@@ -20,7 +21,8 @@ export function openGallery(level = 0, pauseMenu = false) {
   G.galleryOpen = true;
   frame = document.createElement('iframe');
   frame.title = 'Photo gallery';
-  frame.src = `${GALLERY}?embed=1${level ? `&level=${level}` : ''}`;
+  // (full=1: every level can take a photo; otherwise the free levels only.)
+  frame.src = `${GALLERY}?embed=1${level ? `&level=${level}` : ''}${fullGame() ? '&full=1' : ''}`;
   Object.assign(frame.style, {
     position: 'fixed', inset: '0', width: '100%', height: '100%', border: '0',
     zIndex: '1000', background: '#000',

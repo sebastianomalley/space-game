@@ -1,18 +1,19 @@
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612131434';
-import { fadeMusic } from './sfx.js?v=202612131434';
-import { APP_STORE_URL } from './edition.js?v=202612131434';
-import { G } from './state.js?v=202612131434';
-import { playTitleMusic } from './audio.js?v=202612131434';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131434';
-import { drawCover } from './effects.js?v=202612131434';
-import { fireCooldown } from './config.js?v=202612131434';
-import { shipImages } from './art.js?v=202612131434';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131434';
-import { highScore, saveScore } from './progress.js?v=202612131434';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131434';
-import { drawBankedShip } from './player.js?v=202612131434';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131434';
+import { showStory } from './story.js?v=202612131752';
+import { fadeMusic } from './sfx.js?v=202612131752';
+import { APP_STORE_URL } from './edition.js?v=202612131752';
+import { openPitch, showPitch } from './pitch.js?v=202612131752';
+import { G } from './state.js?v=202612131752';
+import { playTitleMusic } from './audio.js?v=202612131752';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131752';
+import { drawCover } from './effects.js?v=202612131752';
+import { fireCooldown } from './config.js?v=202612131752';
+import { shipImages } from './art.js?v=202612131752';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131752';
+import { highScore, saveScore } from './progress.js?v=202612131752';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131752';
+import { drawBankedShip } from './player.js?v=202612131752';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131752';
 
 // ===========================
 // Game Over Handling
@@ -29,8 +30,8 @@ function backToTitle() {
   location.replace(url.toString());
 }
 
-// End of the free version (the website), after its last free level: two
-// short pages pointing to the full game on the App Store, then (for a top
+// End of the free version, after its last free level: on the website, the
+// full-game page (scripts/pitch.js); in the app, two short pages. Then (for a top
 // score) initials and the board, then back to the title.
 export function endFreeGame() {
   if (G.freeGameOver) return;
@@ -38,14 +39,8 @@ export function endFreeGame() {
   G.levelAdvancing = true;   // Nothing new comes in.
   G.targetAsteroids = 0; G.surviveLeft = 0;   // The level is done: don't count it again.
   G.levelTextDisplayTime = 0;                  // No level banner behind the pages.
-  const pages = [
-    { title: 'TO BE CONTINUED', text: "You've cleared the free levels. Four more worlds and 24 more levels are waiting, all the way to the Dark Star." },
-    APP_STORE_URL
-      ? { title: 'GET THE FULL GAME', text: 'STARHALT is on the App Store for iPhone, iPad and Mac. Tap to get it.' }
-      : { title: 'COMING SOON', text: 'The full game is coming to the App Store for iPhone, iPad and Mac.' },
-  ];
-  showStory(pages, () => {
-    if (APP_STORE_URL) window.open(APP_STORE_URL, '_blank', 'noopener');
+  // What happens after the pages: the score, then back to the title.
+  const after = () => {
     G.isGameOver = true; G.gameOverFlag = true;
     if (G.gameAnimationFrameId !== null) { cancelAnimationFrame(G.gameAnimationFrameId); G.gameAnimationFrameId = null; }
     if (G.gameMusic) fadeMusic(G.gameMusic, 0, 1500);
@@ -68,7 +63,17 @@ export function endFreeGame() {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-  });
+  };
+  // The website: the full-game page. (The App Store app: two short pages;
+  // its own unlock screen comes later.)
+  if (showPitch()) { openPitch({ ended: true, done: after }); return; }
+  const pages = [
+    { title: 'TO BE CONTINUED', text: "You've cleared the free levels. Four more worlds and 24 more levels are waiting, all the way to the Dark Star." },
+    APP_STORE_URL
+      ? { title: 'GET THE FULL GAME', text: 'STARHALT is on the App Store for iPhone, iPad and Mac. Tap to get it.' }
+      : { title: 'COMING SOON', text: 'The full game is coming to the App Store for iPhone, iPad and Mac.' },
+  ];
+  showStory(pages, after);
 }
 
 export function gameOver() {

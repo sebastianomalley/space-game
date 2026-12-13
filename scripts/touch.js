@@ -3,23 +3,24 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612131434';
-import { canvas } from './canvas.js?v=202612131434';
-import { targetRadius } from './config.js?v=202612131434';
-import { levels, isBossLevel } from './levels/index.js?v=202612131434';
-import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131434';
-import { fadeMusic } from './sfx.js?v=202612131434';
-import { unlockTitleMusic } from './audio.js?v=202612131434';
-import { startGame, chooseMenu } from './input.js?v=202612131434';
-import { shipBounds } from './player.js?v=202612131434';
-import { pauseTap } from './pause.js?v=202612131434';
-import { openGallery } from './galleryOverlay.js?v=202612131434';
-import { fireWeapon } from './weapons.js?v=202612131434';
-import { fireVictoryLaser } from './screens.js?v=202612131434';
-import { fireInterval } from './ship.js?v=202612131434';
-import { advanceStory } from './story.js?v=202612131434';
-import { initialsTap } from './scoreboard.js?v=202612131434';
-import * as sounds from './sounds.js?v=202612131434';
+import { G } from './state.js?v=202612131752';
+import { canvas } from './canvas.js?v=202612131752';
+import { targetRadius } from './config.js?v=202612131752';
+import { levels, isBossLevel } from './levels/index.js?v=202612131752';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131752';
+import { fadeMusic } from './sfx.js?v=202612131752';
+import { unlockTitleMusic } from './audio.js?v=202612131752';
+import { startGame, chooseMenu } from './input.js?v=202612131752';
+import { shipBounds } from './player.js?v=202612131752';
+import { pauseTap } from './pause.js?v=202612131752';
+import { openGallery } from './galleryOverlay.js?v=202612131752';
+import { openPitch } from './pitch.js?v=202612131752';
+import { fireWeapon } from './weapons.js?v=202612131752';
+import { fireVictoryLaser } from './screens.js?v=202612131752';
+import { fireInterval } from './ship.js?v=202612131752';
+import { advanceStory } from './story.js?v=202612131752';
+import { initialsTap } from './scoreboard.js?v=202612131752';
+import * as sounds from './sounds.js?v=202612131752';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -52,7 +53,14 @@ export function setupTouch() {
       primed = true; unlockTitleMusic(); primeSounds();
       // On the title screen, the first tap just turns the sound on (so the
       // title music gets to play); the next tap starts the game.
-      if (!G.gameStarted && !G.victoryScreenActive) { G.soundReady = true; return; }
+      if (!G.gameStarted && !G.victoryScreenActive) {
+        G.soundReady = true;
+        // A first tap on the full game button opens it too (not just the sound).
+        const b = canvas.getBoundingClientRect(), sr = G.storeRect;
+        const tx = (e.clientX - b.left) * canvas.width / b.width, ty = (e.clientY - b.top) * canvas.height / b.height;
+        if (sr && tx > sr.x && tx < sr.x + sr.w && ty > sr.y && ty < sr.y + sr.h) openPitch();
+        return;
+      }
     }
     if (G.victoryScreenActive) {
       aimAt(e.clientX);
@@ -70,6 +78,9 @@ export function setupTouch() {
       // The title's photo button opens the gallery.
       const g = G.galleryIconRect;
       if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
+      // The full game button opens the page about the App Store version.
+      const sr = G.storeRect;
+      if (sr && !G.menuBurst && cx > sr.x && cx < sr.x + sr.w && cy > sr.y && cy < sr.y + sr.h) { openPitch(); return; }
       // The title menu: only a tap on one of its words starts anything.
       const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
       if (!hit) return;

@@ -1,29 +1,30 @@
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612131434';
-import { pauseKey, pauseTap } from './pause.js?v=202612131434';
-import { openGallery } from './galleryOverlay.js?v=202612131434';
-import { levels } from './levels/index.js?v=202612131434';
-import { G } from './state.js?v=202612131434';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131434';
-import { stopTitleMusic } from './audio.js?v=202612131434';
-import { gameLoop } from './gameLoop.js?v=202612131434';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612131434';
-import { fireVictoryLaser } from './screens.js?v=202612131434';
-import { savedWorld } from './progress.js?v=202612131434';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131434';
-import { firstLevelOfWorld } from './levels/index.js?v=202612131434';
-import { showLevelBanner } from './levels.js?v=202612131434';
-import { initialsKey } from './scoreboard.js?v=202612131434';
-import { fireWeapon } from './weapons.js?v=202612131434';
-import { loadTrack } from './levels/music.js?v=202612131434';
-import { burstMenu } from './titleScreen.js?v=202612131434';
+import { testLevel } from './edition.js?v=202612131752';
+import { pauseKey, pauseTap } from './pause.js?v=202612131752';
+import { openGallery } from './galleryOverlay.js?v=202612131752';
+import { openPitch } from './pitch.js?v=202612131752';
+import { levels } from './levels/index.js?v=202612131752';
+import { G } from './state.js?v=202612131752';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131752';
+import { stopTitleMusic } from './audio.js?v=202612131752';
+import { gameLoop } from './gameLoop.js?v=202612131752';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612131752';
+import { fireVictoryLaser } from './screens.js?v=202612131752';
+import { savedWorld } from './progress.js?v=202612131752';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131752';
+import { firstLevelOfWorld } from './levels/index.js?v=202612131752';
+import { showLevelBanner } from './levels.js?v=202612131752';
+import { initialsKey } from './scoreboard.js?v=202612131752';
+import { fireWeapon } from './weapons.js?v=202612131752';
+import { loadTrack } from './levels/music.js?v=202612131752';
+import { burstMenu } from './titleScreen.js?v=202612131752';
 
 // ===========================
 // Event Handlers
 // ===========================
 export function handleKeyDown(e) {
   if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
-  if (G.galleryOpen) return;                          // The gallery is on top.
+  if (G.galleryOpen || G.pitchOpen) return;           // The gallery (or the full-game page) is on top.
   if (G.gameStarted && pauseKey(e)) return;           // P / Esc, and the pause menu.
   G.keys[e.keyCode] = true; // Track key state.
 
@@ -104,7 +105,7 @@ export function chooseMenu(action) {
 
 // Computers: a mouse click on a title menu word chooses it.
 document.addEventListener('click', (e) => {
-  if (G.touchMode || G.galleryOpen) return;
+  if (G.touchMode || G.galleryOpen || G.pitchOpen) return;
   const c = document.getElementById('gameCanvas');
   if (!c || e.target !== c) return;
   const box = c.getBoundingClientRect();
@@ -114,6 +115,8 @@ document.addEventListener('click', (e) => {
   // The title's photo button opens the gallery.
   const g = G.galleryIconRect;
   if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
+  const sr = G.storeRect;
+  if (sr && !G.menuBurst && cx > sr.x && cx < sr.x + sr.w && cy > sr.y && cy < sr.y + sr.h) { openPitch(); return; }
   const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
   if (hit) chooseMenu(G.menuItems[hit.i].action);
 });

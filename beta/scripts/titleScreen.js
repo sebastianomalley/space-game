@@ -1,13 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel } from './edition.js?v=202612131434';
-import { G } from './state.js?v=202612131434';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131434';
-import { drawCover } from './effects.js?v=202612131434';
-import { highScore, savedWorld } from './progress.js?v=202612131434';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131434';
-import { drawBoard } from './scoreboard.js?v=202612131434';
-import { titleBackgroundImage } from './images.js?v=202612131434';
-import { destroySound } from './sounds.js?v=202612131434';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612131752';
+import { showPitch } from './pitch.js?v=202612131752';
+import { G } from './state.js?v=202612131752';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131752';
+import { drawCover } from './effects.js?v=202612131752';
+import { highScore, savedWorld } from './progress.js?v=202612131752';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131752';
+import { drawBoard } from './scoreboard.js?v=202612131752';
+import { titleBackgroundImage } from './images.js?v=202612131752';
+import { destroySound } from './sounds.js?v=202612131752';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -148,6 +149,7 @@ export function drawTitleScreen() {
   });
   if (burst) drawMenuBurst(now);
   drawGalleryButton(burst);
+  drawStoreButton(burst);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // The whole screen fades in as one piece once it's ready.
   const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
@@ -155,6 +157,35 @@ export function drawTitleScreen() {
     ctx.save(); ctx.globalAlpha = 1 - fadeIn; ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
   }
+}
+
+// The full game button (website only), along the bottom: opens the page
+// about the App Store version. Upfront, but quiet: no pop-ups.
+function drawStoreButton(hidden) {
+  if (hidden || G.starting || G.photoAsk || !showPitch()) { G.storeRect = null; return; }
+  const vs = G.viewScale || 1;
+  const h = Math.round(50 * vs), w = Math.round(Math.min(canvas.width * 0.86, 330 * vs));
+  const x = Math.round((canvas.width - w) / 2);
+  const upright = canvas.height > canvas.width;
+  const y = Math.round(canvas.height - h - (upright ? 34 : 22) * vs);
+  G.storeRect = { x, y, w, h };
+  ctx.save();
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 900);
+  ctx.shadowColor = 'rgba(255, 46, 200, 0.8)'; ctx.shadowBlur = (10 + 10 * pulse) * vs;
+  ctx.fillStyle = 'rgba(16, 8, 38, 0.92)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#ff2ec8'); g.addColorStop(0.55, '#a46bff'); g.addColorStop(1, '#38d8ff');
+  ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, 2 * vs);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const big = Math.round(Math.min(13 * vs, w / 22)), small = Math.round(big * 0.72);
+  ctx.font = `${big}px "Arcade", monospace`; ctx.fillStyle = '#ffffff';
+  ctx.fillText('GET THE FULL GAME', canvas.width / 2, y + h * 0.37);
+  ctx.font = `${small}px "Arcade", monospace`; ctx.fillStyle = '#9ff0ff';
+  ctx.fillText(APP_STORE_URL ? 'ON THE APP STORE' : 'COMING SOON TO THE APP STORE', canvas.width / 2, y + h * 0.7);
+  ctx.restore();
 }
 
 // The photo gallery button, top right: a small framed picture of a ringed
