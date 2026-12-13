@@ -1,18 +1,18 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612131025';
-import { G } from './state.js?v=202612131025';
-import { preloadVictoryVideo } from './screens.js?v=202612131025';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612131025';
-import { spawnBossAsteroid } from './boss.js?v=202612131025';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612131025';
-import { showLevelText } from './hud.js?v=202612131025';
-import { backgroundImage } from './images.js?v=202612131025';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612131025';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612131025';
-import { resetHazards } from './hazards.js?v=202612131025';
-import { resetPowerups } from './powerups.js?v=202612131025';
-import { createExplosion } from './effects.js?v=202612131025';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612131025';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612131236';
+import { G } from './state.js?v=202612131236';
+import { preloadVictoryVideo } from './screens.js?v=202612131236';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612131236';
+import { spawnBossAsteroid } from './boss.js?v=202612131236';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612131236';
+import { showLevelText } from './hud.js?v=202612131236';
+import { backgroundImage } from './images.js?v=202612131236';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612131236';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612131236';
+import { resetHazards } from './hazards.js?v=202612131236';
+import { resetPowerups } from './powerups.js?v=202612131236';
+import { createExplosion } from './effects.js?v=202612131236';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612131236';
 
 // ===========================
 // Level Loading Function
@@ -68,6 +68,12 @@ export async function loadLevel(level) {
   // playing at its normal loudness underneath.
   if (G.levelUpSting) {
     G.levelUpSting = false;
+    // First time finishing level 1: a one-time tip about level photos.
+    if (level === 2) {
+      let seen = true;
+      try { seen = !!localStorage.getItem('starhalt-tip-photo'); localStorage.setItem('starhalt-tip-photo', '1'); } catch (e) { /* fine */ }
+      if (!seen) G.tip = { text: "TIP: PAUSE TO CHANGE THIS LEVEL'S PHOTO", until: performance.now() + 6000 };
+    }
     const chime = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
     if (chime) { chime.currentTime = 0; chime.play(); }
   }
@@ -191,7 +197,7 @@ export function switchLevelMusic(level) {
 // Called every couple of seconds: if the music that should be playing
 // isn't (the phone stopped it, or a switch failed), put it right.
 export function checkLevelMusic() {
-  if (!G.gameStarted || G.isGameOver || G.musicHold || G.victoryScreenActive || G.celebration) return;
+  if (!G.gameStarted || G.paused || G.isGameOver || G.musicHold || G.victoryScreenActive || G.celebration) return;
   const want = levelConfig(G.currentLevel).music;
   const m = G.gameMusic;
   if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
@@ -220,7 +226,7 @@ export function checkLevelMusic() {
 // a tap); it never counts toward deciding the music is stuck.
 window.addEventListener('music-check', () => {
   const m = G.gameMusic;
-  if (G.gameStarted && !G.storyActive && !G.musicHold && m && m.paused && !G.isGameOver && !G.victoryScreenActive) m.play().catch(() => {});
+  if (G.gameStarted && !G.paused && !G.storyActive && !G.musicHold && m && m.paused && !G.isGameOver && !G.victoryScreenActive) m.play().catch(() => {});
 });
 
 // When the game goes to the background (another app, the screen locks,

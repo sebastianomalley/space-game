@@ -1,25 +1,29 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612131025';
-import { G } from './state.js?v=202612131025';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131025';
-import { stopTitleMusic } from './audio.js?v=202612131025';
-import { gameLoop } from './gameLoop.js?v=202612131025';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612131025';
-import { fireVictoryLaser } from './screens.js?v=202612131025';
-import { savedWorld } from './progress.js?v=202612131025';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131025';
-import { firstLevelOfWorld } from './levels/index.js?v=202612131025';
-import { showLevelBanner } from './levels.js?v=202612131025';
-import { initialsKey } from './scoreboard.js?v=202612131025';
-import { fireWeapon } from './weapons.js?v=202612131025';
-import { loadTrack } from './levels/music.js?v=202612131025';
-import { burstMenu } from './titleScreen.js?v=202612131025';
+import { pauseKey, pauseTap } from './pause.js?v=202612131236';
+import { openGallery } from './galleryOverlay.js?v=202612131236';
+import { levels } from './levels/index.js?v=202612131236';
+import { G } from './state.js?v=202612131236';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131236';
+import { stopTitleMusic } from './audio.js?v=202612131236';
+import { gameLoop } from './gameLoop.js?v=202612131236';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612131236';
+import { fireVictoryLaser } from './screens.js?v=202612131236';
+import { savedWorld } from './progress.js?v=202612131236';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131236';
+import { firstLevelOfWorld } from './levels/index.js?v=202612131236';
+import { showLevelBanner } from './levels.js?v=202612131236';
+import { initialsKey } from './scoreboard.js?v=202612131236';
+import { fireWeapon } from './weapons.js?v=202612131236';
+import { loadTrack } from './levels/music.js?v=202612131236';
+import { burstMenu } from './titleScreen.js?v=202612131236';
 
 // ===========================
 // Event Handlers
 // ===========================
 export function handleKeyDown(e) {
   if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
+  if (G.galleryOpen) return;                          // The gallery is on top.
+  if (G.gameStarted && pauseKey(e)) return;           // P / Esc, and the pause menu.
   G.keys[e.keyCode] = true; // Track key state.
 
   console.log(`Key pressed: ${e.keyCode}`);
@@ -99,11 +103,16 @@ export function chooseMenu(action) {
 
 // Computers: a mouse click on a title menu word chooses it.
 document.addEventListener('click', (e) => {
-  if (G.gameStarted || G.touchMode || G.starting) return;
+  if (G.touchMode || G.galleryOpen) return;
   const c = document.getElementById('gameCanvas');
-  if (!c) return;
+  if (!c || e.target !== c) return;
   const box = c.getBoundingClientRect();
   const cx = (e.clientX - box.left) * c.width / box.width, cy = (e.clientY - box.top) * c.height / box.height;
+  if (G.gameStarted) { pauseTap(cx, cy); return; }   // The pause button, or the pause menu.
+  if (G.starting) return;
+  // The title's photo button opens the gallery.
+  const g = G.galleryIconRect;
+  if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
   const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
   if (hit) chooseMenu(G.menuItems[hit.i].action);
 });
