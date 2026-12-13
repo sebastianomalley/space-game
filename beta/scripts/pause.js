@@ -1,0 +1,137 @@
+// Pause: a small button in the top-left corner (or P / Esc on a keyboard)
+// freezes the game and shows a short menu: RESUME, or CHANGE THIS LEVEL'S
+// PHOTO, which opens the photo gallery set to the level you're on.
+//
+// Freezing works by holding the game's clock still: every timer in the game
+// reads performance.now(), so while paused that clock stops, and when play
+// resumes it picks up exactly where it left off.
+import { G } from './state.js?v=202612131236';
+import { canvas, ctx } from './canvas.js?v=202612131236';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612131236';
+import { openGallery } from './galleryOverlay.js?v=202612131236';
+
+const realNow = performance.now.bind(performance);
+let heldFor = 0, heldSince = null;
+performance.now = () => (heldSince !== null ? heldSince : realNow()) - heldFor;
+
+const ITEMS = [
+  { label: 'RESUME', action: 'resume' },
+  { label: "CHANGE THIS LEVEL'S PHOTO", action: 'photo' },
+];
+
+// Pausing is allowed during normal play only (not during story pages, level
+// changes, celebrations, game over or the ending).
+export function canPause() {
+  return G.gameStarted && !G.isGameOver && !G.gameOverFlag && !G.victoryScreenActive && !G.storyActive &&
+    !G.levelAdvancing && !G.celebration && !G.initials;
+}
+
+export function pauseGame() {
+  if (G.paused || !canPause()) return;
+  G.paused = true;
+  G.pauseSel = 0;
+  heldSince = realNow();
+  const m = G.gameMusic;
+  if (m && !m.paused) { G.pausedMusic = m; m.pause(); }
+}
+
+export function resumeGame() {
+  if (!G.paused) return;
+  G.paused = false;
+  if (heldSince !== null) { heldFor += realNow() - heldSince; heldSince = null; }
+  G.lastTime = null;   // No jump in movement after the break.
+  const m = G.pausedMusic; G.pausedMusic = null;
+  if (m && m === G.gameMusic) m.play().catch(() => {});
+}
+
+function choose(action) {
+  if (action === 'resume') resumeGame();
+  else if (action === 'photo') openGallery(G.currentLevel, true);
+}
+
+// The pause button's spot, in canvas pixels.
+function buttonRect() {
+  const s = Math.round(44 * (G.viewScale || 1));   // About 44 points on screen: an easy tap.
+  return { x: Math.round(s * 0.35), y: Math.round(s * 0.35), w: s, h: s };
+}
+
+// Drawn every frame during play.
+export function drawPauseButton() {
+  if (G.paused || !canPause()) return;
+  const r = buttonRect();
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = 'rgba(10, 12, 30, 0.6)';
+  ctx.strokeStyle = 'rgba(159, 240, 255, 0.8)';
+  ctx.lineWidth = Math.max(2, r.w / 18);
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.w * 0.22); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#9ff0ff';
+  const bw = r.w * 0.16, bh = r.h * 0.46, gap = r.w * 0.14;
+  ctx.fillRect(r.x + r.w / 2 - gap / 2 - bw, r.y + (r.h - bh) / 2, bw, bh);
+  ctx.fillRect(r.x + r.w / 2 + gap / 2, r.y + (r.h - bh) / 2, bw, bh);
+  ctx.restore();
+}
+
+// Drawn over the frozen game while paused.
+export function drawPauseMenu() {
+  if (!G.paused) return;
+  const W = canvas.width, H = canvas.height;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 8, 0.62)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  const px = Math.min(22, W / 30, H / 40);
+  // The menu words fit the screen's width (the photo choice is the long one).
+  ctx.save();
+  let ms = Math.round(px * 1.25);
+  ctx.font = `${ms}px "Arcade", monospace`;
+  const widest = Math.max(...ITEMS.map((it) => ctx.measureText(it.label).width));
+  if (widest > W * 0.86) ms = Math.floor(ms * (W * 0.86) / widest);
+  ctx.restore();
+  const step = ms * 2.6;
+  const head = Math.round(px * 2.2);
+  const top = H / 2 - step * 0.5;
+  ctx.save();
+  ctx.font = `${head}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  arcadeText('PAUSED', W / 2, top - step * 1.3, '#ff5fa2');
+  ctx.restore();
+  G.pauseRects = [];
+  ITEMS.forEach((it, i) => {
+    const yy = top + i * step;
+    const sel = (G.pauseSel || 0) === i;
+    drawShinyWord(it.label, yy, ms, (i * 50 + 200) % 360, i, G.touchMode || sel ? 1 : 0.45);
+    ctx.save(); ctx.font = `${ms}px "Arcade", monospace`;
+    const w = ctx.measureText(it.label).width; ctx.restore();
+    G.pauseRects.push({ x: W / 2 - w / 2 - ms, y: yy - step * 0.45, w: w + ms * 2, h: step * 0.9, i });
+  });
+}
+
+// A tap or click in canvas pixels. Returns true if pause handled it.
+export function pauseTap(cx, cy) {
+  if (G.galleryOpen) return true;
+  if (G.paused) {
+    const hit = (G.pauseRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
+    if (hit) { G.pauseSel = hit.i; choose(ITEMS[hit.i].action); }
+    return true;   // While paused, taps never reach the game.
+  }
+  if (!canPause()) return false;
+  const r = buttonRect(), pad = r.w * 0.4;
+  if (cx > r.x - pad && cx < r.x + r.w + pad && cy > r.y - pad && cy < r.y + r.h + pad) { pauseGame(); return true; }
+  return false;
+}
+
+// Keys: P or Esc pause and resume; while paused, up/down choose and Enter or
+// Space picks. Returns true if pause handled the key.
+export function pauseKey(e) {
+  if (G.galleryOpen) return true;
+  const k = e.keyCode;
+  if (!G.paused) {
+    if ((k === 80 || k === 27) && canPause()) { e.preventDefault(); pauseGame(); return true; }
+    return false;
+  }
+  e.preventDefault();
+  if (k === 80 || k === 27) resumeGame();
+  else if (k === 38 || k === 40) G.pauseSel = ((G.pauseSel || 0) + (k === 40 ? 1 : -1) + ITEMS.length) % ITEMS.length;
+  else if (k === 13 || k === 32) choose(ITEMS[G.pauseSel || 0].action);
+  return true;
+}

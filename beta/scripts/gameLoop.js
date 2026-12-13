@@ -1,32 +1,34 @@
 // The main loop that runs every frame during play.
-import { G } from './state.js?v=202612131025';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612131025';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612131025';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131025';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612131025';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612131025';
-import { loadLevel } from './levels.js?v=202612131025';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612131025';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612131025';
-import { displayVictoryScreen } from './screens.js?v=202612131025';
-import { drawTitleScreen } from './titleScreen.js?v=202612131025';
-import { updateHazards } from './hazards.js?v=202612131025';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612131025';
-import { addScore, drawPopups } from './progress.js?v=202612131025';
-import { drawStory } from './story.js?v=202612131025';
-import { spawnIceWave } from './asteroids.js?v=202612131025';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612131025';
-import { drawCelebration } from './celebrate.js?v=202612131025';
-import { checkLevelMusic } from './levels.js?v=202612131025';
-import { audioState, musicLevel } from './sfx.js?v=202612131025';
-import { updateLasers } from './weapons.js?v=202612131025';
+import { G } from './state.js?v=202612131236';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612131236';
+import { arcadeText } from './titleScreen.js?v=202612131236';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612131236';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612131236';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131236';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612131236';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612131236';
+import { loadLevel } from './levels.js?v=202612131236';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612131236';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612131236';
+import { displayVictoryScreen } from './screens.js?v=202612131236';
+import { drawTitleScreen } from './titleScreen.js?v=202612131236';
+import { updateHazards } from './hazards.js?v=202612131236';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612131236';
+import { addScore, drawPopups } from './progress.js?v=202612131236';
+import { drawStory } from './story.js?v=202612131236';
+import { spawnIceWave } from './asteroids.js?v=202612131236';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612131236';
+import { drawCelebration } from './celebrate.js?v=202612131236';
+import { checkLevelMusic } from './levels.js?v=202612131236';
+import { audioState, musicLevel } from './sfx.js?v=202612131236';
+import { updateLasers } from './weapons.js?v=202612131236';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
 let musicCheckAt = 0;
 function keepMusicPlaying(now) {
   const m = G.gameMusic;
-  if (!m || !m.paused || G.musicHold || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
+  if (!m || !m.paused || G.paused || G.musicHold || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
   if (now - musicCheckAt < 2000) return;
   musicCheckAt = now;
   m.play().catch(() => {});
@@ -59,6 +61,20 @@ function drawFps(t) {
 // One frame of the game. If anything in a frame goes wrong, the game keeps
 // running (the next frame still comes) instead of freezing on screen, and on
 // the beta the error is shown small in the corner so it can be reported.
+// A one-time tip near the bottom of the screen (fades out at the end).
+function drawTip() {
+  const t = G.tip;
+  if (!t || G.paused) return;
+  const left = t.until - performance.now();
+  if (left <= 0) { G.tip = null; return; }
+  const size = Math.round(Math.min(18, canvas.width / 34));
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / 600);
+  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  arcadeText(t.text, canvas.width / 2, canvas.height - size * 5, '#9ff0ff');
+  ctx.restore();
+}
+
 export function gameLoop(timestamp) {
   try {
     frame(timestamp);
@@ -108,6 +124,7 @@ function frame(timestamp) {
   // Limit deltaTime to prevent large jumps.
   const maxTimeStep = 2.5;
   deltaTime = Math.min(deltaTime, maxTimeStep);
+  if (G.paused) deltaTime = 0;   // Paused: everything holds still.
 
   // Handle rocket freeze logic.
   if (G.rocketFrozen) {
@@ -129,7 +146,7 @@ function frame(timestamp) {
   drawBackground();
   // Nothing new comes in between levels, during story pages, or for the
   // first moment of each level.
-  const spawning = !G.levelAdvancing && !G.storyActive && !G.celebration && performance.now() >= (G.spawnHoldUntil || 0);
+  const spawning = !G.paused && !G.levelAdvancing && !G.storyActive && !G.celebration && performance.now() >= (G.spawnHoldUntil || 0);
   updateHazards(deltaTime, levelConfig(G.currentLevel), spawning);
 
   // Update the rocket's position if the game is not frozen and not over.
@@ -243,6 +260,9 @@ function frame(timestamp) {
   drawCelebration(deltaTime);
   drawStory();
   if (SHOW_FPS) drawFps(timestamp);
+  drawTip();
+  drawPauseButton();
+  drawPauseMenu();
   if (G.debugAudio !== undefined && G.gameMusic) {
     const m = G.gameMusic;
     const a = { ctx: audioState(), track: (m.track || '').split('/').pop().split('?')[0], paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };

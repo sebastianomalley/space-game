@@ -1,12 +1,12 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { G } from './state.js?v=202612131025';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131025';
-import { drawCover } from './effects.js?v=202612131025';
-import { highScore, savedWorld } from './progress.js?v=202612131025';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131025';
-import { drawBoard } from './scoreboard.js?v=202612131025';
-import { titleBackgroundImage } from './images.js?v=202612131025';
-import { destroySound } from './sounds.js?v=202612131025';
+import { G } from './state.js?v=202612131236';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131236';
+import { drawCover } from './effects.js?v=202612131236';
+import { highScore, savedWorld } from './progress.js?v=202612131236';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131236';
+import { drawBoard } from './scoreboard.js?v=202612131236';
+import { titleBackgroundImage } from './images.js?v=202612131236';
+import { destroySound } from './sounds.js?v=202612131236';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -146,6 +146,7 @@ export function drawTitleScreen() {
     it.y = yy;
   });
   if (burst) drawMenuBurst(now);
+  drawGalleryButton(burst);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // The whole screen fades in as one piece once it's ready.
   const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
@@ -153,6 +154,31 @@ export function drawTitleScreen() {
     ctx.save(); ctx.globalAlpha = 1 - fadeIn; ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
   }
+}
+
+// The photo gallery button, top right: a small framed picture of a ringed
+// planet. Tapping it opens the gallery to browse photos and pick them for levels.
+function drawGalleryButton(hidden) {
+  if (hidden || G.starting) { G.galleryIconRect = null; return; }
+  const s = Math.round(44 * (G.viewScale || 1));   // About 44 points on screen: an easy tap.
+  const x = canvas.width - s - Math.round(s * 0.35), y = Math.round(s * 0.35);
+  G.galleryIconRect = { x: x - s * 0.4, y: y - s * 0.4, w: s * 1.8, h: s * 1.8 };
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = 'rgba(10, 12, 30, 0.6)';
+  ctx.strokeStyle = 'rgba(159, 240, 255, 0.85)';
+  ctx.lineWidth = Math.max(2, s / 18);
+  ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.22); ctx.fill(); ctx.stroke();
+  // The picture: a planet with a ring, and two stars.
+  const cx = x + s * 0.52, cy = y + s * 0.54, r = s * 0.17;
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#9ff0ff'; ctx.lineWidth = Math.max(1.5, s / 24);
+  ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.9, r * 0.6, -0.35, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x + s * 0.22, y + s * 0.24, s * 0.06, s * 0.06);
+  ctx.fillRect(x + s * 0.74, y + s * 0.78, s * 0.05, s * 0.05);
+  ctx.restore();
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).
@@ -278,7 +304,7 @@ function promptY() {
 // the logo's rainbow with a band of light sweeping across them now and then.
 // (Drawn on a small side canvas so the light only lands on the letters.)
 const wordCanvas = document.createElement('canvas');
-function drawShinyWord(label, y, size, hue, index, alpha) {
+export function drawShinyWord(label, y, size, hue, index, alpha) {
   const W = canvas.width, cx = W / 2, H = Math.ceil(size * 2);
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -396,7 +422,7 @@ function drawSpeaker(x, y, size, color) {
 }
 
 // Pixel-font text with a hard black drop shadow, like an arcade screen.
-function arcadeText(text, x, y, color) {
+export function arcadeText(text, x, y, color) {
   const d = Math.max(2, Math.round(parseInt(ctx.font, 10) / 8));
   ctx.fillStyle = '#000';
   ctx.fillText(text, x + d, y + d);

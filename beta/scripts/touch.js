@@ -3,21 +3,23 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612131025';
-import { canvas } from './canvas.js?v=202612131025';
-import { targetRadius } from './config.js?v=202612131025';
-import { levels, isBossLevel } from './levels/index.js?v=202612131025';
-import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131025';
-import { fadeMusic } from './sfx.js?v=202612131025';
-import { unlockTitleMusic } from './audio.js?v=202612131025';
-import { startGame, chooseMenu } from './input.js?v=202612131025';
-import { shipBounds } from './player.js?v=202612131025';
-import { fireWeapon } from './weapons.js?v=202612131025';
-import { fireVictoryLaser } from './screens.js?v=202612131025';
-import { fireInterval } from './ship.js?v=202612131025';
-import { advanceStory } from './story.js?v=202612131025';
-import { initialsTap } from './scoreboard.js?v=202612131025';
-import * as sounds from './sounds.js?v=202612131025';
+import { G } from './state.js?v=202612131236';
+import { canvas } from './canvas.js?v=202612131236';
+import { targetRadius } from './config.js?v=202612131236';
+import { levels, isBossLevel } from './levels/index.js?v=202612131236';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131236';
+import { fadeMusic } from './sfx.js?v=202612131236';
+import { unlockTitleMusic } from './audio.js?v=202612131236';
+import { startGame, chooseMenu } from './input.js?v=202612131236';
+import { shipBounds } from './player.js?v=202612131236';
+import { pauseTap } from './pause.js?v=202612131236';
+import { openGallery } from './galleryOverlay.js?v=202612131236';
+import { fireWeapon } from './weapons.js?v=202612131236';
+import { fireVictoryLaser } from './screens.js?v=202612131236';
+import { fireInterval } from './ship.js?v=202612131236';
+import { advanceStory } from './story.js?v=202612131236';
+import { initialsTap } from './scoreboard.js?v=202612131236';
+import * as sounds from './sounds.js?v=202612131236';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
@@ -60,11 +62,15 @@ export function setupTouch() {
       victoryHold = setInterval(fireVictoryLaser, 200); // Holding keeps firing.
       return;
     }
+    const box = canvas.getBoundingClientRect();
+    const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
+    if (G.gameStarted && pauseTap(cx, cy)) { dragging = false; return; }   // Pause button, or the pause menu.
     if (G.storyActive) { advanceStory(); return; }
     if (!G.gameStarted && !G.starting && !G.victoryScreenActive) {
+      // The title's photo button opens the gallery.
+      const g = G.galleryIconRect;
+      if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
       // The title menu: only a tap on one of its words starts anything.
-      const box = canvas.getBoundingClientRect();
-      const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
       const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
       if (!hit) return;
       G.menuSel = hit.i;
@@ -84,7 +90,7 @@ export function setupTouch() {
       if (G.victoryShip) { G.victoryShip.tx += dx; G.victoryShip.ty += dy; }
       return;
     }
-    if (!G.gameStarted || G.gameOverFlag || G.rocketFrozen) return;
+    if (!G.gameStarted || G.paused || G.gameOverFlag || G.rocketFrozen) return;
 
     // Stay between the top display and, on boss levels, the NASA bar.
     const { top, bottom } = shipBounds();
@@ -100,7 +106,7 @@ export function setupTouch() {
   // Constant fire while playing.
   // Fire rate depends on the ship's Mark and the Rapid Fire power-up.
   const autoFire = () => {
-    if (!document.hidden && !G.victoryScreenActive && !G.storyActive && G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
+    if (!document.hidden && !G.paused && !G.galleryOpen && !G.victoryScreenActive && !G.storyActive && G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
     setTimeout(autoFire, fireInterval());
   };
   setTimeout(autoFire, AUTO_FIRE_MS);
