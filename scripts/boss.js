@@ -1,30 +1,30 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612130749';
-import { stopGameMusic } from './audio.js?v=202612130749';
-import { canvas, ctx } from './canvas.js?v=202612130749';
-import { freezeDuration, targetRadius } from './config.js?v=202612130749';
-import { createExplosion } from './effects.js?v=202612130749';
-import { freezeRocket } from './player.js?v=202612130749';
-import { displayVictoryScreen } from './screens.js?v=202612130749';
-import { bossExplosionSound } from './sounds.js?v=202612130749';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612130749';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612130749';
-import { showLevelText } from './hud.js?v=202612130749';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612130749';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612130749';
-import { backgroundImage } from './images.js?v=202612130749';
-import { art, bossImages } from './art.js?v=202612130749';
-import { spawnDroneAt } from './asteroids.js?v=202612130749';
-import { addScore } from './progress.js?v=202612130749';
-import { saveScore, saveWorldReached } from './progress.js?v=202612130749';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612130749';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130749';
-import { chime, fadeMusic } from './sfx.js?v=202612130749';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612130749';
-import { music } from './levels/music.js?v=202612130749';
-import { resetHazards } from './hazards.js?v=202612130749';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { stopGameMusic } from './audio.js?v=202612130933';
+import { canvas, ctx } from './canvas.js?v=202612130933';
+import { freezeDuration, targetRadius } from './config.js?v=202612130933';
+import { createExplosion } from './effects.js?v=202612130933';
+import { freezeRocket } from './player.js?v=202612130933';
+import { displayVictoryScreen } from './screens.js?v=202612130933';
+import { bossExplosionSound } from './sounds.js?v=202612130933';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612130933';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612130933';
+import { showLevelText } from './hud.js?v=202612130933';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612130933';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612130933';
+import { backgroundImage } from './images.js?v=202612130933';
+import { art, bossImages } from './art.js?v=202612130933';
+import { spawnDroneAt } from './asteroids.js?v=202612130933';
+import { addScore } from './progress.js?v=202612130933';
+import { saveScore, saveWorldReached } from './progress.js?v=202612130933';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612130933';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130933';
+import { chime, fadeMusic } from './sfx.js?v=202612130933';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612130933';
+import { music } from './levels/music.js?v=202612130933';
+import { resetHazards } from './hazards.js?v=202612130933';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612130933';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -57,7 +57,7 @@ export function drawBossHealthBar() {
   gradient.addColorStop(0, "orange");
   gradient.addColorStop(0.5, "gold");
   gradient.addColorStop(1, "red");
-  ctx.font = '60px "Nasalization", sans-serif';
+  ctx.font = '60px "Starhalt Bold", sans-serif';
   ctx.fillStyle = gradient;
   ctx.textAlign = 'center';
   ctx.fillText(G.bossAsteroid.name || "Boss", canvas.width / 2, y - labelMargin);

@@ -1,8 +1,8 @@
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import { G } from './state.js?v=202612130749';
-import { canvas, ctx } from './canvas.js?v=202612130749';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { canvas, ctx } from './canvas.js?v=202612130933';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
@@ -47,7 +47,7 @@ export function drawCelebration(dt) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.globalAlpha = fade(t, 0.2) * out;
-  ctx.font = `${Math.min(40, W / 18)}px "Nasalization", sans-serif`;
+  ctx.font = `${Math.min(40, W / 18)}px "Starhalt", sans-serif`;
   ctx.fillStyle = 'rgb(255, 220, 140)';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; ctx.shadowBlur = 10;
   ctx.fillText(c.name, W / 2, H * 0.22);
@@ -55,8 +55,8 @@ export function drawCelebration(dt) {
   const pop = fade(t, 0.5, 0.35);
   const scale = (1.6 - 0.6 * (1 - Math.pow(1 - pop, 3))) * (1 + 0.03 * Math.sin(t * 5));
   let size = Math.min(110, W / 7);
-  ctx.font = `${size}px "Nasalization", sans-serif`;
-  while (ctx.measureText('DEFEATED!!').width * 1.05 > W * 0.92 && size > 30) { size -= 4; ctx.font = `${size}px "Nasalization", sans-serif`; }
+  ctx.font = `${size}px "Starhalt Bold", sans-serif`;
+  while (ctx.measureText('DEFEATED!!').width * 1.05 > W * 0.92 && size > 30) { size -= 4; ctx.font = `${size}px "Starhalt Bold", sans-serif`; }
   const hue = (t * 120) % 360;
   const g = ctx.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, `hsl(${hue}, 100%, 62%)`); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, `hsl(${(hue + 140) % 360}, 100%, 62%)`);
@@ -68,7 +68,7 @@ export function drawCelebration(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; ctx.shadowBlur = 10;
-  ctx.font = `${Math.min(36, W / 20)}px "Nasalization", sans-serif`;
+  ctx.font = `${Math.min(36, W / 20)}px "Starhalt", sans-serif`;
   ctx.globalAlpha = fade(t, 1.4) * out;
   ctx.fillStyle = '#7CFC00';
   if (!c.final) ctx.fillText('+1 LIFE', W / 2, H * 0.40);

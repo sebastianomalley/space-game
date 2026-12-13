@@ -6,13 +6,13 @@
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612130749';
-import { canvas, ctx } from './canvas.js?v=202612130749';
-import { worlds } from './levels/index.js?v=202612130749';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612130749';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130749';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
-import { arrival } from './sfx.js?v=202612130749';
+import { G } from './state.js?v=202612130933';
+import { canvas, ctx } from './canvas.js?v=202612130933';
+import { worlds } from './levels/index.js?v=202612130933';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612130933';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612130933';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130933';
+import { arrival } from './sfx.js?v=202612130933';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {
@@ -156,8 +156,8 @@ function drawIcicles(x0, x1, y, fade, t) {
 // middle, as if the pull reaches even the words.
 function fitTitle(text, max, start) {
   let size = start;
-  ctx.font = `${size}px "Nasalization", sans-serif`;
-  while (ctx.measureText(text).width > max && size > 22) { size -= 2; ctx.font = `${size}px "Nasalization", sans-serif`; }
+  ctx.font = `${size}px "Starhalt Bold", sans-serif`;
+  while (ctx.measureText(text).width > max && size > 22) { size -= 2; ctx.font = `${size}px "Starhalt Bold", sans-serif`; }
   return size;
 }
 function drawTitle(text, x, y, fill, bend, t) {
@@ -253,7 +253,7 @@ export function drawStory() {
   let titleY = ty;
   if (theme) {
     // "WORLD 4" in small letters, then the world's name, big.
-    ctx.font = `${Math.min(30, W / 24)}px "Nasalization", sans-serif`;
+    ctx.font = `${Math.min(30, W / 24)}px "Starhalt", sans-serif`;
     ctx.fillStyle = `rgba(${theme.accent}, 0.95)`;
     ctx.fillText(`ENTERING WORLD ${page.world}`, W / 2, ty - Math.min(80, W / 9));
   }
@@ -274,7 +274,7 @@ export function drawStory() {
   // with a blinking cursor.
   const acc = theme ? theme.accent : '120, 220, 255';
   const fs = Math.min(32, W / 22);
-  ctx.font = `${fs}px "Nasalization", sans-serif`;
+  ctx.font = `${fs}px "Starhalt", sans-serif`;
   const lines = wrap(page.text, W * 0.76);
   const lh = fs * 1.55;
   const px = W * 0.07, pw = W * 0.86, py = ty + 48, ph = lines.length * lh + fs * 3.2;
@@ -295,7 +295,7 @@ export function drawStory() {
   ctx.fillStyle = `rgb(${acc})`;
   ctx.fillText(theme ? 'INCOMING TRANSMISSION' : 'DEFENDER LOG', W / 2, py + hs * 2.2);
   // Body, typed out.
-  ctx.font = `${fs}px "Nasalization", sans-serif`;
+  ctx.font = `${fs}px "Starhalt", sans-serif`;
   ctx.fillStyle = '#eef6ff';
   ctx.shadowColor = `rgba(${acc}, 0.45)`; ctx.shadowBlur = 10;
   let left = Math.floor(age * 45);
