@@ -1,19 +1,19 @@
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612131806';
-import { fadeMusic } from './sfx.js?v=202612131806';
-import { APP_STORE_URL } from './edition.js?v=202612131806';
-import { openPitch, showPitch } from './pitch.js?v=202612131806';
-import { G } from './state.js?v=202612131806';
-import { playTitleMusic } from './audio.js?v=202612131806';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131806';
-import { drawCover } from './effects.js?v=202612131806';
-import { fireCooldown } from './config.js?v=202612131806';
-import { shipImages } from './art.js?v=202612131806';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131806';
-import { highScore, saveScore } from './progress.js?v=202612131806';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131806';
-import { drawBankedShip } from './player.js?v=202612131806';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131806';
+import { showStory } from './story.js?v=202612131815';
+import { fadeMusic } from './sfx.js?v=202612131815';
+import { APP_STORE_URL } from './edition.js?v=202612131815';
+import { openPitch, showPitch } from './pitch.js?v=202612131815';
+import { G } from './state.js?v=202612131815';
+import { playTitleMusic } from './audio.js?v=202612131815';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131815';
+import { drawCover } from './effects.js?v=202612131815';
+import { fireCooldown } from './config.js?v=202612131815';
+import { shipImages } from './art.js?v=202612131815';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131815';
+import { highScore, saveScore } from './progress.js?v=202612131815';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612131815';
+import { drawBankedShip } from './player.js?v=202612131815';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612131815';
 
 // ===========================
 // Game Over Handling

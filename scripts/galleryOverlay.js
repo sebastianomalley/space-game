@@ -1,11 +1,11 @@
-// The photo gallery, opened on top of the game (from the title screen's photo
-// button, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
+// The photo gallery, opened on top of the game (from the title menu's NASA
+// PHOTOS, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
 // gallery page, shown full screen in a frame; it tells the game when the
 // player closes it or sets a level's photo.
-import { G } from './state.js?v=202612131806';
-import { fullGame } from './edition.js?v=202612131806';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612131806';
-import { backgroundImage } from './images.js?v=202612131806';
+import { G } from './state.js?v=202612131815';
+import { fullGame } from './edition.js?v=202612131815';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612131815';
+import { backgroundImage } from './images.js?v=202612131815';
 
 // Where the gallery lives: next to the game (same site, so both share the
 // saved level photos). Opened from anywhere else: the live gallery.
