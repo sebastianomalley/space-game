@@ -2,15 +2,16 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { G } from './state.js?v=202612121736';
-import { canvas, ctx } from './canvas.js?v=202612121736';
-import { powerupImages } from './art.js?v=202612121736';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121736';
-import { createExplosion } from './effects.js?v=202612121736';
-import { showLevelText } from './hud.js?v=202612121736';
-import { chime } from './sfx.js?v=202612121736';
-import { addScore } from './progress.js?v=202612121736';
-import { shipSize } from './ship.js?v=202612121736';
+import { isBossLevel } from './levels/index.js?v=202612130749';
+import { G } from './state.js?v=202612130749';
+import { canvas, ctx } from './canvas.js?v=202612130749';
+import { powerupImages } from './art.js?v=202612130749';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
+import { createExplosion } from './effects.js?v=202612130749';
+import { showLevelText } from './hud.js?v=202612130749';
+import { chime } from './sfx.js?v=202612130749';
+import { addScore } from './progress.js?v=202612130749';
+import { shipSize } from './ship.js?v=202612130749';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
@@ -98,9 +99,12 @@ function collect(kind, x, y, now) {
   const info = POWERUPS[kind];
   chime(kind);
   createExplosion(x, y, 30, 12, 20);
-  showLevelText(info.label, info.info || '', 100);
+  // On boss boards the shield is tougher: it takes 3 hits instead of 1.
+  const bossFight = isBossLevel(G.currentLevel);
+  const text = kind === 'shield' && bossFight ? 'Blocks 3 hits for 15 seconds' : info.info || '';
+  showLevelText(info.label, text, 100);
   addScore(100, x, y);
-  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; }
+  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = bossFight ? 3 : 1; }
   else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
   else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS;
   else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
@@ -126,6 +130,17 @@ function nova() {
 // The shield takes the hit instead of you.
 export function shieldBlocks() {
   if (!G.shield) return false;
+  // Right after a crack, anything else that lands in that same second is
+  // absorbed too (so a burst of hits can't use up the whole shield at once).
+  if (performance.now() < (G.shieldSafeUntil || 0)) return true;
+  // A boss-board shield cracks on each hit, and breaks on the last one.
+  if ((G.shieldHits || 1) > 1) {
+    G.shieldHits--;
+    G.safeUntil = G.shieldSafeUntil = performance.now() + 1000;
+    chime('shieldBreak');
+    G.shieldCrackFlash = 1;
+    return true;
+  }
   G.shield = false;
   G.safeUntil = performance.now() + 1000;
   chime('shieldBreak');
