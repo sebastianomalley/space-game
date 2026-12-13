@@ -1,19 +1,19 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612130946';
-import { G } from './state.js?v=202612130946';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612130946';
-import { stopTitleMusic } from './audio.js?v=202612130946';
-import { gameLoop } from './gameLoop.js?v=202612130946';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612130946';
-import { fireVictoryLaser } from './screens.js?v=202612130946';
-import { savedWorld } from './progress.js?v=202612130946';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612130946';
-import { firstLevelOfWorld } from './levels/index.js?v=202612130946';
-import { showLevelBanner } from './levels.js?v=202612130946';
-import { initialsKey } from './scoreboard.js?v=202612130946';
-import { fireWeapon } from './weapons.js?v=202612130946';
-import { loadTrack } from './levels/music.js?v=202612130946';
-import { burstMenu } from './titleScreen.js?v=202612130946';
+import { levels } from './levels/index.js?v=202612130959';
+import { G } from './state.js?v=202612130959';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612130959';
+import { stopTitleMusic } from './audio.js?v=202612130959';
+import { gameLoop } from './gameLoop.js?v=202612130959';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612130959';
+import { fireVictoryLaser } from './screens.js?v=202612130959';
+import { savedWorld } from './progress.js?v=202612130959';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612130959';
+import { firstLevelOfWorld } from './levels/index.js?v=202612130959';
+import { showLevelBanner } from './levels.js?v=202612130959';
+import { initialsKey } from './scoreboard.js?v=202612130959';
+import { fireWeapon } from './weapons.js?v=202612130959';
+import { loadTrack } from './levels/music.js?v=202612130959';
+import { burstMenu } from './titleScreen.js?v=202612130959';
 
 // ===========================
 // Event Handlers
@@ -46,6 +46,7 @@ export function handleKeyDown(e) {
     // The title menu: up/down pick a choice, Enter or Space bursts it.
     const items = G.menuItems || [];
     if (G.menuBurst) { e.preventDefault(); return; }
+    if (e.keyCode === 27 && G.photoAsk) { e.preventDefault(); chooseMenu('back'); return; }
     if (e.keyCode === 38 || e.keyCode === 40) {
       e.preventDefault();
       G.menuSel = ((G.menuSel || 0) + (e.keyCode === 40 ? 1 : -1) + items.length) % Math.max(1, items.length);
@@ -79,13 +80,18 @@ export function handleKeyUp(e) {
 // (on a test link) start the test level.
 export function chooseMenu(action) {
   if (G.starting || G.menuBurst) return;
+  // Start New Game when some levels use the player's own gallery photos:
+  // ask first whether to keep them or go back to the original photos.
+  if (action === 'new' && !G.photoAsk && customPhotoCount() > 0) { G.photoAsk = true; G.menuSel = 0; return; }
+  if (action === 'back') { G.photoAsk = false; G.menuSel = 0; return; }
   // The chosen word bursts first; the game starts when the burst is done.
   const i = (G.menuItems || []).findIndex((it) => it.action === action);
   const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? parseInt(new URLSearchParams(location.search).get('level'), 10) || 1 : 1;
   if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
-    else if (action === 'new') G.newGameButton = true;
+    else if (action === 'new' || action === 'keep' || action === 'restore') G.newGameButton = true;
+    if (action === 'restore') restoreOriginalPhotos();
     startGame();
   };
   if (!burstMenu(i, go)) go();
@@ -106,6 +112,7 @@ export async function startGame() {
   if (G.starting) return;
   G.starting = true;
   G.loading = true;
+  G.photoAsk = false;
   // Where to start: a new game at level 1, or continue at the start of the
   // furthest world reached. (Testing shortcut: ?level=6 starts on level 6.)
   const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);

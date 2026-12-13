@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612130946';
-import { checkAllImagesLoaded } from './assets.js?v=202612130946';
-import { levels } from './levels/index.js?v=202612130946';
+import { G } from './state.js?v=202612130959';
+import { checkAllImagesLoaded } from './assets.js?v=202612130959';
+import { levels } from './levels/index.js?v=202612130959';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
@@ -92,6 +92,21 @@ export function levelBackgroundDate(levelIndex) {
   const pick = saved[`level${levelIndex + 1}`];
   if (pick && pick >= '2007-01-01' && pick <= new Date().toISOString().slice(0, 10)) return pick;
   return levels[levelIndex].backgroundAPI.date;
+}
+
+// How many levels use a photo the player picked in the gallery (instead of
+// the level's original).
+export function customPhotoCount() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('backgrounds') || '{}') || {}; } catch (e) { return 0; }
+  return levels.filter((lv, i) => {
+    const pick = saved[`level${i + 1}`];
+    return pick && pick !== lv.backgroundAPI.date && levelBackgroundDate(i) === pick;
+  }).length;
+}
+// Put every level back on its original photo.
+export function restoreOriginalPhotos() {
+  try { localStorage.removeItem('backgrounds'); } catch (e) { /* private mode: nothing saved anyway */ }
 }
 
 export async function fetchImage(dateInput, imgElement, imgKey, small = false) {
