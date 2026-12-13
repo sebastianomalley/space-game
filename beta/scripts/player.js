@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612121736';
-import { canvas, ctx } from './canvas.js?v=202612121736';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612121736';
-import { targetImage } from './images.js?v=202612121736';
-import { isBossLevel } from './levels/index.js?v=202612121736';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612121736';
-import { sprite } from './sprites.js?v=202612121736';
-import { hurtEffect } from './effects.js?v=202612121736';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612121736';
-import { glowSprite, drawGlow } from './sprites.js?v=202612121736';
-import { shieldBlocks } from './powerups.js?v=202612121736';
-import { flashSound, freezeSound } from './sounds.js?v=202612121736';
+import { G } from './state.js?v=202612130749';
+import { canvas, ctx } from './canvas.js?v=202612130749';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612130749';
+import { targetImage } from './images.js?v=202612130749';
+import { isBossLevel } from './levels/index.js?v=202612130749';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612130749';
+import { sprite } from './sprites.js?v=202612130749';
+import { hurtEffect } from './effects.js?v=202612130749';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612130749';
+import { glowSprite, drawGlow } from './sprites.js?v=202612130749';
+import { shieldBlocks } from './powerups.js?v=202612130749';
+import { flashSound, freezeSound } from './sounds.js?v=202612130749';
 
 
 export function freezeRocket(duration = 1) {
@@ -274,6 +274,31 @@ export function drawShield() {
   ctx.lineWidth = 2;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, t * 2, t * 2 + 0.9); ctx.stroke();
+  // Cracks: one for each hit a boss-board shield has taken.
+  const cracks = (G.shieldMax || 1) - (G.shieldHits || 1);
+  if (cracks > 0) {
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(235, 248, 255, 0.95)';
+    for (let c = 0; c < cracks; c++) {
+      const a0 = [0.7, 2.9, 4.8][c];
+      ctx.beginPath();
+      for (let k = 0; k <= 4; k++) {
+        const a = a0 + (k % 2 ? 0.13 : -0.05) + k * 0.06;
+        const rr = r * (1 - k * 0.13);
+        const px = G.targetX + Math.cos(a) * rr, py = G.targetY + Math.sin(a) * rr;
+        if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+  // A quick bright pulse the moment it cracks.
+  if (G.shieldCrackFlash > 0) {
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${G.shieldCrackFlash})`;
+    ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r * (1 + (1 - G.shieldCrackFlash) * 0.25), 0, Math.PI * 2); ctx.stroke();
+    G.shieldCrackFlash = Math.max(0, G.shieldCrackFlash - 0.05);
+  }
   ctx.restore();
 }
 
