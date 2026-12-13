@@ -2,16 +2,16 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { isBossLevel } from './levels/index.js?v=202612130959';
-import { G } from './state.js?v=202612130959';
-import { canvas, ctx } from './canvas.js?v=202612130959';
-import { powerupImages } from './art.js?v=202612130959';
-import { glowSprite, drawGlow } from './sprites.js?v=202612130959';
-import { createExplosion } from './effects.js?v=202612130959';
-import { showLevelText } from './hud.js?v=202612130959';
-import { chime } from './sfx.js?v=202612130959';
-import { addScore } from './progress.js?v=202612130959';
-import { shipSize } from './ship.js?v=202612130959';
+import { isBossLevel } from './levels/index.js?v=202612131011';
+import { G } from './state.js?v=202612131011';
+import { canvas, ctx } from './canvas.js?v=202612131011';
+import { powerupImages } from './art.js?v=202612131011';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131011';
+import { createExplosion } from './effects.js?v=202612131011';
+import { showLevelText } from './hud.js?v=202612131011';
+import { chime } from './sfx.js?v=202612131011';
+import { addScore } from './progress.js?v=202612131011';
+import { shipSize } from './ship.js?v=202612131011';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },

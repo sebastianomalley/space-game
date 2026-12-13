@@ -1,19 +1,19 @@
 // Keyboard controls.
-import { levels } from './levels/index.js?v=202612130959';
-import { G } from './state.js?v=202612130959';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612130959';
-import { stopTitleMusic } from './audio.js?v=202612130959';
-import { gameLoop } from './gameLoop.js?v=202612130959';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612130959';
-import { fireVictoryLaser } from './screens.js?v=202612130959';
-import { savedWorld } from './progress.js?v=202612130959';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612130959';
-import { firstLevelOfWorld } from './levels/index.js?v=202612130959';
-import { showLevelBanner } from './levels.js?v=202612130959';
-import { initialsKey } from './scoreboard.js?v=202612130959';
-import { fireWeapon } from './weapons.js?v=202612130959';
-import { loadTrack } from './levels/music.js?v=202612130959';
-import { burstMenu } from './titleScreen.js?v=202612130959';
+import { levels } from './levels/index.js?v=202612131011';
+import { G } from './state.js?v=202612131011';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131011';
+import { stopTitleMusic } from './audio.js?v=202612131011';
+import { gameLoop } from './gameLoop.js?v=202612131011';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612131011';
+import { fireVictoryLaser } from './screens.js?v=202612131011';
+import { savedWorld } from './progress.js?v=202612131011';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131011';
+import { firstLevelOfWorld } from './levels/index.js?v=202612131011';
+import { showLevelBanner } from './levels.js?v=202612131011';
+import { initialsKey } from './scoreboard.js?v=202612131011';
+import { fireWeapon } from './weapons.js?v=202612131011';
+import { loadTrack } from './levels/music.js?v=202612131011';
+import { burstMenu } from './titleScreen.js?v=202612131011';
 
 // ===========================
 // Event Handlers
