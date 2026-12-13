@@ -1,14 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612131752';
-import { showPitch } from './pitch.js?v=202612131752';
-import { G } from './state.js?v=202612131752';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131752';
-import { drawCover } from './effects.js?v=202612131752';
-import { highScore, savedWorld } from './progress.js?v=202612131752';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131752';
-import { drawBoard } from './scoreboard.js?v=202612131752';
-import { titleBackgroundImage } from './images.js?v=202612131752';
-import { destroySound } from './sounds.js?v=202612131752';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612131806';
+import { showPitch } from './pitch.js?v=202612131806';
+import { G } from './state.js?v=202612131806';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131806';
+import { drawCover } from './effects.js?v=202612131806';
+import { highScore, savedWorld } from './progress.js?v=202612131806';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131806';
+import { drawBoard } from './scoreboard.js?v=202612131806';
+import { titleBackgroundImage } from './images.js?v=202612131806';
+import { destroySound } from './sounds.js?v=202612131806';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -210,7 +210,16 @@ function drawGalleryButton(hidden) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(x + s * 0.22, y + s * 0.24, s * 0.06, s * 0.06);
   ctx.fillRect(x + s * 0.74, y + s * 0.78, s * 0.05, s * 0.05);
+  // Its caption, small and dim, so it's clear what the button is.
+  const ls = Math.round(8 * (G.viewScale || 1));
+  ctx.font = `${ls}px "Arcade", monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#9ff0ff';
+  ctx.fillText('NASA PHOTOS', x + s, y + s + ls * 0.8);
+  const lw = ctx.measureText('NASA PHOTOS').width;
   ctx.restore();
+  // The caption can be tapped too.
+  const left = Math.min(x - s * 0.4, x + s - lw - ls);
+  G.galleryIconRect = { x: left, y: y - s * 0.4, w: canvas.width - left, h: s * 1.4 + ls * 3 };
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).

@@ -1,8 +1,8 @@
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612131752';
-import { G } from './state.js?v=202612131752';
-import { bestScore } from './scoreboard.js?v=202612131752';
-import { ctx } from './canvas.js?v=202612131752';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612131806';
+import { G } from './state.js?v=202612131806';
+import { bestScore } from './scoreboard.js?v=202612131806';
+import { ctx } from './canvas.js?v=202612131806';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = 'defender-progress';
