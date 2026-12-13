@@ -1,0 +1,142 @@
+// Starts the game: loads images and sounds, sets up the screen and controls,
+// and runs the title screen until the player presses space.
+import { G } from './state.js?v=202612131434';
+import { canvas, resizeCanvas } from './canvas.js?v=202612131434';
+import { numStars } from './config.js?v=202612131434';
+import { levels } from './levels/index.js?v=202612131434';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612131434';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612131434';
+import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612131434';
+import { unlockTitleMusic } from './audio.js?v=202612131434';
+import { animate } from './titleScreen.js?v=202612131434';
+import { drawTargetNormal } from './player.js?v=202612131434';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612131434';
+import { setupTouch } from './touch.js?v=202612131434';
+
+// Quiet the step-by-step debug messages (they slow phones down).
+// The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
+let arcadeFont = Promise.resolve();
+try {
+  const arcade = new FontFace('Arcade', 'url(assets/fonts/PressStart2P.woff2)');
+  arcadeFont = arcade.load().then((f) => document.fonts.add(f)).catch(() => {});
+} catch (e) { /* older browsers: falls back to the regular font */ }
+// The game's own font, Starhalt Sans (drawn for this game by A Digital Media
+// Studio, source in tools/font). Bold is its own family name so canvas code
+// can still read the size from ctx.font.
+let gameFont = Promise.resolve();
+try {
+  gameFont = Promise.all([
+    ['Starhalt', 'StarhaltSans-Regular'], ['Starhalt Bold', 'StarhaltSans-Bold'],
+  ].map(([family, file]) => new FontFace(family, `url(assets/fonts/${file}.woff2)`).load()
+    .then((f) => document.fonts.add(f)).catch(() => {})));
+} catch (e) { /* older browsers: falls back to the regular font */ }
+
+// Saves NASA photos on this device after the first visit (see sw.js).
+if ('serviceWorker' in navigator) {
+  try { navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {}); } catch (e) { /* fine without it */ }
+}
+
+// Add ?debug to the address to see them.
+if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
+else window.G = G; // For poking at the game from the browser console.
+if (new URLSearchParams(location.search).has('audio')) G.debugAudio = null; // ?audio: show the music readout.
+
+// Protective onload.
+window.addEventListener('load', function () {
+
+  satelliteImage.src = 'assets/images/art/hazards/satellite.png';
+
+  // Load all asteroid images.
+  for (let i = 1; i <= 3; i++) {
+    const img = new Image();
+    img.src = `assets/images/art/hazards/rock${i}.png`; // Original STARHALT art.
+    img.onload = () => {
+      G.imagesLoaded[`asteroid${i}`] = true;
+      checkAllImagesLoaded();
+    };
+    img.onerror = () => {
+      console.error(`Failed to load asteroid_${String(i).padStart(3, '0')}.png`);
+    };
+    asteroidImages.push(img);
+  }
+
+  // Load satellite image.
+  satelliteImage.onload = () => {
+    G.imagesLoaded.satellite = true;
+    checkAllImagesLoaded();
+  };
+  satelliteImage.onerror = () => {
+    console.error('Failed to load satellite.png');
+  };
+
+  // Start downloading the first two levels' backgrounds right away (each
+  // level fetches the one after it while you play).
+  levels.slice(0, 2).forEach((_, i) => resolveBackground(levelBackgroundDate(i)));
+
+  // Size the canvas to the window, now and whenever it changes.
+  resizeCanvas();
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+  });
+
+  // Rocket image and title screen background.
+  loadImage(targetImage, 'assets/images/art/ships/mk1.png', 'target');
+  // The title screen shows everything at once: it waits for the photo and
+  // the fonts, then fades in as one piece. It never waits more than 1.5 s;
+  // anything still on its way then fades in by itself when it arrives.
+  // (After the first visit the photo and fonts are saved on the device, so
+  // they're ready almost immediately.)
+  const upright = window.innerHeight > window.innerWidth;
+  Promise.race([
+    Promise.all([
+      fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground', upright),
+      arcadeFont,
+      gameFont,
+      dropUnusablePicks().catch(() => {}),
+    ]),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+  ]).then(() => { G.titleReady = performance.now(); });
+
+  // Blink the "Press Space" prompt.
+  setInterval(() => {
+    G.blink = !G.blink;
+  }, 700); // Toggle every 700ms.
+
+  // Scatter the starfield across the screen.
+  for (let i = 0; i < numStars; i++) {
+    G.stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      radius: Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.5, // Gentle horizontal drift.
+      vy: (Math.random() - 0.5) * 0.5, // Gentle vertical drift.
+      baseAlpha: Math.random() * 0.5 + 0.5, // Base brightness.
+    });
+  }
+
+
+  // Once the player presses any key or clicks, title music is allowed to play.
+  document.addEventListener('keydown', unlockTitleMusic);
+  document.addEventListener('click', unlockTitleMusic);
+
+  // Phones: set up touch first, so the very first title frame already uses
+  // the phone layout (otherwise the photo drew low for a moment, then jumped).
+  setupTouch();
+
+  // Title screen animation.
+  G.frameCount = 0;
+  animate();
+
+  // Boss starting speeds.
+  G.bossSpeedX = Math.random() * 6 + 0.5;
+  G.bossSpeedY = Math.random() * 1 + 0.5;
+
+  G.drawTarget = drawTargetNormal;
+
+  // Keyboard controls.
+  document.addEventListener('keydown', handleKeyDown);
+  document.addEventListener('keyup', handleKeyUp);
+
+
+  console.log('Page loaded!');
+});

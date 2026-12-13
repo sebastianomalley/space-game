@@ -1,0 +1,246 @@
+// Starting each level: background, boss, music and the "Level N" banner.
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { preloadVictoryVideo } from './screens.js?v=202612131434';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612131434';
+import { spawnBossAsteroid } from './boss.js?v=202612131434';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612131434';
+import { showLevelText } from './hud.js?v=202612131434';
+import { backgroundImage } from './images.js?v=202612131434';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612131434';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612131434';
+import { resetHazards } from './hazards.js?v=202612131434';
+import { resetPowerups } from './powerups.js?v=202612131434';
+import { createExplosion } from './effects.js?v=202612131434';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612131434';
+
+// ===========================
+// Level Loading Function
+// ===========================
+export async function loadLevel(level) {
+  const settings = levelConfig(level);
+  G.currentLevel = level;
+  G.targetAsteroids = settings.goal ? (settings.goal.destroy || 0) : 1; // Boss levels: the boss.
+  G.surviveLeft = settings.goal && settings.goal.survive ? settings.goal.survive : 0;
+  G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
+  G.asteroids.forEach((a) => createExplosion(a.x, a.y, a.radius, 8, 6)); // Leftovers sparkle away.
+  G.asteroids = []; // Clear existing asteroids.
+  G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
+  G.enemyShots = [];
+  G.bossProjectiles = [];
+  G.showerTimer = settings.showerEvery || 0;
+  G.cometTimer = settings.cometEvery || 0;
+  G.maxAsteroidsOnScreen = settings.maxOnScreen || 50;
+  G.bgSpeed = settings.boss ? 0.25 : 1; // Background drifts slower during boss fights.
+
+  // Switch the music right away (before the background loads), with a quick
+  // crossfade: the old track fades out as the new one fades in.
+  switchLevelMusic(level);
+  // Get the next boards' music (and the boss-win fanfare) downloading now, so
+  // each one starts the moment its board begins.
+  [level + 1, level + 2].forEach((n) => { if (levels[n - 1]) prefetchTrack(levels[n - 1].music); });
+  if (levels[level] && levels[level].boss) prefetchTrack(music.win);
+  // And load the next board's track (if it's different) into the idle player.
+  const nextUrl = levels[level] && levels[level].music;
+  if (nextUrl && nextUrl !== settings.music) {
+    setTimeout(() => {
+      const idle = decks.find((d) => d !== G.gameMusic && d.paused);
+      if (idle && idle.track !== nextUrl) { idle.src = trackSrc(nextUrl); idle.track = nextUrl; idle.preload = 'auto'; try { idle.load(); } catch (e) { /* fine */ } }
+    }, 2500);
+  }
+
+  G.shipMark = Math.max(G.shipMark || 1, settings.world || 1); // Each world's ship.
+  G.levelHitFree = true; // Bonus if you clear it without getting hit.
+  resetHazards();
+  resetPowerups(false);
+  // The level's photo first, so the board appears all at once: the photo,
+  // then the banner, then the asteroids. (Usually already downloaded, since
+  // the next level's is fetched while you play; never waits more than 5 s.)
+  if (settings.backgroundAPI) {
+    await Promise.race([
+      fetchImage(levelBackgroundDate(level - 1), backgroundImage, 'background'),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+  }
+  G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
+  // Coming from the level before (not a boss board, not the first level of
+  // a game): the level-up chime, along with the banner. The music keeps
+  // playing at its normal loudness underneath.
+  if (G.levelUpSting) {
+    G.levelUpSting = false;
+    // First time finishing level 1: a one-time tip about level photos.
+    if (level === 2) {
+      let seen = true;
+      try { seen = !!localStorage.getItem('starhalt-tip-photo'); localStorage.setItem('starhalt-tip-photo', '1'); } catch (e) { /* fine */ }
+      if (!seen) G.tip = { text: "TIP: PAUSE TO CHANGE THIS LEVEL'S PHOTO", until: performance.now() + 6000 };
+    }
+    const chime = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
+    if (chime) { chime.currentTime = 0; chime.play(); }
+  }
+  showLevelBanner(level);
+  // Start downloading the next level's background now.
+  if (levels[level]) resolveBackground(levelBackgroundDate(level));
+
+  // Boss level logic.
+  if (settings.boss) {
+    G.rocketHealth = maxRocketHealth; // Full health for every boss.
+    spawnBossAsteroid();
+    if (isFinalLevel(level)) preloadVictoryVideo(); // Get the celebration video ready.
+
+    // Ensure bossLightningReady is false, initially.
+    G.bossLightningReady = false;
+    G.bossFireCooldown = 0;
+
+    // Introduce a delay before allowing the boss to attack.
+    setTimeout(() => {
+      G.bossLightningReady = true;
+    }, bossLightningDelay); // 5 seconds delay.
+  } else {
+    G.bossAsteroid = null;
+  }
+}
+
+// The banner: level number, then the goal or the boss's name.
+export function showLevelBanner(level) {
+  const settings = levelConfig(level);
+  // Bosses are announced by name, not as a numbered level.
+  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), `WORLD ${settings.world} BOSS`); return; }
+  const goal = settings.boss ? `BOSS: ${settings.bossName}`
+    : settings.goal.survive ? `Survive ${settings.goal.survive} seconds`
+    : `Destroy ${settings.goal.destroy}`;
+  showLevelText(`Level ${level}`, goal);
+}
+
+// Crossfade from the current level's music to this level's. Levels that
+// share a track keep it playing without a break.
+// A short, non-looping piece (the boss-win fanfare) on the free player,
+// while the level music fades out. Level music resumes at the next level.
+export function playSting(url) {
+  const previous = G.gameMusic;
+  const d = stingDeck;
+  if (previous) {
+    fadeMusic(previous, 0, 600);
+    setTimeout(() => { if (previous !== G.gameMusic) { previous.pause(); previous.currentTime = 0; } }, 650);
+  }
+  G.musicHold = true;   // Don't let the keep-playing check restart anything.
+  if (d.track !== url) { d.src = trackSrc(url); d.track = url; }
+  try { d.currentTime = 0; } catch (e) { /* not loaded yet */ }
+  d.loop = false; d.muted = false;
+  G.gameMusic = d;
+  fadeMusic(d, 1, 0);
+  d.play().catch(() => {});
+}
+
+export function switchLevelMusic(level) {
+  G.musicHold = false;
+  const settings = levelConfig(level);
+  const url = settings.music;
+  if (!url) {
+    console.warn(`Music for level ${level} is missing or undefined.`);
+    return;
+  }
+  const previous = G.gameMusic;
+  if (previous && previous.track === url) {
+    // Same track (even if it's still loading): keep it, never start a second copy.
+    if (previous.paused) previous.play().catch(() => {});
+    if (!previous._fadeTimer) fadeMusic(previous, 1, 300);
+    return;
+  }
+
+  // Use the player that already has this track loaded if there is one;
+  // otherwise the one that isn't playing, so the old one can fade out.
+  const next = decks.find((dk) => dk.track === url && dk !== previous) || (previous === decks[0] ? decks[1] : decks[0]);
+  // A crossfade: the old track fades under the new one. Into a boss it's
+  // quick, and the boss track is already at full energy.
+  const quick = !!settings.boss;
+  const outMs = quick ? 600 : 1800, inMs = quick ? 250 : 900;
+  if (previous) {
+    fadeMusic(previous, 0, outMs);
+    setTimeout(() => {
+      if (previous !== G.gameMusic) {
+        previous.pause(); previous.currentTime = 0;
+        // Load the next board's track into this now-idle player, so the next
+        // switch can start instantly.
+        const upcoming = levels[level] && levels[level].music;
+        if (upcoming && upcoming !== url && previous.track !== upcoming) {
+          previous.src = trackSrc(upcoming); previous.track = upcoming; previous.preload = 'auto';
+          try { previous.load(); } catch (e) { /* fine */ }
+        }
+      }
+    }, outMs + 100);
+  }
+
+  const start = settings.musicStart || 0;
+  if (next.track !== url) {
+    // "#t=5" starts the track 5 seconds in, even before it has loaded.
+    next.src = start ? `${trackSrc(url)}#t=${start}` : trackSrc(url);
+    next.track = url;
+  } else {
+    try { next.currentTime = start; } catch (e) { /* not ready yet */ }
+  }
+  // Some browsers ignore "#t=": jump there once it's actually playing.
+  if (start) {
+    next.addEventListener('playing', () => {
+      if (next.track === url && next.currentTime < start - 0.3) { try { next.currentTime = start; } catch (e) {} }
+    }, { once: true });
+  }
+  next.loop = true;
+  next.muted = false;
+  G.gameMusic = next;
+  fadeMusic(next, 0, 0);
+  next.play().catch((err) => console.error("Error playing game music:", err));
+  fadeMusic(next, 1, inMs);
+  // Safety: make sure it ends up at full volume even if a fade got stuck.
+  setTimeout(() => { if (G.gameMusic === next) fadeMusic(next, 1, 0); }, inMs + 400);
+}
+
+// Called every couple of seconds: if the music that should be playing
+// isn't (the phone stopped it, or a switch failed), put it right.
+export function checkLevelMusic() {
+  if (!G.gameStarted || G.paused || G.isGameOver || G.musicHold || G.victoryScreenActive || G.celebration) return;
+  const want = levelConfig(G.currentLevel).music;
+  const m = G.gameMusic;
+  if (!m || m.track !== want) { switchLevelMusic(G.currentLevel); return; }
+  if (m.paused) m.play().catch(() => {});
+  if (!m._fadeTimer && musicLevel(m) < 0.95) fadeMusic(m, 1, 300);   // Stuck quiet: bring it back.
+  // Stuck at the same spot while "playing" (the phone stalled it): only
+  // judged from samples at least 1.5 seconds apart, so several checks in a
+  // row (one tap fires three events) can never look like a stall. A track
+  // that's still downloading isn't stuck either.
+  const now = performance.now(), t = m.currentTime;
+  if (now - (m._sampleAt || 0) >= 1500) {
+    const moved = Math.abs(t - (m._lastT ?? -1)) >= 0.05;
+    m._stuck = (!m.paused && m.readyState >= 3 && !moved) ? (m._stuck || 0) + 1 : 0;
+    m._lastT = t; m._sampleAt = now;
+    if (m._stuck >= 3) {   // Truly stuck for about 4.5 seconds: nudge it, then reload if needed.
+      m._stuck = 0;
+      m._kicks = (m._kicks || 0) + 1;
+      try { m.pause(); } catch (e) {}
+      if (m._kicks % 2 === 0) { const src = m.src; m.src = src; m.load(); }
+      m.play().catch(() => {});
+    }
+  }
+  if (G.debugAudio !== undefined) G.debugAudio = { ctx: audioState(), track: (m.track || '').split('/').pop(), paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };
+}
+// A tap only restarts music that's actually paused (phones allow it during
+// a tap); it never counts toward deciding the music is stuck.
+window.addEventListener('music-check', () => {
+  const m = G.gameMusic;
+  if (G.gameStarted && !G.paused && !G.storyActive && !G.musicHold && m && m.paused && !G.isGameOver && !G.victoryScreenActive) m.play().catch(() => {});
+});
+
+// When the game goes to the background (another app, the screen locks,
+// another tab), pause whatever music is playing, and pick it back up on
+// return. Keeps a game left open in another tab from playing over this one.
+const pausedForHide = [];
+document.addEventListener('visibilitychange', () => {
+  const players = [titleMusic, victoryMusic, ...decks, stingDeck];
+  if (document.visibilityState === 'hidden') {
+    players.forEach((a) => { if (!a.paused) { a.pause(); pausedForHide.push(a); } });
+  } else {
+    pausedForHide.splice(0).forEach((a) => a.play().catch(() => {}));
+  }
+});
+window.addEventListener('pagehide', () => {
+  [titleMusic, victoryMusic, ...decks, stingDeck].forEach((a) => { try { a.pause(); } catch (e) { /* fine */ } });
+});

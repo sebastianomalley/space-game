@@ -1,21 +1,22 @@
 // Keyboard controls.
-import { pauseKey, pauseTap } from './pause.js?v=202612131236';
-import { openGallery } from './galleryOverlay.js?v=202612131236';
-import { levels } from './levels/index.js?v=202612131236';
-import { G } from './state.js?v=202612131236';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131236';
-import { stopTitleMusic } from './audio.js?v=202612131236';
-import { gameLoop } from './gameLoop.js?v=202612131236';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612131236';
-import { fireVictoryLaser } from './screens.js?v=202612131236';
-import { savedWorld } from './progress.js?v=202612131236';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131236';
-import { firstLevelOfWorld } from './levels/index.js?v=202612131236';
-import { showLevelBanner } from './levels.js?v=202612131236';
-import { initialsKey } from './scoreboard.js?v=202612131236';
-import { fireWeapon } from './weapons.js?v=202612131236';
-import { loadTrack } from './levels/music.js?v=202612131236';
-import { burstMenu } from './titleScreen.js?v=202612131236';
+import { testLevel } from './edition.js?v=202612131434';
+import { pauseKey, pauseTap } from './pause.js?v=202612131434';
+import { openGallery } from './galleryOverlay.js?v=202612131434';
+import { levels } from './levels/index.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131434';
+import { stopTitleMusic } from './audio.js?v=202612131434';
+import { gameLoop } from './gameLoop.js?v=202612131434';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612131434';
+import { fireVictoryLaser } from './screens.js?v=202612131434';
+import { savedWorld } from './progress.js?v=202612131434';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131434';
+import { firstLevelOfWorld } from './levels/index.js?v=202612131434';
+import { showLevelBanner } from './levels.js?v=202612131434';
+import { initialsKey } from './scoreboard.js?v=202612131434';
+import { fireWeapon } from './weapons.js?v=202612131434';
+import { loadTrack } from './levels/music.js?v=202612131434';
+import { burstMenu } from './titleScreen.js?v=202612131434';
 
 // ===========================
 // Event Handlers
@@ -90,7 +91,7 @@ export function chooseMenu(action) {
   if (action === 'back') { G.photoAsk = false; G.menuSel = 0; return; }
   // The chosen word bursts first; the game starts when the burst is done.
   const i = (G.menuItems || []).findIndex((it) => it.action === action);
-  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? parseInt(new URLSearchParams(location.search).get('level'), 10) || 1 : 1;
+  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? testLevel() || 1 : 1;
   if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
@@ -124,7 +125,7 @@ export async function startGame() {
   G.photoAsk = false;
   // Where to start: a new game at level 1, or continue at the start of the
   // furthest world reached. (Testing shortcut: ?level=6 starts on level 6.)
-  const pick = parseInt(new URLSearchParams(location.search).get('level'), 10);
+  const pick = testLevel();
   // Start: a tap begins a new game at level 1 (or, on a test link, that
   // level); Continue picks up at the furthest world; New Game on a test link
   // starts over at level 1.

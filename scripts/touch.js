@@ -1,0 +1,139 @@
+// Touch controls for phones and tablets.
+// Drag anywhere on the screen and the rocket follows your finger's movement
+// (so your finger never covers it), while the laser fires on its own.
+// On the victory screen, tap to fire a laser toward where you tapped; hold to
+// keep firing and drag to sweep it left and right.
+import { G } from './state.js?v=202612131434';
+import { canvas } from './canvas.js?v=202612131434';
+import { targetRadius } from './config.js?v=202612131434';
+import { levels, isBossLevel } from './levels/index.js?v=202612131434';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131434';
+import { fadeMusic } from './sfx.js?v=202612131434';
+import { unlockTitleMusic } from './audio.js?v=202612131434';
+import { startGame, chooseMenu } from './input.js?v=202612131434';
+import { shipBounds } from './player.js?v=202612131434';
+import { pauseTap } from './pause.js?v=202612131434';
+import { openGallery } from './galleryOverlay.js?v=202612131434';
+import { fireWeapon } from './weapons.js?v=202612131434';
+import { fireVictoryLaser } from './screens.js?v=202612131434';
+import { fireInterval } from './ship.js?v=202612131434';
+import { advanceStory } from './story.js?v=202612131434';
+import { initialsTap } from './scoreboard.js?v=202612131434';
+import * as sounds from './sounds.js?v=202612131434';
+
+const AUTO_FIRE_MS = 150; // Time between automatic shots.
+
+export function setupTouch() {
+  // A phone or tablet: a touch-only screen, or any touchscreen at all.
+  const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (!touch) return;
+  G.touchMode = true;
+
+  let dragging = false, lastX = 0, lastY = 0, primed = false;
+  let victoryHold = null;
+
+  // Victory screen: aim at the finger's left/right position.
+  const aimAt = (clientX) => {
+    const x = clientX * G.viewScale;
+    const aim = Math.max(-0.985, Math.min(0.985, (x - canvas.width / 2) / (canvas.width * 0.45)));
+    G.laserAngle = Math.asin(aim);
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (G.initials) {   // Entering initials: taps go to the arrows and OK.
+      const box = canvas.getBoundingClientRect();
+      initialsTap((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height);
+      return;
+    }
+    if (!G.gameStarted && performance.now() < 1200) return;   // Just loaded: ignore stray taps.
+    if (!primed) {
+      primed = true; unlockTitleMusic(); primeSounds();
+      // On the title screen, the first tap just turns the sound on (so the
+      // title music gets to play); the next tap starts the game.
+      if (!G.gameStarted && !G.victoryScreenActive) { G.soundReady = true; return; }
+    }
+    if (G.victoryScreenActive) {
+      aimAt(e.clientX);
+      G.lastFireTime = 0; // A tap always fires right away.
+      fireVictoryLaser();
+      clearInterval(victoryHold);
+      victoryHold = setInterval(fireVictoryLaser, 200); // Holding keeps firing.
+      return;
+    }
+    const box = canvas.getBoundingClientRect();
+    const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
+    if (G.gameStarted && pauseTap(cx, cy)) { dragging = false; return; }   // Pause button, or the pause menu.
+    if (G.storyActive) { advanceStory(); return; }
+    if (!G.gameStarted && !G.starting && !G.victoryScreenActive) {
+      // The title's photo button opens the gallery.
+      const g = G.galleryIconRect;
+      if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
+      // The title menu: only a tap on one of its words starts anything.
+      const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
+      if (!hit) return;
+      G.menuSel = hit.i;
+      chooseMenu(G.menuItems[hit.i].action);
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    e.preventDefault();
+    const dx = (e.clientX - lastX) * G.viewScale;
+    const dy = (e.clientY - lastY) * G.viewScale;
+    lastX = e.clientX; lastY = e.clientY;
+
+    if (G.victoryScreenActive) {
+      // After the lap, dragging flies the ship (left/right and forward/back).
+      if (G.victoryShip) { G.victoryShip.tx += dx; G.victoryShip.ty += dy; }
+      return;
+    }
+    if (!G.gameStarted || G.paused || G.gameOverFlag || G.rocketFrozen) return;
+
+    // Stay between the top display and, on boss levels, the NASA bar.
+    const { top, bottom } = shipBounds();
+    const slow = G.slowFactor || 1; // Nebula clouds slow the engines.
+    G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx * slow));
+    G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy * slow));
+  }, { passive: false });
+
+  const end = () => { dragging = false; clearInterval(victoryHold); victoryHold = null; };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+
+  // Constant fire while playing.
+  // Fire rate depends on the ship's Mark and the Rapid Fire power-up.
+  const autoFire = () => {
+    if (!document.hidden && !G.paused && !G.galleryOpen && !G.victoryScreenActive && !G.storyActive && G.gameStarted && !G.gameOverFlag && !G.isGameOver) fireWeapon();
+    setTimeout(autoFire, fireInterval());
+  };
+  setTimeout(autoFire, AUTO_FIRE_MS);
+}
+
+// iPhones only let a page play a sound that was first started by a tap.
+// On the first tap, start every sound silently and stop it right away so the
+// game can play them later.
+function primeSounds() {
+  // iPhones only let a player play later if it has been started once during
+  // a tap. Each player is started here on a tenth of a second of silence
+  // (never its real track, so nothing can be heard), then given its track
+  // back. The title music is left alone: it's starting for real.
+  const all = [...Object.values(sounds), ...decks, stingDeck];
+  all.forEach((a) => {
+    if (!(a instanceof HTMLMediaElement) || a === sounds.titleMusic || a === G.gameMusic || !a.paused) return;
+    const real = a.getAttribute('src') ? a.src : '';
+    a.muted = true;
+    a.src = SILENT;
+    const p = a.play();
+    const done = () => {
+      if (a === G.gameMusic) return;   // Taken over by the game meanwhile: leave it be.
+      a.pause();
+      a.muted = false;
+      if (real) { a.src = real; try { a.load(); } catch (e) { /* fine */ } }
+      fadeMusic(a, 1, 0);
+    };
+    if (p && p.then) p.then(done, done); else done();
+  });
+}

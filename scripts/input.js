@@ -1,0 +1,183 @@
+// Keyboard controls.
+import { testLevel } from './edition.js?v=202612131434';
+import { pauseKey, pauseTap } from './pause.js?v=202612131434';
+import { openGallery } from './galleryOverlay.js?v=202612131434';
+import { levels } from './levels/index.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612131434';
+import { stopTitleMusic } from './audio.js?v=202612131434';
+import { gameLoop } from './gameLoop.js?v=202612131434';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612131434';
+import { fireVictoryLaser } from './screens.js?v=202612131434';
+import { savedWorld } from './progress.js?v=202612131434';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612131434';
+import { firstLevelOfWorld } from './levels/index.js?v=202612131434';
+import { showLevelBanner } from './levels.js?v=202612131434';
+import { initialsKey } from './scoreboard.js?v=202612131434';
+import { fireWeapon } from './weapons.js?v=202612131434';
+import { loadTrack } from './levels/music.js?v=202612131434';
+import { burstMenu } from './titleScreen.js?v=202612131434';
+
+// ===========================
+// Event Handlers
+// ===========================
+export function handleKeyDown(e) {
+  if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
+  if (G.galleryOpen) return;                          // The gallery is on top.
+  if (G.gameStarted && pauseKey(e)) return;           // P / Esc, and the pause menu.
+  G.keys[e.keyCode] = true; // Track key state.
+
+  console.log(`Key pressed: ${e.keyCode}`);
+
+  if (G.victoryScreenActive) {
+    console.log("Victory screen key handling triggered.");
+
+    if (e.keyCode === 37) { // Left arrow key to adjust laser angle.
+      G.laserAngle -= Math.PI / 18; // Decrease angle (10 degrees).
+      console.log(`Laser angle adjusted left to ${G.laserAngle}`);
+    } else if (e.keyCode === 39) { // Right arrow key to adjust laser angle.
+      G.laserAngle += Math.PI / 18; // Increase angle (10 degrees).
+      console.log(`Laser angle adjusted right to ${G.laserAngle}`);
+    } else if (e.keyCode === 32) { // Spacebar to fire lasers on victory screen.
+      e.preventDefault();
+      console.log("Spacebar pressed to fire laser.");
+      fireVictoryLaser();
+    }
+    return; // Do not process further if on the victory screen.
+  }
+
+  if (G.storyActive && (e.keyCode === 32 || e.keyCode === 13)) { e.preventDefault(); advanceStory(); return; }
+  if (!G.gameStarted) {
+    // The title menu: up/down pick a choice, Enter or Space bursts it.
+    const items = G.menuItems || [];
+    if (G.menuBurst) { e.preventDefault(); return; }
+    if (e.keyCode === 27 && G.photoAsk) { e.preventDefault(); chooseMenu('back'); return; }
+    if (e.keyCode === 38 || e.keyCode === 40) {
+      e.preventDefault();
+      G.menuSel = ((G.menuSel || 0) + (e.keyCode === 40 ? 1 : -1) + items.length) % Math.max(1, items.length);
+    } else if ((e.keyCode === 13 || e.keyCode === 32) && items.length) {
+      e.preventDefault();
+      chooseMenu(items[G.menuSel || 0].action);
+    }
+    return;
+  }
+
+  if (G.gameOverFlag) {
+    console.log("Game over, no input allowed.");
+    return;
+  }
+
+  if (e.keyCode === 32) { // Spacebar to fire in-game weapon.
+    fireWeapon();
+  }
+}
+
+// Handle key up events (stop movement).
+export function handleKeyUp(e) {
+  G.keys[e.keyCode] = false;
+}
+
+// Leave the title screen and start level 1 (space bar, or a tap on phones).
+// Waits for level 1's background so play never starts on a blank sky
+// (LOADING shows meanwhile; gives up waiting after 8 seconds). Levels 2 and 3
+// keep downloading in the background while you play level 1.
+// A title menu choice: continue at the furthest world, start a new game, or
+// (on a test link) start the test level.
+export function chooseMenu(action) {
+  if (G.starting || G.menuBurst) return;
+  // Start New Game when some levels use the player's own gallery photos:
+  // ask first whether to keep them or go back to the original photos.
+  if (action === 'new' && !G.photoAsk && customPhotoCount() > 0) { G.photoAsk = true; G.menuSel = 0; return; }
+  if (action === 'back') { G.photoAsk = false; G.menuSel = 0; return; }
+  // The chosen word bursts first; the game starts when the burst is done.
+  const i = (G.menuItems || []).findIndex((it) => it.action === action);
+  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? testLevel() || 1 : 1;
+  if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
+  const go = () => {
+    if (action === 'continue') G.continueGame = true;
+    else if (action === 'new' || action === 'keep' || action === 'restore') G.newGameButton = true;
+    if (action === 'restore') restoreOriginalPhotos();
+    startGame();
+  };
+  if (!burstMenu(i, go)) go();
+}
+
+// Computers: a mouse click on a title menu word chooses it.
+document.addEventListener('click', (e) => {
+  if (G.touchMode || G.galleryOpen) return;
+  const c = document.getElementById('gameCanvas');
+  if (!c || e.target !== c) return;
+  const box = c.getBoundingClientRect();
+  const cx = (e.clientX - box.left) * c.width / box.width, cy = (e.clientY - box.top) * c.height / box.height;
+  if (G.gameStarted) { pauseTap(cx, cy); return; }   // The pause button, or the pause menu.
+  if (G.starting) return;
+  // The title's photo button opens the gallery.
+  const g = G.galleryIconRect;
+  if (g && !G.menuBurst && cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) { openGallery(); return; }
+  const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
+  if (hit) chooseMenu(G.menuItems[hit.i].action);
+});
+
+export async function startGame() {
+  if (G.starting) return;
+  G.starting = true;
+  G.loading = true;
+  G.photoAsk = false;
+  // Where to start: a new game at level 1, or continue at the start of the
+  // furthest world reached. (Testing shortcut: ?level=6 starts on level 6.)
+  const pick = testLevel();
+  // Start: a tap begins a new game at level 1 (or, on a test link, that
+  // level); Continue picks up at the furthest world; New Game on a test link
+  // starts over at level 1.
+  G.newGame = !G.continueGame && (!pick || !!G.newGameButton);
+  const world = G.continueGame ? savedWorld() : 1;
+  if (G.newGame && pick) {
+    const url = new URL(location.href); url.searchParams.delete('level');
+    history.replaceState(null, '', url.toString());
+  }
+  // New Game always means level 1, even on a test link.
+  const first = G.newGame ? 1 : G.continueGame ? firstLevelOfWorld(world) : pick >= 1 && pick <= levels.length ? pick : 1;
+  G.shipMark = levels[first - 1].world;
+  G.score = 0;
+  if (G.continueGame && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
+  // Swap title music for level music right now, during the tap.
+  // The first board's photo and whole music track arrive before it starts
+  // (never more than 8 s), so the music can't run out partway.
+  await Promise.race([
+    Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levels[first - 1].music)]),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
+  ]);
+  stopTitleMusic();
+  switchLevelMusic(first);
+  G.loading = false;
+
+  loadLevel(first);
+  G.gameStarted = true;
+
+  // Story first: the opening for a new game, the world briefing when continuing.
+  if (G.newGame || G.continueGame) {
+    const pages = first === 1 ? [...INTRO, briefing(1)] : [briefing(world)];
+    G.levelAdvancing = true;
+    G.levelTextDisplayTime = 0;
+    showStory(pages, () => {
+      G.levelAdvancing = false;
+      showLevelBanner(first);
+    });
+  }
+
+  if (G.starsAnimationFrameId !== null) {
+    cancelAnimationFrame(G.starsAnimationFrameId);
+    G.starsAnimationFrameId = null;
+  }
+
+  requestAnimationFrame(gameLoop);
+  if (!G.loopWatch) {
+    G.loopWatch = setInterval(() => {
+      if (!G.gameStarted || G.isGameOver || G.victoryScreenActive || document.hidden) return;
+      if (performance.now() - (G.lastLoopTime || 0) > 700) {
+        G.lastLoopStamp = null;
+        requestAnimationFrame(gameLoop);
+      }
+    }, 500);
+  }
+}

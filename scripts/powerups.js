@@ -1,0 +1,197 @@
+// Power-ups: glowing capsules that drift down slowly so you can reach them.
+// Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
+// (clears the screen). They drop from destroyed satellites, drones and junk,
+// now and then from rocks, and every so often on their own.
+import { isBossLevel } from './levels/index.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { canvas, ctx } from './canvas.js?v=202612131434';
+import { powerupImages } from './art.js?v=202612131434';
+import { glowSprite, drawGlow } from './sprites.js?v=202612131434';
+import { createExplosion } from './effects.js?v=202612131434';
+import { showLevelText } from './hud.js?v=202612131434';
+import { chime } from './sfx.js?v=202612131434';
+import { addScore } from './progress.js?v=202612131434';
+import { shipSize } from './ship.js?v=202612131434';
+
+export const POWERUPS = {
+  shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
+  rapid: { rgb: '255, 215, 40', label: 'RAPID FIRE', info: 'Shoots twice as fast for 8 seconds', weight: 22 },
+  spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', info: 'A wide fan of lasers for 10 seconds', weight: 22 },
+  nova: { rgb: '255, 245, 220', label: 'NOVA BLAST', info: 'Clears everything on screen', weight: 12 },
+  life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', info: '+1 life', weight: 8 },
+};
+const SIZE = 58; // Capsule size on screen.
+const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
+
+function pickKind() {
+  let r = Math.random() * Object.values(POWERUPS).reduce((t, p) => t + p.weight, 0);
+  for (const [k, p] of Object.entries(POWERUPS)) { r -= p.weight; if (r <= 0) return k; }
+  return 'shield';
+}
+
+export function dropPowerup(x, y, kind = pickKind()) {
+  if (G.powerups.length >= 3) return; // Never a flood of them.
+  if (kind === 'life' && G.lives >= 9) kind = 'shield';
+  G.powerups.push({ kind, x: Math.max(40, Math.min(canvas.width - 40, x)), y, t: Math.random() * 6 });
+}
+
+// Chance of a drop when something is destroyed.
+const DROP_CHANCE = { satellite: 0.3, gunsat: 0.4, drone: 0.4, junk: 0.25, mine: 0.15, splitter: 0.06, ice: 0.05, rock: 0.025 };
+export function maybeDrop(obj) {
+  if (Math.random() < (DROP_CHANCE[obj.kind || 'rock'] || 0)) dropPowerup(obj.x, obj.y);
+}
+
+// Every so often (per level), one drops on its own from the top.
+export function timedDrops(dt, every) {
+  if (!every) return;
+  G.powerupTimer = (G.powerupTimer ?? every * 0.6) - dt / 60;
+  if (G.powerupTimer <= 0) {
+    dropPowerup(80 + Math.random() * (canvas.width - 160), -40);
+    G.powerupTimer = every * (0.8 + Math.random() * 0.4);
+  }
+}
+
+export function updatePowerups(dt) {
+  const now = performance.now();
+  if (G.shield && now > (G.shieldUntil || 0)) G.shield = false; // Shield wears off.
+  G.powerups = G.powerups.filter((p) => {
+    p.t += dt / 60;
+    p.y += 1.1 * dt; // Slow drift so you can get to it.
+    // The black hole pulls power-ups in too, spiraling: grab them before it does.
+    let scale = 1;
+    if (G.well) {
+      const gx = G.well.x - p.x, gy = G.well.y - p.y, gd = Math.hypot(gx, gy) || 1;
+      if (gd < 520) {
+        const k = Math.min(3, 160 / gd) * dt;
+        p.vx = (p.vx || 0) + (gx / gd) * 0.08 * k - (gy / gd) * 0.02 * k;   // In, with a swirl.
+        p.vy = (p.vy || 0) + (gy / gd) * 0.08 * k + (gx / gd) * 0.02 * k;
+      }
+      p.vx = (p.vx || 0) * 0.95; p.vy = (p.vy || 0) * 0.95;   // Drag, so it spirals in rather than slinging past.
+      p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+      scale = Math.max(0.25, Math.min(1, (gd - 20) / 120));
+      if (gd < 42) {   // Swallowed.
+        drawGlow(ctx, glowSprite(POWERUPS[p.kind].rgb, 0.9), G.well.x, G.well.y, 70, 0.9);
+        return false;
+      }
+    }
+    const x = p.x + Math.sin(p.t * 1.6) * 10 * scale; // Gentle sway.
+    const info = POWERUPS[p.kind];
+
+    // Slow pulsing glow in the capsule's color, plus a spark circling it.
+    const pulse = 0.5 + 0.5 * Math.sin(p.t * 3.2);
+    drawGlow(ctx, glowSprite(info.rgb, 0.75), x, p.y, SIZE * (0.95 + pulse * 0.2), 0.55 + pulse * 0.35);
+    const a = p.t * 2.4;
+    drawGlow(ctx, glowSprite('255, 255, 255', 0.9), x + Math.cos(a) * SIZE * 0.62, p.y + Math.sin(a) * SIZE * 0.62, 7, 0.9);
+    const img = powerupImages[p.kind];
+    if (img.complete) ctx.drawImage(img, x - SIZE * scale / 2, p.y - SIZE * scale / 2, SIZE * scale, SIZE * scale);
+
+    // Picked up?
+    const { w, h } = shipSize();
+    if (!G.isGameOver && Math.abs(x - G.targetX) < w * 0.5 + SIZE * 0.35 && Math.abs(p.y - G.targetY) < h * 0.5 + SIZE * 0.35) {
+      collect(p.kind, x, p.y, now);
+      return false;
+    }
+    return p.y < canvas.height + SIZE;
+  });
+}
+
+function collect(kind, x, y, now) {
+  const info = POWERUPS[kind];
+  chime(kind);
+  createExplosion(x, y, 30, 12, 20);
+  // On boss boards the shield is tougher: it takes 3 hits instead of 1.
+  const bossFight = isBossLevel(G.currentLevel);
+  const text = kind === 'shield' && bossFight ? 'Blocks 3 hits for 15 seconds' : info.info || '';
+  showLevelText(info.label, text, 100);
+  addScore(100, x, y);
+  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = bossFight ? 3 : 1; }
+  else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
+  else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS;
+  else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
+  else if (kind === 'nova') nova();
+}
+
+// Nova: everything on screen explodes (and counts), enemy fire vanishes,
+// and a boss takes a solid hit.
+function nova() {
+  G.novaFlash = 1;
+  G.shake = Math.max(G.shake || 0, 14);
+  G.asteroids.forEach((a) => {
+    if (a.isDestroyed) return;
+    a.isDestroyed = true;
+    G.asteroidsDestroyed++;
+    createExplosion(a.x, a.y, a.radius, 12, 12);
+  });
+  G.enemyShots = [];
+  G.bossProjectiles = [];
+  if (G.bossAsteroid && !G.bossAsteroid.isDestroyed && G.damageBoss) G.damageBoss(G.bossAsteroid.hitsRequired * 0.03);
+}
+
+// The shield takes the hit instead of you.
+export function shieldBlocks() {
+  if (!G.shield) return false;
+  // Right after a crack, anything else that lands in that same second is
+  // absorbed too (so a burst of hits can't use up the whole shield at once).
+  if (performance.now() < (G.shieldSafeUntil || 0)) return true;
+  // A boss-board shield cracks on each hit, and breaks on the last one.
+  if ((G.shieldHits || 1) > 1) {
+    G.shieldHits--;
+    G.safeUntil = G.shieldSafeUntil = performance.now() + 1000;
+    chime('shieldBreak');
+    G.shieldCrackFlash = 1;
+    return true;
+  }
+  G.shield = false;
+  G.safeUntil = performance.now() + 1000;
+  chime('shieldBreak');
+  const { w, h } = shipSize();
+  createExplosion(G.targetX, G.targetY, Math.max(w, h) * 0.6, 20, 40);
+  G.shieldBreak = 1;
+  return true;
+}
+
+// White flash for Nova, and the shield shattering ring.
+export function drawPowerupEffects(dt) {
+  if (G.novaFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = G.novaFlash * 0.8;
+    ctx.fillStyle = '#fffbe8';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    G.novaFlash -= dt / 30;
+  }
+  if (G.shieldBreak > 0) {
+    const { w, h } = shipSize();
+    const r = Math.max(w, h) * 0.62 * (1 + (1 - G.shieldBreak) * 0.8);
+    ctx.save();
+    ctx.strokeStyle = `rgba(150, 220, 255, ${G.shieldBreak})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    G.shieldBreak -= dt / 25;
+  }
+}
+
+// Small icons (bottom left) for timed power-ups, with time left as a ring.
+export function drawActivePowerups() {
+  const now = performance.now();
+  const list = [];
+  if (G.shield) list.push(['shield', ((G.shieldUntil || now) - now) / SHIELD_MS]);
+  if (now < (G.rapidUntil || 0)) list.push(['rapid', (G.rapidUntil - now) / RAPID_MS]);
+  if (now < (G.spreadUntil || 0)) list.push(['spread', (G.spreadUntil - now) / SPREAD_MS]);
+  const y = canvas.height - (G.bossAsteroid ? 210 : 70);
+  list.forEach(([k, left], i) => {
+    const x = 50 + i * 72;
+    const img = powerupImages[k];
+    if (img.complete) ctx.drawImage(img, x - 24, y - 24, 48, 48);
+    ctx.strokeStyle = `rgb(${POWERUPS[k].rgb})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left)); ctx.stroke();
+  });
+}
+
+export function resetPowerups(full) {
+  G.powerups = [];
+  G.powerupTimer = undefined;
+  if (full) { G.shield = false; G.rapidUntil = 0; G.spreadUntil = 0; }
+}

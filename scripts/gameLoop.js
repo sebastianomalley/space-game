@@ -1,0 +1,283 @@
+// The main loop that runs every frame during play.
+import { levelOpen } from './edition.js?v=202612131434';
+import { endFreeGame } from './screens.js?v=202612131434';
+import { G } from './state.js?v=202612131434';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612131434';
+import { arcadeText } from './titleScreen.js?v=202612131434';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612131434';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612131434';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612131434';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612131434';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612131434';
+import { loadLevel } from './levels.js?v=202612131434';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612131434';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612131434';
+import { displayVictoryScreen } from './screens.js?v=202612131434';
+import { drawTitleScreen } from './titleScreen.js?v=202612131434';
+import { updateHazards } from './hazards.js?v=202612131434';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612131434';
+import { addScore, drawPopups } from './progress.js?v=202612131434';
+import { drawStory } from './story.js?v=202612131434';
+import { spawnIceWave } from './asteroids.js?v=202612131434';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612131434';
+import { drawCelebration } from './celebrate.js?v=202612131434';
+import { checkLevelMusic } from './levels.js?v=202612131434';
+import { audioState, musicLevel } from './sfx.js?v=202612131434';
+import { updateLasers } from './weapons.js?v=202612131434';
+
+// Level music stopped by the phone (not by the game): start it again on the
+// next tap, or by itself every couple of seconds.
+let musicCheckAt = 0;
+function keepMusicPlaying(now) {
+  const m = G.gameMusic;
+  if (!m || !m.paused || G.paused || G.musicHold || G.isGameOver || !G.gameStarted || G.victoryScreenActive) return;
+  if (now - musicCheckAt < 2000) return;
+  musicCheckAt = now;
+  m.play().catch(() => {});
+}
+// Every few seconds, also check the right track is playing at full volume.
+let levelMusicCheckAt = 0;
+function watchLevelMusic(now) {
+  if (now - levelMusicCheckAt < 2000 || G.storyActive) return;
+  levelMusicCheckAt = now;
+  checkLevelMusic();
+}
+window.addEventListener('audio-wake', () => { musicCheckAt = 0; keepMusicPlaying(performance.now()); });
+
+// Add ?fps to the address to see the frame rate in the corner (for testing).
+const SHOW_FPS = new URLSearchParams(location.search).has('fps');
+let fpsFrames = 0, fpsFrom = 0, fpsShown = 0, fpsWorst = 0, fpsLast = 0;
+function drawFps(t) {
+  if (fpsLast) fpsWorst = Math.max(fpsWorst, t - fpsLast);
+  fpsLast = t;
+  fpsFrames++;
+  if (t - fpsFrom >= 1000) { fpsShown = Math.round(fpsFrames * 1000 / (t - fpsFrom)); fpsFrames = 0; fpsFrom = t; G.fpsWorstShown = Math.round(fpsWorst); fpsWorst = 0; }
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(10, canvas.height - 70, 330, 60);
+  ctx.fillStyle = fpsShown >= 55 ? '#7CFC00' : fpsShown >= 40 ? 'gold' : 'red';
+  ctx.font = '36px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${fpsShown} fps  worst ${G.fpsWorstShown || 0}ms`, 20, canvas.height - 26);
+}
+
+// One frame of the game. If anything in a frame goes wrong, the game keeps
+// running (the next frame still comes) instead of freezing on screen, and on
+// the beta the error is shown small in the corner so it can be reported.
+// A one-time tip near the bottom of the screen (fades out at the end).
+function drawTip() {
+  const t = G.tip;
+  if (!t || G.paused) return;
+  const left = t.until - performance.now();
+  if (left <= 0) { G.tip = null; return; }
+  const size = Math.round(Math.min(18, canvas.width / 34));
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / 600);
+  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  arcadeText(t.text, canvas.width / 2, canvas.height - size * 5, '#9ff0ff');
+  ctx.restore();
+}
+
+export function gameLoop(timestamp) {
+  try {
+    frame(timestamp);
+  } catch (e) {
+    G.lastError = (e && e.message ? e.message : String(e)) + (e && e.stack ? ' @ ' + String(e.stack).split('\n')[1] : '');
+    try {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'; ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+      ctx.fillStyle = '#ff8080'; ctx.font = '20px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(G.lastError.slice(0, 120), 10, canvas.height - 14);
+      ctx.restore();
+    } catch (e2) { /* ignore */ }
+    G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
+  }
+}
+
+function frame(timestamp) {
+  if (G.isGameOver) {
+    // Clear the canvas and display the Game Over screen.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw the "Game Over" text.
+    ctx.font = '140px "Starhalt Bold", sans-serif';
+    fitFont("GAME OVER", canvas.width * 0.92);
+    ctx.fillStyle = 'red';
+    ctx.textAlign = 'center';
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+
+    return; // Exit the loop and prevent further updates.
+  }
+
+  // Only one copy of this loop runs. Starting a level used to start an extra
+  // copy each time; any duplicate stops here.
+  if (timestamp === G.lastLoopStamp) return;
+  G.lastLoopStamp = timestamp;
+  G.lastLoopTime = performance.now();
+
+  if (!G.lastTime) {
+    G.lastTime = timestamp;
+  }
+
+  let deltaTime = (timestamp - G.lastTime) / 16.67; // Convert to approximate frames at 60fps.
+  G.lastTime = timestamp;
+
+  // Limit deltaTime to prevent large jumps.
+  const maxTimeStep = 2.5;
+  deltaTime = Math.min(deltaTime, maxTimeStep);
+  if (G.paused) deltaTime = 0;   // Paused: everything holds still.
+
+  // Handle rocket freeze logic.
+  if (G.rocketFrozen) {
+    G.rocketFreezeTimer -= deltaTime / 60; // Decrease the freeze timer.
+    if (G.rocketFreezeTimer <= 0) {
+      G.rocketFrozen = false; // Unfreeze the rocket when the timer expires.
+    }
+  }
+
+  if (!G.gameStarted) {
+    drawTitleScreen();
+    return; // Exit the loop after rendering the title screen.
+  }
+
+  // Clear the canvas at the start of each frame.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw the background (drifting), then this world's hazards under everything.
+  drawBackground();
+  // Nothing new comes in between levels, during story pages, or for the
+  // first moment of each level.
+  const spawning = !G.paused && !G.levelAdvancing && !G.storyActive && !G.celebration && performance.now() >= (G.spawnHoldUntil || 0);
+  updateHazards(deltaTime, levelConfig(G.currentLevel), spawning);
+
+  // Update the rocket's position if the game is not frozen and not over.
+  if (!G.rocketFrozen && !G.isGameOver) {
+    updatePosition(deltaTime); // Allow movement only when the rocket isn't frozen.
+  }
+  keepShipInBounds(); // e.g. a boss level starting with the rocket below the NASA bar.
+
+  // Update and render game elements for the boss level.
+  const settings = levelConfig(G.currentLevel);
+  if (isBossLevel(G.currentLevel)) {
+    if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
+      drawBossAsteroid();
+      updateBossAsteroid(deltaTime);
+      updateBossProjectiles(deltaTime);
+      updateAsteroids(deltaTime);
+      updateLasers(deltaTime);
+
+      drawLives();
+      drawBossHealthBar();
+      drawRocketHealthBar();
+    } else if (G.victoryScreenActive) {
+      // Final boss down and the ending shown: the victory screen takes over.
+      return;
+    } else {
+      // Boss beaten: keep flying while the next level gets ready.
+      updateAsteroids(deltaTime);
+      updateLasers(deltaTime);
+      drawLives();
+    }
+  } else {
+    // Regular levels: clear the asteroids, or last until the clock runs out.
+    if (G.surviveLeft > 0) {
+      G.surviveLeft -= deltaTime / 60;
+      if (G.surviveLeft <= 0) { G.surviveLeft = 0; G.levelDone = true; }
+    } else if (G.targetAsteroids > 0 && G.asteroidsDestroyed >= G.targetAsteroids) {
+      G.levelDone = true;
+    }
+    if (G.levelDone && G.currentLevel < levels.length) {
+      G.levelDone = false;
+      // Level clear bonus (bigger if you weren't hit).
+      addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
+      if (!levelOpen(G.currentLevel + 1)) endFreeGame();   // The free version ends here.
+      else {
+        G.levelUpSting = true;   // The level-up chime (skipped if the next board is a boss).
+        loadLevel(G.currentLevel + 1);
+      }
+    }
+
+    updateLasers(deltaTime);
+    updateAsteroids(deltaTime);
+  }
+  updateEnemyShots(deltaTime);
+  updatePowerups(deltaTime);
+
+  // Draw the rocket only if the game is not over.
+  if (!G.isGameOver) {
+    G.drawTarget();
+    drawUpgradeFlash(deltaTime);
+    drawPowerupEffects(deltaTime);
+    drawHurtEffects(); // Red flare and screen edges after a hit.
+  }
+
+  // Check collisions and draw lives only if the game is not over.
+  if (!G.gameOverFlag) {
+    checkTargetCollision();
+    drawLives();
+  }
+
+  // Spawn asteroids randomly. The extra loop copies each rolled this chance
+  // too (2 on level 1, 3 on level 2, 4 on level 3), so roll that many times
+  // to keep the same number of asteroids.
+  if (spawning) {
+    timedDrops(deltaTime, settings.powerupEvery);
+    if (settings.waveEvery) {
+      G.waveTimer = (G.waveTimer ?? settings.waveEvery * 0.6) - deltaTime / 60;
+      if (G.waveTimer <= 0) { spawnIceWave(); G.waveTimer = settings.waveEvery * (0.85 + Math.random() * 0.3); }
+    }
+    // A zoomed-in (narrower) screen gets fewer new asteroids, so it's just as crowded as before.
+    const spawnChance = 0.02 * Math.min(1, canvas.width / 1000);
+    for (let roll = 0; roll < (settings.spawnRolls || 2); roll++) {
+      if (Math.random() < spawnChance) {
+        spawnAsteroid();
+      }
+    }
+
+    // Timed events: meteor showers and comets.
+    if (settings.showerEvery) {
+      G.showerTimer -= deltaTime / 60;
+      if (G.showerTimer <= 0) {
+        spawnShower();
+        showLevelText('METEOR SHOWER!', '', 90);
+        G.showerTimer = settings.showerEvery;
+      }
+    }
+    if (settings.cometEvery) {
+      G.cometTimer -= deltaTime / 60;
+      if (G.cometTimer <= 0) {
+        spawnComet();
+        G.cometTimer = settings.cometEvery * (0.7 + Math.random() * 0.6);
+      }
+    }
+  }
+
+  // Explosion sparks.
+  updateParticles();
+
+  // Draw counters, score, power-up timers, floating points and level text.
+  drawCounters();
+  drawScore();
+  drawActivePowerups();
+  drawPopups(deltaTime);
+  drawLevelOverlayText();
+  drawCelebration(deltaTime);
+  drawStory();
+  if (SHOW_FPS) drawFps(timestamp);
+  drawTip();
+  drawPauseButton();
+  drawPauseMenu();
+  if (G.debugAudio !== undefined && G.gameMusic) {
+    const m = G.gameMusic;
+    const a = { ctx: audioState(), track: (m.track || '').split('/').pop().split('?')[0], paused: m.paused, t: Math.round(m.currentTime), level: Math.round(musicLevel(m) * 100) / 100 };
+    ctx.save(); ctx.font = '22px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(10, canvas.height - 150, 520, 34); ctx.fillStyle = '#9ef';
+    ctx.fillText(`audio ${a.ctx} · ${a.track} · ${a.paused ? 'PAUSED' : 'playing'} ${a.t}s · vol ${a.level}`, 18, canvas.height - 126);
+    ctx.restore();
+  }
+  keepMusicPlaying(timestamp);
+  watchLevelMusic(timestamp);
+
+  G.gameAnimationFrameId = requestAnimationFrame(gameLoop);
+}

@@ -1,0 +1,128 @@
+// The rocket's laser: firing, flight and hitting asteroids or the boss.
+import { G } from './state.js?v=202612131434';
+import { canvas, ctx } from './canvas.js?v=202612131434';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612131434';
+import { createExplosion } from './effects.js?v=202612131434';
+import { damageBoss } from './boss.js?v=202612131434';
+import { spawnShards } from './asteroids.js?v=202612131434';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612131434';
+import { POINTS, addScore } from './progress.js?v=202612131434';
+import { maybeDrop } from './powerups.js?v=202612131434';
+import { explodeMine } from './hazards.js?v=202612131434';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612131434';
+
+// ===========================
+// Weapon Firing Mechanism
+// ===========================
+/**
+ * Fire the player's weapon (laser).
+ */
+export function fireWeapon() {
+  // Prevent firing if the game is over, the victory screen is active, or the title screen is being displayed.
+  if (G.gameOverFlag || !G.gameStarted || G.isGameOver) {
+    return;
+  }
+  // Hold fire through the boss celebration and the between-world screens.
+  if (G.celebration || G.storyActive || (G.levelAdvancing && !G.bossAsteroid)) return;
+  if (G.bossAsteroid && G.bossAsteroid.isDestroyed) return;
+
+  // Holding the space bar repeats fast: keep to the ship's fire rate.
+  const now = performance.now();
+  if (now - (G.lastShotAt || 0) < fireInterval() * 0.9) return;
+  G.lastShotAt = now;
+
+  // Play the laser firing sound.
+  laserSound.currentTime = 0; // Reset to the start (allow rapid-fire sounds).
+  laserSound.play().catch((err) => console.error('Error playing laser sound:', err));
+  laserSound.volume = 0.5; // Set volume between 0.0 (mute) and 1.0 (max).
+
+  // One shot per cannon: the pattern depends on the ship's Mark (and any
+  // Spread Shot power-up). Angled shots fan out to the sides.
+  const { h } = shipSize();
+  const color = LASER_COLORS[shipMark()];
+  shotPattern().forEach((shot) => {
+    const { dx, a } = shot;
+    G.laserPositions.push({
+      x: G.targetX + dx,
+      y: G.targetY - h / 2 + (dx ? h * 0.25 : 6),
+      vx: Math.sin(a) * laserSpeed,
+      vy: -Math.cos(a) * laserSpeed,
+      color,
+      dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1),   // The spread's extra shots hit bosses softer.
+    });
+  });
+}
+
+
+// ===========================
+// Laser Update and Drawing
+// ===========================
+// Update the positions and states of all lasers.
+export function updateLasers(deltaTime) {
+  G.laserPositions = G.laserPositions.filter((laser) => {
+    laser.x += (laser.vx || 0) * deltaTime;
+    laser.y += (laser.vy === undefined ? -laserSpeed : laser.vy) * deltaTime;
+    let hit = false;
+
+    G.asteroids.forEach((asteroid) => {
+      if (!asteroid.isDestroyed && checkLaserHit(laser, asteroid)) {
+        hit = true;
+      }
+    });
+
+    if (hit || laser.y <= 0 || laser.x < -20 || laser.x > canvas.width + 20) return false; // Remove laser if off-screen or hit.
+    drawLaser(laser);
+    return true;
+  });
+}
+
+// Draw an individual laser on the canvas.
+export function drawLaser(laser) {
+  // A short bolt pointing the way it flies, in the ship's laser color.
+  const vx = laser.vx || 0, vy = laser.vy === undefined ? -laserSpeed : laser.vy;
+  const k = 15 / Math.hypot(vx, vy);
+  ctx.beginPath();
+  ctx.moveTo(laser.x, laser.y);
+  ctx.lineTo(laser.x + vx * k, laser.y + vy * k);
+  ctx.strokeStyle = laser.color || 'lime';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+// Check laser hit (collision with asteroid).
+export function checkLaserHit(laser, asteroid) {
+  const hit = Math.hypot(asteroid.x - laser.x, asteroid.y - laser.y) < asteroid.radius;
+
+  if (hit) {
+    // Asteroid, satellite, comet or shard (bosses are handled in boss.js).
+    asteroid.hits++;
+    asteroid.hitFlashTime = 10; // Flash effect on hit.
+
+    if (asteroid.hits >= (asteroid.maxHits || 5)) {
+      asteroid.isDestroyed = true;
+      G.asteroidsDestroyed++; // Increment destroyed count.
+      addScore(POINTS[asteroid.kind || 'rock'] || 10, asteroid.x, asteroid.y);
+      maybeDrop(asteroid); // Sometimes leaves a power-up behind.
+      if (asteroid.kind === 'mine') explodeMine(asteroid); // Takes out everything nearby.
+      if (asteroid.kind === 'splitter' || (asteroid.kind === 'ice' && !asteroid.wave)) spawnShards(asteroid); // Breaks into shards.
+
+      // During a boss fight, every kill takes 1% off the boss.
+      if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
+        damageBoss(G.bossAsteroid.hitsRequired * 0.01);
+      }
+
+      // Trigger a smaller explosion for asteroids/satellites.
+      createExplosion(asteroid.x, asteroid.y, asteroid.radius, 15);
+
+      // Play destroy sound.
+      destroySound.currentTime = 0;
+      destroySound.play().catch((err) => console.error("Error playing destroy sound:", err));
+    }
+
+    // Play hit sound.
+    hitSound.currentTime = 0;
+    hitSound.play().catch((err) => console.error("Error playing hit sound:", err));
+  }
+
+  return hit;
+}
