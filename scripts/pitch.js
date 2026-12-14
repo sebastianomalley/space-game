@@ -2,8 +2,8 @@
 // button to it. Opened from the title screen's FULL GAME button, and shown
 // when the free levels run out. The App Store app never shows it (Apple
 // doesn't allow pointing to other places to buy; the app has its own unlock).
-import { G } from './state.js?v=202612140144';
-import { APP_STORE_URL, fullGame } from './edition.js?v=202612140144';
+import { G } from './state.js?v=202612140212';
+import { APP_STORE_URL, fullGame } from './edition.js?v=202612140212';
 
 export const isNativeApp = () => {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
@@ -15,7 +15,7 @@ let box = null;
 
 // ended: true when the free levels have just run out (different heading and
 // a CONTINUE button); done runs when the page is closed.
-export function openPitch({ ended = false, done = null } = {}) {
+export function openPitch({ ended = false, done = null, kicker = '', title = '' } = {}) {
   if (box) return;
   G.pitchOpen = true;
   box = document.createElement('div');
@@ -27,13 +27,14 @@ export function openPitch({ ended = false, done = null } = {}) {
     : `<div class="pitch-store soon">COMING SOON TO THE APP STORE</div>`;
   box.innerHTML = `
     <div class="pitch-card" role="dialog" aria-label="The full game">
-      <div class="pitch-kicker">${ended ? "YOU'VE CLEARED THE FREE LEVELS" : 'STARHALT'}</div>
-      <h1 class="pitch-title">${ended ? 'TO BE CONTINUED' : 'THE FULL GAME'}</h1>
+      <div class="pitch-kicker">${kicker || (ended ? "YOU'VE CLEARED THE FREE LEVELS" : 'STARHALT')}</div>
+      <h1 class="pitch-title">${title || (ended ? 'TO BE CONTINUED' : 'THE FULL GAME')}</h1>
       <div class="pitch-ships">${ships}</div>
       <div class="pitch-caption">5 MORE SHIPS TO EARN</div>
       <ul class="pitch-list">
         <li><b>30</b> LEVELS ACROSS <b>6</b> WORLDS</li>
         <li><b>5</b> MORE BOSSES, ALL THE WAY TO THE DARK STAR</li>
+        <li>ENDLESS MODE WITH NO LIMIT, AND HARD MODE</li>
         <li>REAL SPACE PHOTOS ON EVERY LEVEL</li>
       </ul>
       <div class="pitch-price"><b>$2.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>

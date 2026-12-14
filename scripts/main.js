@@ -1,17 +1,19 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612140144';
-import { canvas, resizeCanvas } from './canvas.js?v=202612140144';
-import { numStars } from './config.js?v=202612140144';
-import { levels } from './levels/index.js?v=202612140144';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140144';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140144';
-import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612140144';
-import { unlockTitleMusic } from './audio.js?v=202612140144';
-import { animate } from './titleScreen.js?v=202612140144';
-import { drawTargetNormal } from './player.js?v=202612140144';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612140144';
-import { setupTouch } from './touch.js?v=202612140144';
+import { G } from './state.js?v=202612140212';
+import { MODE } from './mode.js?v=202612140212';
+import { canvas, resizeCanvas } from './canvas.js?v=202612140212';
+import { numStars } from './config.js?v=202612140212';
+import { levels } from './levels/index.js?v=202612140212';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140212';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140212';
+import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612140212';
+import { unlockTitleMusic } from './audio.js?v=202612140212';
+import { animate } from './titleScreen.js?v=202612140212';
+import { drawTargetNormal } from './player.js?v=202612140212';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612140212';
+import { setupTouch } from './touch.js?v=202612140212';
+import { openLevelSelect } from './levelSelect.js?v=202612140212';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -38,7 +40,7 @@ if ('serviceWorker' in navigator) {
 
 // Add ?debug to the address to see them.
 if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
-else window.G = G; // For poking at the game from the browser console.
+else { window.G = G; window.MODE = MODE; } // For poking at the game from the browser console.
 if (new URLSearchParams(location.search).has('audio')) G.debugAudio = null; // ?audio: show the music readout.
 
 // Protective onload.
@@ -95,7 +97,14 @@ window.addEventListener('load', function () {
       dropUnusablePicks().catch(() => {}),
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
-  ]).then(() => { G.titleReady = performance.now(); });
+  ]).then(() => {
+    G.titleReady = performance.now();
+    // Back from a LEVEL SELECT run: the list opens again (with the next
+    // level, or the same one, ready to play).
+    let then = '';
+    try { then = sessionStorage.getItem('starhalt-then') || ''; sessionStorage.removeItem('starhalt-then'); } catch (e) { /* fine */ }
+    if (then.startsWith('levels')) openLevelSelect(parseInt(then.split(':')[1], 10) || 0);
+  });
 
   // Blink the "Press Space" prompt.
   setInterval(() => {

@@ -1,18 +1,20 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612140144';
-import { G } from './state.js?v=202612140144';
-import { preloadVictoryVideo } from './screens.js?v=202612140144';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612140144';
-import { spawnBossAsteroid } from './boss.js?v=202612140144';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612140144';
-import { showLevelText } from './hud.js?v=202612140144';
-import { backgroundImage } from './images.js?v=202612140144';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612140144';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612140144';
-import { resetHazards } from './hazards.js?v=202612140144';
-import { resetPowerups } from './powerups.js?v=202612140144';
-import { createExplosion } from './effects.js?v=202612140144';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612140144';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612140212';
+import { G } from './state.js?v=202612140212';
+import { preloadVictoryVideo } from './screens.js?v=202612140212';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612140212';
+import { spawnBossAsteroid } from './boss.js?v=202612140212';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612140212';
+import { showLevelText } from './hud.js?v=202612140212';
+import { backgroundImage } from './images.js?v=202612140212';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612140212';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612140212';
+import { resetHazards } from './hazards.js?v=202612140212';
+import { resetPowerups } from './powerups.js?v=202612140212';
+import { createExplosion } from './effects.js?v=202612140212';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612140212';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612140212';
+import { saveLevelReached } from './progress.js?v=202612140212';
 
 // ===========================
 // Level Loading Function
@@ -51,6 +53,8 @@ export async function loadLevel(level) {
 
   G.shipMark = Math.max(G.shipMark || 1, settings.world || 1); // Each world's ship.
   G.levelHitFree = true; // Bonus if you clear it without getting hit.
+  G.levelLivesStart = G.lives; // For the level's medal.
+  if (MODE.kind === 'story') saveLevelReached(level);   // Opens it in LEVEL SELECT.
   resetHazards();
   resetPowerups(false);
   // The level's photo first, so the board appears all at once: the photo,
@@ -103,6 +107,7 @@ export async function loadLevel(level) {
 // The banner: level number, then the goal or the boss's name.
 export function showLevelBanner(level) {
   const settings = levelConfig(level);
+  if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
   // Bosses are announced by name, not as a numbered level.
   if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`

@@ -1,29 +1,32 @@
 // The main loop that runs every frame during play.
-import { levelOpen } from './edition.js?v=202612140144';
-import { endFreeGame } from './screens.js?v=202612140144';
-import { G } from './state.js?v=202612140144';
-import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612140144';
-import { arcadeText } from './titleScreen.js?v=202612140144';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612140144';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612140144';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140144';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612140144';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612140144';
-import { loadLevel } from './levels.js?v=202612140144';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612140144';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612140144';
-import { displayVictoryScreen } from './screens.js?v=202612140144';
-import { drawTitleScreen } from './titleScreen.js?v=202612140144';
-import { updateHazards } from './hazards.js?v=202612140144';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612140144';
-import { addScore, drawPopups } from './progress.js?v=202612140144';
-import { drawStory } from './story.js?v=202612140144';
-import { spawnIceWave } from './asteroids.js?v=202612140144';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612140144';
-import { drawCelebration } from './celebrate.js?v=202612140144';
-import { checkLevelMusic } from './levels.js?v=202612140144';
-import { audioState, musicLevel } from './sfx.js?v=202612140144';
-import { updateLasers } from './weapons.js?v=202612140144';
+import { levelOpen } from './edition.js?v=202612140212';
+import { MODE } from './mode.js?v=202612140212';
+import { nextWave, finishSingle } from './runs.js?v=202612140212';
+import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612140212';
+import { endFreeGame } from './screens.js?v=202612140212';
+import { G } from './state.js?v=202612140212';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612140212';
+import { arcadeText } from './titleScreen.js?v=202612140212';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612140212';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612140212';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140212';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612140212';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612140212';
+import { loadLevel } from './levels.js?v=202612140212';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612140212';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612140212';
+import { displayVictoryScreen } from './screens.js?v=202612140212';
+import { drawTitleScreen } from './titleScreen.js?v=202612140212';
+import { updateHazards } from './hazards.js?v=202612140212';
+import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612140212';
+import { addScore, drawPopups } from './progress.js?v=202612140212';
+import { drawStory } from './story.js?v=202612140212';
+import { spawnIceWave } from './asteroids.js?v=202612140212';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612140212';
+import { drawCelebration } from './celebrate.js?v=202612140212';
+import { checkLevelMusic } from './levels.js?v=202612140212';
+import { audioState, musicLevel } from './sfx.js?v=202612140212';
+import { updateLasers } from './weapons.js?v=202612140212';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -187,12 +190,17 @@ function frame(timestamp) {
     } else if (G.targetAsteroids > 0 && G.asteroidsDestroyed >= G.targetAsteroids) {
       G.levelDone = true;
     }
-    if (G.levelDone && G.currentLevel < levels.length) {
+    if (G.levelDone && (G.currentLevel < levels.length || MODE.kind !== 'story')) {
       G.levelDone = false;
       // Level clear bonus (bigger if you weren't hit).
       addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
-      if (!levelOpen(G.currentLevel + 1)) endFreeGame();   // The free version ends here.
+      if (MODE.kind === 'endless') nextWave();
+      else if (MODE.kind === 'single') { awardMedal(G.currentLevel); finishSingle(G.currentLevel, 900); }
+      else if (!levelOpen(G.currentLevel + 1)) { awardMedal(G.currentLevel); endFreeGame(); }   // The free version ends here.
       else {
+        // The medal for this level (a note at the bottom if it's a new best).
+        const got = awardMedal(G.currentLevel);
+        if (got.better) G.tip = { text: `LEVEL ${G.currentLevel}: ${MEDAL_NAMES[got.medal]} MEDAL`, until: performance.now() + 3500 };
         G.levelUpSting = true;   // The level-up chime (skipped if the next board is a boss).
         loadLevel(G.currentLevel + 1);
       }
