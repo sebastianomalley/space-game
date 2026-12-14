@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612140626';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140626';
-import { maxRocketHealth } from './config.js?v=202612140626';
-import { targetImage } from './images.js?v=202612140626';
-import { isBossLevel } from './levels/index.js?v=202612140626';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140626';
-import { shipImage, shipSize } from './ship.js?v=202612140626';
-import { rocketHitSound } from './sounds.js?v=202612140626';
+import { G } from './state.js?v=202612140642';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140642';
+import { maxRocketHealth } from './config.js?v=202612140642';
+import { targetImage } from './images.js?v=202612140642';
+import { isBossLevel } from './levels/index.js?v=202612140642';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140642';
+import { shipImage, shipSize } from './ship.js?v=202612140642';
+import { rocketHitSound } from './sounds.js?v=202612140642';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -261,6 +261,7 @@ export function drawScore() {
   // Boss fights: just under the boss's health bar, clear of its name.
   const cy = boss ? 168 : (canvas.width < 1000 ? 160 : canvas.height * 0.07 + 48);
   const x = cx - w / 2, y = cy - h / 2;
+  G.scoreRect = { x, y, w, h };   // (The pause button sits just right of it.)
   // Capsule.
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h);
   ctx.fillStyle = 'rgba(6, 10, 30, 0.6)'; ctx.fill();

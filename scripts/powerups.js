@@ -2,16 +2,17 @@
 // Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { isBossLevel } from './levels/index.js?v=202612140626';
-import { G } from './state.js?v=202612140626';
-import { canvas, ctx } from './canvas.js?v=202612140626';
-import { powerupImages } from './art.js?v=202612140626';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140626';
-import { createExplosion } from './effects.js?v=202612140626';
-import { showLevelText } from './hud.js?v=202612140626';
-import { chime } from './sfx.js?v=202612140626';
-import { addScore } from './progress.js?v=202612140626';
-import { shipSize } from './ship.js?v=202612140626';
+import { isBossLevel } from './levels/index.js?v=202612140642';
+import { G } from './state.js?v=202612140642';
+import { canvas, ctx } from './canvas.js?v=202612140642';
+import { powerupImages } from './art.js?v=202612140642';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140642';
+import { createExplosion } from './effects.js?v=202612140642';
+import { showLevelText } from './hud.js?v=202612140642';
+import { chime } from './sfx.js?v=202612140642';
+import { flashSound } from './sounds.js?v=202612140642';
+import { addScore } from './progress.js?v=202612140642';
+import { shipSize } from './ship.js?v=202612140642';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
@@ -97,7 +98,8 @@ export function updatePowerups(dt) {
 
 function collect(kind, x, y, now) {
   const info = POWERUPS[kind];
-  chime(kind);
+  // Extra Life gets the 1-up jingle; the others their own short chime.
+  if (kind === 'life') { flashSound.currentTime = 0; flashSound.play().catch(() => {}); } else chime(kind);
   createExplosion(x, y, 30, 12, 20);
   // On boss boards the shield is tougher: it takes 3 hits instead of 1.
   const bossFight = isBossLevel(G.currentLevel);

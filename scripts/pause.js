@@ -5,12 +5,12 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612140626';
-import { canvas, ctx } from './canvas.js?v=202612140626';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140626';
-import { openGallery } from './galleryOverlay.js?v=202612140626';
-import { MODE } from './mode.js?v=202612140626';
-import { backToTitle, endlessOver } from './runs.js?v=202612140626';
+import { G } from './state.js?v=202612140642';
+import { canvas, ctx } from './canvas.js?v=202612140642';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140642';
+import { openGallery } from './galleryOverlay.js?v=202612140642';
+import { MODE } from './mode.js?v=202612140642';
+import { backToTitle, endlessOver } from './runs.js?v=202612140642';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;
@@ -58,24 +58,27 @@ function choose(action) {
 
 // The pause button's spot, in canvas pixels.
 function buttonRect() {
-  const s = Math.round(44 * (G.viewScale || 1));   // About 44 points on screen: an easy tap.
-  return { x: Math.round(s * 0.35), y: Math.round(s * 0.35), w: s, h: s };
+  // A small round button just right of the SCORE box, the same height.
+  const sr = G.scoreRect || { x: canvas.width / 2 - 150, y: 136, w: 300, h: 48 };
+  const s = sr.h;
+  return { x: sr.x + sr.w + Math.round(s * 0.3), y: sr.y, w: s, h: s };
 }
 
-// Drawn every frame during play.
+// Drawn every frame during play: faint, so it doesn't pull the eye.
 export function drawPauseButton() {
   if (G.paused || !canPause()) return;
-  const r = buttonRect();
+  const r = buttonRect(), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.fillStyle = 'rgba(10, 12, 30, 0.6)';
-  ctx.strokeStyle = 'rgba(159, 240, 255, 0.8)';
-  ctx.lineWidth = Math.max(2, r.w / 18);
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.w * 0.22); ctx.fill(); ctx.stroke();
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r.w / 2 - 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(6, 10, 30, 0.35)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(159, 240, 255, 0.75)'; ctx.stroke();
   ctx.fillStyle = '#9ff0ff';
-  const bw = r.w * 0.16, bh = r.h * 0.46, gap = r.w * 0.14;
-  ctx.fillRect(r.x + r.w / 2 - gap / 2 - bw, r.y + (r.h - bh) / 2, bw, bh);
-  ctx.fillRect(r.x + r.w / 2 + gap / 2, r.y + (r.h - bh) / 2, bw, bh);
+  const bw = r.w * 0.13, bh = r.h * 0.4, gap = r.w * 0.13;
+  ctx.beginPath();
+  ctx.roundRect(cx - gap / 2 - bw, cy - bh / 2, bw, bh, bw / 3);
+  ctx.roundRect(cx + gap / 2, cy - bh / 2, bw, bh, bw / 3);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -122,7 +125,7 @@ export function pauseTap(cx, cy) {
     return true;   // While paused, taps never reach the game.
   }
   if (!canPause()) return false;
-  const r = buttonRect(), pad = r.w * 0.4;
+  const r = buttonRect(), pad = r.w * 0.6;   // A bigger tap area than the button looks.
   if (cx > r.x - pad && cx < r.x + r.w + pad && cy > r.y - pad && cy < r.y + r.h + pad) { pauseGame(); return true; }
   return false;
 }
