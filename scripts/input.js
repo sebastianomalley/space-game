@@ -1,23 +1,23 @@
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612132130';
-import { pauseKey, pauseTap } from './pause.js?v=202612132130';
-import { openGallery } from './galleryOverlay.js?v=202612132130';
-import { openPitch } from './pitch.js?v=202612132130';
-import { levels } from './levels/index.js?v=202612132130';
-import { G } from './state.js?v=202612132130';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612132130';
-import { stopTitleMusic } from './audio.js?v=202612132130';
-import { gameLoop } from './gameLoop.js?v=202612132130';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612132130';
-import { fireVictoryLaser } from './screens.js?v=202612132130';
-import { savedWorld } from './progress.js?v=202612132130';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612132130';
-import { firstLevelOfWorld } from './levels/index.js?v=202612132130';
-import { showLevelBanner } from './levels.js?v=202612132130';
-import { initialsKey } from './scoreboard.js?v=202612132130';
-import { fireWeapon } from './weapons.js?v=202612132130';
-import { loadTrack } from './levels/music.js?v=202612132130';
-import { burstMenu } from './titleScreen.js?v=202612132130';
+import { testLevel } from './edition.js?v=202612140019';
+import { pauseKey, pauseTap } from './pause.js?v=202612140019';
+import { openGallery } from './galleryOverlay.js?v=202612140019';
+import { openPitch } from './pitch.js?v=202612140019';
+import { levels } from './levels/index.js?v=202612140019';
+import { G } from './state.js?v=202612140019';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612140019';
+import { stopTitleMusic } from './audio.js?v=202612140019';
+import { gameLoop } from './gameLoop.js?v=202612140019';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612140019';
+import { fireVictoryLaser } from './screens.js?v=202612140019';
+import { savedWorld } from './progress.js?v=202612140019';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140019';
+import { firstLevelOfWorld } from './levels/index.js?v=202612140019';
+import { showLevelBanner } from './levels.js?v=202612140019';
+import { initialsKey } from './scoreboard.js?v=202612140019';
+import { fireWeapon } from './weapons.js?v=202612140019';
+import { loadTrack } from './levels/music.js?v=202612140019';
+import { burstMenu } from './titleScreen.js?v=202612140019';
 
 // ===========================
 // Event Handlers

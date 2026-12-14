@@ -1,14 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612132130';
-import { showPitch } from './pitch.js?v=202612132130';
-import { G } from './state.js?v=202612132130';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612132130';
-import { drawCover } from './effects.js?v=202612132130';
-import { highScore, savedWorld } from './progress.js?v=202612132130';
-import { glowSprite, drawGlow } from './sprites.js?v=202612132130';
-import { drawBoard } from './scoreboard.js?v=202612132130';
-import { titleBackgroundImage } from './images.js?v=202612132130';
-import { destroySound } from './sounds.js?v=202612132130';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612140019';
+import { showPitch } from './pitch.js?v=202612140019';
+import { G } from './state.js?v=202612140019';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140019';
+import { drawCover } from './effects.js?v=202612140019';
+import { highScore, savedWorld } from './progress.js?v=202612140019';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140019';
+import { drawBoard } from './scoreboard.js?v=202612140019';
+import { titleBackgroundImage } from './images.js?v=202612140019';
+import { destroySound } from './sounds.js?v=202612140019';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -115,7 +115,7 @@ export function drawTitleScreen() {
     if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
-    items.push({ label: 'NASA BACKGROUNDS', action: 'photos' });   // Opens the gallery.
+    items.push({ label: 'SPACE BACKGROUNDS', action: 'photos' });   // Opens the gallery.
   }
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
