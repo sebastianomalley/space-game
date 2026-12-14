@@ -1,12 +1,12 @@
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612140619';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140619';
-import { maxRocketHealth } from './config.js?v=202612140619';
-import { targetImage } from './images.js?v=202612140619';
-import { isBossLevel } from './levels/index.js?v=202612140619';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140619';
-import { shipImage, shipSize } from './ship.js?v=202612140619';
-import { rocketHitSound } from './sounds.js?v=202612140619';
+import { G } from './state.js?v=202612140626';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140626';
+import { maxRocketHealth } from './config.js?v=202612140626';
+import { targetImage } from './images.js?v=202612140626';
+import { isBossLevel } from './levels/index.js?v=202612140626';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140626';
+import { shipImage, shipSize } from './ship.js?v=202612140626';
+import { rocketHitSound } from './sounds.js?v=202612140626';
 
 // ===========================
 // Rocket Health Bar Rendering
