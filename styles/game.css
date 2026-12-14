@@ -129,3 +129,22 @@ canvas:focus {
 .lv-tile.far:hover { border-color: rgba(159, 240, 255, 0.35); box-shadow: none; }
 .lv-result .lv-btns .pitch-close { border: 1px solid rgba(232, 246, 255, 0.35); margin-top: 4px; justify-self: center; }
 .lv-tile.boss span { font-size: 0.78em; }
+
+/* Game Modes (scripts/modes.js). */
+.md-card { max-width: 460px; }
+.md-title { font-size: clamp(30px, 8vw, 44px); margin-bottom: 18px; }
+.md-tile {
+    display: block; width: 100%; margin: 0 0 12px; padding: 18px 14px; border-radius: 14px; cursor: pointer; text-align: center;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(159, 240, 255, 0.4); color: #fff;
+}
+.md-tile:hover, .md-tile:focus-visible { border-color: #ff4fd8; box-shadow: 0 0 14px rgba(255, 46, 200, 0.55); outline: none; }
+.md-name { display: flex; align-items: center; justify-content: center; gap: 8px; font: clamp(15px, 4.4vw, 19px) "Arcade", monospace; }
+.md-name svg { width: 16px; height: 16px; }
+.md-note { display: block; margin-top: 8px; font: 8px / 1.6 "Arcade", monospace; color: #9ff0ff; }
+.md-tile.locked { color: rgba(255, 139, 230, 0.85); border-color: rgba(255, 79, 216, 0.35); background: rgba(255, 46, 200, 0.05); }
+.md-tile.locked .md-note { color: rgba(255, 139, 230, 0.8); }
+.md-tile[aria-disabled="true"] { cursor: default; }
+.md-tile[aria-disabled="true"]:hover { box-shadow: none; border-color: rgba(255, 79, 216, 0.35); }
+.md-links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin: 8px 0 14px; }
+.md-link { background: none; border: 0; padding: 8px 4px; cursor: pointer; font: 9px "Arcade", monospace; color: #ffd278; text-decoration: none; }
+.md-link:hover, .md-link:focus-visible { text-decoration: underline; outline: none; }

@@ -1,15 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612140212';
-import { showPitch } from './pitch.js?v=202612140212';
-import { G } from './state.js?v=202612140212';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140212';
-import { drawCover } from './effects.js?v=202612140212';
-import { highScore, savedWorld, levelReached, medals } from './progress.js?v=202612140212';
-import { hardUnlocked } from './input.js?v=202612140212';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140212';
-import { drawBoard } from './scoreboard.js?v=202612140212';
-import { titleBackgroundImage } from './images.js?v=202612140212';
-import { destroySound } from './sounds.js?v=202612140212';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612140609';
+import { showPitch } from './pitch.js?v=202612140609';
+import { G } from './state.js?v=202612140609';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140609';
+import { drawCover } from './effects.js?v=202612140609';
+import { highScore, savedWorld } from './progress.js?v=202612140609';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140609';
+import { drawBoard } from './scoreboard.js?v=202612140609';
+import { titleBackgroundImage } from './images.js?v=202612140609';
+import { destroySound } from './sounds.js?v=202612140609';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -94,10 +93,7 @@ export function drawTitleScreen() {
   // pixels, then the game starts. On a computer the up/down keys pick one
   // (the other is dimmed) and Enter bursts it.
   const items = [];
-  if (G.modeAsk) {
-    // Start New Game once the full game is beaten: normal or hard.
-    items.push({ label: 'NORMAL', action: 'normal' }, { label: 'HARD MODE', action: 'hard' }, { label: 'BACK', action: 'back' });
-  } else if (G.photoAsk) {
+  if (G.photoAsk) {
     // Start New Game with the player's own photos on some levels: keep them,
     // or put back the originals.
     items.push({ label: 'KEEP MY PHOTOS', action: 'keep' }, { label: 'RESTORE ORIGINALS', action: 'restore' }, { label: 'BACK', action: 'back' });
@@ -105,9 +101,7 @@ export function drawTitleScreen() {
     if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
-    // LEVEL SELECT once there's more than level 1 to pick from.
-    if (levelReached() > 1 || Object.keys(medals()).length) items.push({ label: 'LEVEL SELECT', action: 'levels' });
-    items.push({ label: 'ENDLESS', action: 'endless' });
+    items.push({ label: 'GAME MODES', action: 'modes' });   // Level Select, Endless, Hard Mode.
     items.push({ label: 'SPACE BACKGROUNDS', action: 'photos' });   // Opens the gallery.
   }
   ctx.textAlign = 'center';
@@ -129,7 +123,7 @@ export function drawTitleScreen() {
   y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
   // The top 3 (initials and scores), always three rows so nothing shifts.
   // (While asking about photos on a new game, the question takes their place.)
-  if (G.photoAsk || G.modeAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, rows);
+  if (G.photoAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, rows);
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   G.menuItems = items;
@@ -139,12 +133,12 @@ export function drawTitleScreen() {
   // Right under the scores, but never down into the black bar at the bottom.
   const reserve = showPitch() ? 140 * (G.viewScale || 1) : 120;   // Room for the full game button.
   const top = Math.min(y + ms * 2.4, canvas.height - reserve - step * (items.length - 1) - ms * 0.5);
-  if ((G.photoAsk || G.modeAsk) && !G.menuBurst) {
+  if (G.photoAsk && !G.menuBurst) {
     // The question, small, just above the choices.
     const qs = Math.max(9, Math.round(ms * 0.6));
     ctx.save();
     ctx.font = `${qs}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    arcadeText(G.modeAsk ? 'NEW GAME: WHICH MODE?' : 'NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
+    arcadeText('NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
     ctx.restore();
   }
   const hue = (G.frameCount || 0) % 360;
@@ -169,7 +163,6 @@ export function drawTitleScreen() {
   });
   if (burst) drawMenuBurst(now);
   drawStoreButton(burst);
-  drawCreditsLink(burst);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // The whole screen fades in as one piece once it's ready.
   const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
@@ -206,21 +199,6 @@ function drawStoreButton(hidden) {
   ctx.font = `${small}px "Arcade", monospace`; ctx.fillStyle = '#9ff0ff';
   ctx.fillText(APP_STORE_URL ? 'ON THE APP STORE' : 'COMING SOON TO THE APP STORE', canvas.width / 2, y + h * 0.7);
   ctx.restore();
-}
-
-// CREDITS, small in the top-right corner.
-function drawCreditsLink(hidden) {
-  if (hidden || G.starting || G.photoAsk || G.modeAsk) { G.creditsRect = null; return; }
-  const vs = G.viewScale || 1, size = Math.round(10 * vs), pad = Math.round(16 * vs);
-  ctx.save();
-  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-  const w = ctx.measureText('CREDITS').width;
-  const x = canvas.width - pad, y = pad + Math.round(6 * vs);
-  ctx.globalAlpha = 0.75;
-  arcadeText('CREDITS', x, y, '#9ff0ff');
-  ctx.restore();
-  // A generous tap area around the word.
-  G.creditsRect = { x: x - w - pad, y: 0, w: w + pad * 2, h: y + size + pad };
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).
