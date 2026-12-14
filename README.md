@@ -1,6 +1,6 @@
 # STARHALT
 
-![STARHALT Icon](assets/images/rocket.png)
+![STARHALT Icon](assets/icons/icon-192.png)
 
 ## Introduction
 
@@ -116,23 +116,6 @@ This project showcases several front-end development concepts:
   While not implemented currently, closures could encapsulate internal game state (e.g., arrays of asteroids or the player’s health) within private scopes. This would:
   - Enhance data integrity by preventing unintended external modifications.
   - Make the code more modular and maintainable as the game grows in complexity.
-
----
-
-## Screenshots
-
-1. **Title Screen View:**  
-   ![Title Screen](assets/images/titleScreen.png)
-
-2. **Gameplay in Action:**  
-   ![Gameplay](assets/images/gamePlay.png)
-
-3. **Boss Level & Health Bars:**  
-   ![Boss Level](assets/images/bossLevel.png)
-
-4. **Victory Screen:**  
-   ![Victory Screen](assets/images/victoryScreen.png)
-
 
 ---
 
