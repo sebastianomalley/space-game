@@ -1,7 +1,7 @@
 // Level backgrounds from NASA's Astronomy Picture of the Day.
-import { G } from './state.js?v=202612132130';
-import { checkAllImagesLoaded } from './assets.js?v=202612132130';
-import { levels } from './levels/index.js?v=202612132130';
+import { G } from './state.js?v=202612140019';
+import { checkAllImagesLoaded } from './assets.js?v=202612140019';
+import { levels } from './levels/index.js?v=202612140019';
 
 // ---------------------------------------------------------------------------
 // Each level's background is a day from the APOD gallery's archive (same
@@ -26,14 +26,15 @@ export async function apodImageUrl(dateParam) {
   const e = (await archiveYears[year])[dateParam];
   // The gallery's archive is updated daily from NASA's current site, so it
   // has every day; NASA's old API is no longer used. Only photos that are
-  // free to use (no copyright holder in APOD's credit line) are ever shown.
+  // free to use (no copyright holder in APOD's credit line) and checked clear
+  // of people (p: 0) are ever shown.
   return freeToUse(e) ? e.u : null;
 }
-const freeToUse = (e) => !!e && e.m === 'image' && e.c === 'NA';
+const freeToUse = (e) => !!e && e.m === 'image' && e.c === 'NA' && e.p === 0;
 
-// Drops any level photo picked in the gallery that isn't free to use (picked
-// before the gallery started hiding those), so that level goes back to its
-// original photo.
+// Drops any level photo picked in the gallery that isn't free to use or shows
+// people (picked before the gallery started hiding those), so that level goes
+// back to its original photo.
 export async function dropUnusablePicks() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem('backgrounds') || '{}') || {}; } catch (e) { return; }

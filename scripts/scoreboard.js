@@ -1,8 +1,8 @@
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612132130';
-import { canvas, ctx } from './canvas.js?v=202612132130';
+import { G } from './state.js?v=202612140019';
+import { canvas, ctx } from './canvas.js?v=202612140019';
 
 // Saved under the game's old name on purpose, so players keep their scores.
 const KEY = 'defender-top';

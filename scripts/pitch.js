@@ -2,8 +2,8 @@
 // button to it. Opened from the title screen's FULL GAME button, and shown
 // when the free levels run out. The App Store app never shows it (Apple
 // doesn't allow pointing to other places to buy; the app has its own unlock).
-import { G } from './state.js?v=202612132130';
-import { APP_STORE_URL, fullGame } from './edition.js?v=202612132130';
+import { G } from './state.js?v=202612140019';
+import { APP_STORE_URL, fullGame } from './edition.js?v=202612140019';
 
 export const isNativeApp = () => {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
@@ -34,7 +34,7 @@ export function openPitch({ ended = false, done = null } = {}) {
       <ul class="pitch-list">
         <li><b>30</b> LEVELS ACROSS <b>6</b> WORLDS</li>
         <li><b>5</b> MORE BOSSES, ALL THE WAY TO THE DARK STAR</li>
-        <li>YOUR OWN NASA PHOTOS ON EVERY LEVEL</li>
+        <li>REAL SPACE PHOTOS ON EVERY LEVEL</li>
       </ul>
       <div class="pitch-price"><b>$2.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
       ${store}
