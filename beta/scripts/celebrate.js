@@ -1,8 +1,8 @@
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import { G } from './state.js?v=202612140655';
-import { canvas, ctx } from './canvas.js?v=202612140655';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140655';
+import { G } from './state.js?v=202612140703';
+import { canvas, ctx } from './canvas.js?v=202612140703';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];

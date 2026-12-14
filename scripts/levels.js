@@ -1,20 +1,20 @@
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612140655';
-import { G } from './state.js?v=202612140655';
-import { preloadVictoryVideo } from './screens.js?v=202612140655';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612140655';
-import { spawnBossAsteroid } from './boss.js?v=202612140655';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612140655';
-import { showLevelText } from './hud.js?v=202612140655';
-import { backgroundImage } from './images.js?v=202612140655';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612140655';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612140655';
-import { resetHazards } from './hazards.js?v=202612140655';
-import { resetPowerups } from './powerups.js?v=202612140655';
-import { createExplosion } from './effects.js?v=202612140655';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612140655';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612140655';
-import { saveLevelReached } from './progress.js?v=202612140655';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612140703';
+import { G } from './state.js?v=202612140703';
+import { preloadVictoryVideo } from './screens.js?v=202612140703';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612140703';
+import { spawnBossAsteroid } from './boss.js?v=202612140703';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612140703';
+import { showLevelText } from './hud.js?v=202612140703';
+import { backgroundImage } from './images.js?v=202612140703';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612140703';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612140703';
+import { resetHazards } from './hazards.js?v=202612140703';
+import { resetPowerups } from './powerups.js?v=202612140703';
+import { createExplosion } from './effects.js?v=202612140703';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612140703';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612140703';
+import { saveLevelReached } from './progress.js?v=202612140703';
 
 // ===========================
 // Level Loading Function
@@ -242,6 +242,8 @@ document.addEventListener('visibilitychange', () => {
   const players = [titleMusic, victoryMusic, ...decks, stingDeck];
   if (document.visibilityState === 'hidden') {
     players.forEach((a) => { if (!a.paused) { a.pause(); pausedForHide.push(a); } });
+  } else if (G.paused) {
+    pausedForHide.length = 0;   // The game paused itself: Resume brings the music back.
   } else {
     pausedForHide.splice(0).forEach((a) => a.play().catch(() => {}));
   }
