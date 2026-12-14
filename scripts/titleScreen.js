@@ -1,14 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612140642';
-import { showPitch } from './pitch.js?v=202612140642';
-import { G } from './state.js?v=202612140642';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140642';
-import { drawCover } from './effects.js?v=202612140642';
-import { highScore, savedWorld } from './progress.js?v=202612140642';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140642';
-import { drawBoard } from './scoreboard.js?v=202612140642';
-import { titleBackgroundImage } from './images.js?v=202612140642';
-import { destroySound } from './sounds.js?v=202612140642';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612140655';
+import { showPitch } from './pitch.js?v=202612140655';
+import { G } from './state.js?v=202612140655';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140655';
+import { drawCover } from './effects.js?v=202612140655';
+import { highScore, savedWorld } from './progress.js?v=202612140655';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140655';
+import { drawBoard } from './scoreboard.js?v=202612140655';
+import { titleBackgroundImage } from './images.js?v=202612140655';
+import { destroySound } from './sounds.js?v=202612140655';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
