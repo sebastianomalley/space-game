@@ -1,28 +1,29 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
-import { Sfx } from './sfx.js?v=202612140035';
-export const laserSound = new Sfx('assets/sound_fx/laser3.wav');
-export const hitSound = new Sfx('assets/sound_fx/hit_sound.wav');
+// Every effect and tune here was made for STARHALT, so none needs a credit.
+import { Sfx } from './sfx.js?v=202612140144';
+export const laserSound = new Sfx('assets/sound_fx/laser.wav');
+export const hitSound = new Sfx('assets/sound_fx/hit.wav');
 hitSound.volume = 1.0;
-export const destroySound = new Sfx('assets/sound_fx/explosion3.wav');
+export const destroySound = new Sfx('assets/sound_fx/explosion.wav');
 destroySound.volume = 1.0;
-export const bossHitSound = new Sfx('assets/sound_fx/explosion3.wav');
+export const bossHitSound = new Sfx('assets/sound_fx/explosion.wav');
 bossHitSound.volume = 0.6;
-export const bossExplosionSound = new Sfx('assets/sound_fx/huge_explosion.wav');
+export const bossExplosionSound = new Sfx('assets/sound_fx/boss_explosion.mp3');
 bossExplosionSound.volume = 0.6;
-export const rocketHitSound = new Sfx('assets/sound_fx/rocket_hit.mp3');
+export const rocketHitSound = new Sfx('assets/sound_fx/ship_hit.mp3');
 rocketHitSound.volume = 1.0;
-export const freezeSound = new Sfx('assets/sound_fx/rocket_buzz.mp3');
+export const freezeSound = new Sfx('assets/sound_fx/freeze.mp3');
 freezeSound.volume = 1.0;
-export const flashSound = new Sfx('assets/sound_fx/one_up.wav');
+export const flashSound = new Sfx('assets/sound_fx/power_up.wav');
 flashSound.volume = 1.0;
 
 export const titleMusic = new Audio('assets/sound_fx/ost/title.mp3?v=3');
 titleMusic.loop = true; // Loop during the title screen.
 titleMusic.volume = 0.4;
-queueMicrotask(() => import('./sfx.js?v=202612140035').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
+queueMicrotask(() => import('./sfx.js?v=202612140144').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
 
-export const gameOverSound = new Audio('assets/sound_fx/theme3.wav');
+export const gameOverSound = new Audio('assets/sound_fx/game_over.mp3');
 gameOverSound.volume = 0.4;
 
 export const victoryMusic = new Audio('assets/sound_fx/ost/victory.mp3?v=3');
