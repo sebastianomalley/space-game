@@ -1,19 +1,21 @@
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612140144';
-import { fadeMusic } from './sfx.js?v=202612140144';
-import { APP_STORE_URL } from './edition.js?v=202612140144';
-import { openPitch, showPitch } from './pitch.js?v=202612140144';
-import { G } from './state.js?v=202612140144';
-import { playTitleMusic } from './audio.js?v=202612140144';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140144';
-import { drawCover } from './effects.js?v=202612140144';
-import { fireCooldown } from './config.js?v=202612140144';
-import { shipImages } from './art.js?v=202612140144';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140144';
-import { highScore, saveScore } from './progress.js?v=202612140144';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140144';
-import { drawBankedShip } from './player.js?v=202612140144';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140144';
+import { showStory } from './story.js?v=202612140212';
+import { MODE } from './mode.js?v=202612140212';
+import { backToTitle as goTitle, endlessOver } from './runs.js?v=202612140212';
+import { fadeMusic } from './sfx.js?v=202612140212';
+import { APP_STORE_URL } from './edition.js?v=202612140212';
+import { openPitch, showPitch } from './pitch.js?v=202612140212';
+import { G } from './state.js?v=202612140212';
+import { playTitleMusic } from './audio.js?v=202612140212';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140212';
+import { drawCover } from './effects.js?v=202612140212';
+import { fireCooldown } from './config.js?v=202612140212';
+import { shipImages } from './art.js?v=202612140212';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140212';
+import { highScore, saveScore } from './progress.js?v=202612140212';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140212';
+import { drawBankedShip } from './player.js?v=202612140212';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140212';
 
 // ===========================
 // Game Over Handling
@@ -24,11 +26,8 @@ import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } f
  */
 // Back to the title after a game ends: a fresh page with any test-level
 // link removed, so the next tap can't drop you into a level by surprise.
-function backToTitle() {
-  const url = new URL(location.href);
-  url.searchParams.delete('level');
-  location.replace(url.toString());
-}
+// (In LEVEL SELECT runs, the list opens again there.)
+const backToTitle = () => goTitle(MODE.kind === 'single' ? `levels:${G.currentLevel}` : '');
 
 // End of the free version, after its last free level: on the website, the
 // full-game page (scripts/pitch.js); in the app, two short pages. Then (for a top
@@ -112,18 +111,33 @@ export function gameOver() {
   ctx.textAlign = 'center';
   ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
 
-  // Score, and the best so far.
-  const best = saveScore();
   const px = Math.min(30, canvas.width / 24);
   const pad = (n) => String(n || 0).padStart(6, '0');
   const arcade = (text, y, color) => { ctx.fillStyle = '#000'; ctx.fillText(text, canvas.width / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, y); };
   ctx.font = `${px}px "Arcade", monospace`;
-  arcade(`SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
-  arcade(best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, canvas.height / 2 + 110 + px * 2.2, best ? '#ffe14d' : '#ff4848');
   canvas.style.transform = '';
 
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
+
+  // Endless mode: how far you got and your best run (its own record, not
+  // the story's high scores). One level from LEVEL SELECT: back to the list.
+  if (MODE.kind === 'endless' || MODE.kind === 'single') {
+    if (MODE.kind === 'endless') {
+      const r = endlessOver();
+      arcade(`WAVE ${r.reached} \u00b7 SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
+      arcade(r.better ? 'NEW BEST RUN!' : `BEST: WAVE ${r.best.wave} \u00b7 ${pad(r.best.score)}`, canvas.height / 2 + 110 + px * 2.2, r.better ? '#ffe14d' : '#ff4848');
+    } else {
+      arcade(`LEVEL ${G.currentLevel}`, canvas.height / 2 + 110, '#ffffff');
+    }
+    setTimeout(backToTitle, 6000);
+    return;
+  }
+
+  // Score, and the best so far.
+  const best = saveScore();
+  arcade(`SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
+  arcade(best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, canvas.height / 2 + 110 + px * 2.2, best ? '#ffe14d' : '#ff4848');
 
   // A top-5 score: enter initials, see the board, then back to the title.
   if (qualifies(G.score)) {

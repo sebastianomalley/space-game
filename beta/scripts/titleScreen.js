@@ -1,14 +1,15 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612140144';
-import { showPitch } from './pitch.js?v=202612140144';
-import { G } from './state.js?v=202612140144';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140144';
-import { drawCover } from './effects.js?v=202612140144';
-import { highScore, savedWorld } from './progress.js?v=202612140144';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140144';
-import { drawBoard } from './scoreboard.js?v=202612140144';
-import { titleBackgroundImage } from './images.js?v=202612140144';
-import { destroySound } from './sounds.js?v=202612140144';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612140212';
+import { showPitch } from './pitch.js?v=202612140212';
+import { G } from './state.js?v=202612140212';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140212';
+import { drawCover } from './effects.js?v=202612140212';
+import { highScore, savedWorld, levelReached, medals } from './progress.js?v=202612140212';
+import { hardUnlocked } from './input.js?v=202612140212';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140212';
+import { drawBoard } from './scoreboard.js?v=202612140212';
+import { titleBackgroundImage } from './images.js?v=202612140212';
+import { destroySound } from './sounds.js?v=202612140212';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -87,27 +88,16 @@ export function drawTitleScreen() {
   // then where "start" picks up.
   const world = savedWorld(), best = highScore();
   const pick = testLevel();
-  ctx.textAlign = 'center';
-  const px = Math.min(22, canvas.width / 30, canvas.height / 40);
-  // Placed lower, with room above (the logo and photo) and below (the button).
-  const btnTop = canvas.height - 100 - 30 - 60;
-  let y = promptY() + Math.max(px * 4, (btnTop - promptY()) * 0.2);
-  // On short screens (computers), raise the scores so the menu still fits under them.
-  const ms0 = Math.round(px * 1.25);
-  const block = px * 2.2 + 3 * px * 1.75 + ms0 * 2.4 + ms0 * 2.4 + ms0 * 0.5;
-  y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
-  // The top 3 (initials and scores), always three rows so nothing shifts.
-  // (While asking about photos on a new game, the question takes their place.)
-  if (G.photoAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, 3);
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   // The menu, Contra style: CONTINUE above START NEW GAME, centered, both in
   // the same style. Each word cycles through a rainbow with
   // a light sweeping across it. Tap (or click) either one and it bursts into
   // pixels, then the game starts. On a computer the up/down keys pick one
   // (the other is dimmed) and Enter bursts it.
   const items = [];
-  if (G.photoAsk) {
+  if (G.modeAsk) {
+    // Start New Game once the full game is beaten: normal or hard.
+    items.push({ label: 'NORMAL', action: 'normal' }, { label: 'HARD MODE', action: 'hard' }, { label: 'BACK', action: 'back' });
+  } else if (G.photoAsk) {
     // Start New Game with the player's own photos on some levels: keep them,
     // or put back the originals.
     items.push({ label: 'KEEP MY PHOTOS', action: 'keep' }, { label: 'RESTORE ORIGINALS', action: 'restore' }, { label: 'BACK', action: 'back' });
@@ -115,20 +105,46 @@ export function drawTitleScreen() {
     if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
+    // LEVEL SELECT once there's more than level 1 to pick from.
+    if (levelReached() > 1 || Object.keys(medals()).length) items.push({ label: 'LEVEL SELECT', action: 'levels' });
+    items.push({ label: 'ENDLESS', action: 'endless' });
     items.push({ label: 'SPACE BACKGROUNDS', action: 'photos' });   // Opens the gallery.
   }
+  ctx.textAlign = 'center';
+  let px = Math.min(22, canvas.width / 30, canvas.height / 40);
+  // Short screens (computers) with a long menu: the scores and menu get a
+  // little smaller so they all fit under the logo.
+  // If that's not enough, the board shows just the top score.
+  let rows = 3;
+  const need = (p) => (p * 2.2 + rows * p * 1.75 + Math.round(p * 1.25) * 2.4 * items.length + p * 0.7) * 1.1;
+  const room = canvas.height - (showPitch() ? 140 * (G.viewScale || 1) : 120) - (promptY() + px * 1.5);
+  if (need(px) > room) rows = 1;
+  if (need(px) > room) px = Math.max(px * 0.55, px * room / need(px));
+  // Placed lower, with room above (the logo and photo) and below (the button).
+  const btnTop = canvas.height - 100 - 30 - 60;
+  let y = promptY() + Math.max(px * 4, (btnTop - promptY()) * 0.2);
+  // On short screens (computers), raise the scores so the menu still fits under them.
+  const ms0 = Math.round(px * 1.25);
+  const block = px * 2.2 + rows * px * 1.75 + ms0 * 2.4 * items.length + ms0 * 0.5;
+  y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
+  // The top 3 (initials and scores), always three rows so nothing shifts.
+  // (While asking about photos on a new game, the question takes their place.)
+  if (G.photoAsk || G.modeAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, rows);
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
   const ms = Math.round(px * 1.25), step = ms * 2.4;
+  G.menuMs = ms;   // (The burst draws the word at this size.)
   // Right under the scores, but never down into the black bar at the bottom.
   const reserve = showPitch() ? 140 * (G.viewScale || 1) : 120;   // Room for the full game button.
   const top = Math.min(y + ms * 2.4, canvas.height - reserve - step * (items.length - 1) - ms * 0.5);
-  if (G.photoAsk && !G.menuBurst) {
+  if ((G.photoAsk || G.modeAsk) && !G.menuBurst) {
     // The question, small, just above the choices.
     const qs = Math.max(9, Math.round(ms * 0.6));
     ctx.save();
     ctx.font = `${qs}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    arcadeText('NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
+    arcadeText(G.modeAsk ? 'NEW GAME: WHICH MODE?' : 'NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
     ctx.restore();
   }
   const hue = (G.frameCount || 0) % 360;
@@ -153,6 +169,7 @@ export function drawTitleScreen() {
   });
   if (burst) drawMenuBurst(now);
   drawStoreButton(burst);
+  drawCreditsLink(burst);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // The whole screen fades in as one piece once it's ready.
   const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
@@ -189,6 +206,21 @@ function drawStoreButton(hidden) {
   ctx.font = `${small}px "Arcade", monospace`; ctx.fillStyle = '#9ff0ff';
   ctx.fillText(APP_STORE_URL ? 'ON THE APP STORE' : 'COMING SOON TO THE APP STORE', canvas.width / 2, y + h * 0.7);
   ctx.restore();
+}
+
+// CREDITS, small in the top-right corner.
+function drawCreditsLink(hidden) {
+  if (hidden || G.starting || G.photoAsk || G.modeAsk) { G.creditsRect = null; return; }
+  const vs = G.viewScale || 1, size = Math.round(10 * vs), pad = Math.round(16 * vs);
+  ctx.save();
+  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  const w = ctx.measureText('CREDITS').width;
+  const x = canvas.width - pad, y = pad + Math.round(6 * vs);
+  ctx.globalAlpha = 0.75;
+  arcadeText('CREDITS', x, y, '#9ff0ff');
+  ctx.restore();
+  // A generous tap area around the word.
+  G.creditsRect = { x: x - w - pad, y: 0, w: w + pad * 2, h: y + size + pad };
 }
 
 // Where the Saturn photo is drawn this frame (canvas pixels).
@@ -365,7 +397,7 @@ export function burstMenu(i, done) {
   const parts = [];
   if (wordCanvas.width && it.y !== undefined) {
     const H = wordCanvas.height, W = wordCanvas.width;
-    const ms = Math.round(Math.min(22, canvas.width / 30) * 1.25);
+    const ms = G.menuMs || Math.round(Math.min(22, canvas.width / 30) * 1.25);
     // Draw the word once more, plain rainbow, and turn its pixels into sparks.
     const c = wordCanvas.getContext('2d');
     c.globalCompositeOperation = 'source-over';

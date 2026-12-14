@@ -1,0 +1,111 @@
+// What happens when a level is cleared outside the normal story run:
+// one level from LEVEL SELECT, or the next wave of endless mode.
+import { G } from './state.js?v=202612140212';
+import { MODE, FREE_WAVES } from './mode.js?v=202612140212';
+import { levels, isBossLevel } from './levels/index.js?v=202612140212';
+import { levelOpen, fullGame } from './edition.js?v=202612140212';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612140212';
+import { loadLevel } from './levels.js?v=202612140212';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612140212';
+import { fadeMusic } from './sfx.js?v=202612140212';
+import { openPitch, showPitch } from './pitch.js?v=202612140212';
+import { showStory } from './story.js?v=202612140212';
+
+// Endless waves use the regular (non-boss) levels, in order, then start
+// over (faster each time). The free version uses its free levels.
+export function endlessPool() {
+  return levels.map((_, i) => i + 1).filter((n) => !isBossLevel(n) && levelOpen(n));
+}
+const waveLevel = (wave) => { const p = endlessPool(); return p[(wave - 1) % p.length]; };
+
+// Back to the title (a fresh page); `then` says what to open there.
+export function backToTitle(then = '') {
+  try { if (then) sessionStorage.setItem('starhalt-then', then); } catch (e) { /* fine */ }
+  const url = new URL(location.href);
+  url.searchParams.delete('level');
+  location.replace(url.toString());
+}
+
+// ---------------------------------------------------------------------------
+// Endless: wave cleared.
+// ---------------------------------------------------------------------------
+export function nextWave() {
+  const done = MODE.wave;
+  saveEndless(done, G.score);
+  // The free version stops after a few waves.
+  if (!fullGame() && done >= FREE_WAVES) { endFreeEndless(); return; }
+  MODE.wave = done + 1;
+  // A life every 5 waves (up to 5).
+  if (MODE.wave % 5 === 1 && G.lives < 5) { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
+  G.levelUpSting = true;
+  loadLevel(waveLevel(MODE.wave));
+  const after = waveLevel(MODE.wave + 1);
+  if (after) resolveBackground(levelBackgroundDate(after - 1));
+}
+
+function endFreeEndless() {
+  G.levelAdvancing = true;
+  G.targetAsteroids = 0; G.surviveLeft = 0;
+  G.levelTextDisplayTime = 0;
+  const after = () => {
+    G.isGameOver = true; G.gameOverFlag = true;
+    if (G.gameMusic) fadeMusic(G.gameMusic, 0, 1500);
+    setTimeout(() => backToTitle(), 900);
+  };
+  if (showPitch()) {
+    openPitch({ ended: true, kicker: `YOU SURVIVED ${FREE_WAVES} WAVES`, title: 'KEEP GOING', done: after });
+    return;
+  }
+  showStory([{ title: 'KEEP GOING', text: `You survived ${FREE_WAVES} waves. Endless mode has no limit in the full game.` }], after);
+}
+
+// The line shown under GAME OVER in endless mode.
+export function endlessOver() {
+  const better = saveEndless(Math.max(0, MODE.wave - 1), G.score);
+  const best = endlessBest();
+  return { reached: MODE.wave, better, best };
+}
+
+// ---------------------------------------------------------------------------
+// One level from LEVEL SELECT: cleared. The medal, then back to the list.
+// ---------------------------------------------------------------------------
+let card = null;
+export function finishSingle(level, delay = 0) {
+  const { medal, better } = G.lastMedal && G.lastMedal.level === level ? G.lastMedal : awardMedal(level);
+  if (levelOpen(level + 1)) saveLevelReached(level + 1);
+  G.levelAdvancing = true;
+  G.targetAsteroids = 0; G.surviveLeft = 0;
+  setTimeout(() => showResult(level, medal, better), delay);
+}
+
+function showResult(level, medal, better) {
+  if (card) return;
+  G.levelsOpen = true;   // Keeps game input off while the card is up.
+  if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
+  const next = level + 1;
+  const canNext = levels[next - 1] && levelOpen(next);
+  card = document.createElement('div');
+  card.className = 'pitch levels lv-result';
+  card.innerHTML = `
+    <div class="pitch-card" role="dialog" aria-label="Level clear">
+      <div class="pitch-kicker">${isBossLevel(level) ? 'BOSS DEFEATED' : `LEVEL ${level}`}</div>
+      <h1 class="pitch-title">CLEARED!</h1>
+      <i class="medal m${medal} lv-big"></i>
+      <div class="lv-medal-name">${MEDAL_NAMES[medal]} MEDAL</div>
+      <div class="lv-best">${better ? 'NEW BEST!' : ''}</div>
+      <div class="lv-btns">
+        ${canNext ? `<button class="pitch-store" data-go="next">NEXT LEVEL</button>` : ''}
+        <button class="pitch-store soon" data-go="again">PLAY AGAIN</button>
+        <button class="pitch-close" data-go="list">LEVEL SELECT</button>
+      </div>
+    </div>`;
+  const go = (what) => {
+    const pick = what === 'next' ? next : what === 'again' ? level : 0;
+    backToTitle(pick ? `levels:${pick}` : 'levels');
+  };
+  card.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); go('list'); } });
+  ['pointerdown', 'touchstart'].forEach((t) => card.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  document.body.appendChild(card);
+  card.querySelector('button').focus({ preventScroll: true });
+}

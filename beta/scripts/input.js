@@ -1,30 +1,34 @@
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612140144';
-import { pauseKey, pauseTap } from './pause.js?v=202612140144';
-import { openGallery } from './galleryOverlay.js?v=202612140144';
-import { openPitch } from './pitch.js?v=202612140144';
-import { levels } from './levels/index.js?v=202612140144';
-import { G } from './state.js?v=202612140144';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612140144';
-import { stopTitleMusic } from './audio.js?v=202612140144';
-import { gameLoop } from './gameLoop.js?v=202612140144';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612140144';
-import { fireVictoryLaser } from './screens.js?v=202612140144';
-import { savedWorld } from './progress.js?v=202612140144';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140144';
-import { firstLevelOfWorld } from './levels/index.js?v=202612140144';
-import { showLevelBanner } from './levels.js?v=202612140144';
-import { initialsKey } from './scoreboard.js?v=202612140144';
-import { fireWeapon } from './weapons.js?v=202612140144';
-import { loadTrack } from './levels/music.js?v=202612140144';
-import { burstMenu } from './titleScreen.js?v=202612140144';
+import { testLevel, fullGame } from './edition.js?v=202612140212';
+import { MODE } from './mode.js?v=202612140212';
+import { endlessPool } from './runs.js?v=202612140212';
+import { openLevelSelect } from './levelSelect.js?v=202612140212';
+import { openCredits } from './credits.js?v=202612140212';
+import { pauseKey, pauseTap } from './pause.js?v=202612140212';
+import { openGallery } from './galleryOverlay.js?v=202612140212';
+import { openPitch } from './pitch.js?v=202612140212';
+import { levels } from './levels/index.js?v=202612140212';
+import { G } from './state.js?v=202612140212';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612140212';
+import { stopTitleMusic } from './audio.js?v=202612140212';
+import { gameLoop } from './gameLoop.js?v=202612140212';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612140212';
+import { fireVictoryLaser } from './screens.js?v=202612140212';
+import { savedWorld, gameBeaten } from './progress.js?v=202612140212';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140212';
+import { firstLevelOfWorld } from './levels/index.js?v=202612140212';
+import { showLevelBanner } from './levels.js?v=202612140212';
+import { initialsKey } from './scoreboard.js?v=202612140212';
+import { fireWeapon } from './weapons.js?v=202612140212';
+import { loadTrack } from './levels/music.js?v=202612140212';
+import { burstMenu } from './titleScreen.js?v=202612140212';
 
 // ===========================
 // Event Handlers
 // ===========================
 export function handleKeyDown(e) {
   if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
-  if (G.galleryOpen || G.pitchOpen) return;           // The gallery (or the full-game page) is on top.
+  if (G.galleryOpen || G.pitchOpen || G.levelsOpen || G.creditsOpen) return;   // A page is on top of the game.
   if (G.gameStarted && pauseKey(e)) return;           // P / Esc, and the pause menu.
   G.keys[e.keyCode] = true; // Track key state.
 
@@ -52,7 +56,7 @@ export function handleKeyDown(e) {
     // The title menu: up/down pick a choice, Enter or Space bursts it.
     const items = G.menuItems || [];
     if (G.menuBurst) { e.preventDefault(); return; }
-    if (e.keyCode === 27 && G.photoAsk) { e.preventDefault(); chooseMenu('back'); return; }
+    if (e.keyCode === 27 && (G.photoAsk || G.modeAsk)) { e.preventDefault(); chooseMenu('back'); return; }
     if (e.keyCode === 38 || e.keyCode === 40) {
       e.preventDefault();
       G.menuSel = ((G.menuSel || 0) + (e.keyCode === 40 ? 1 : -1) + items.length) % Math.max(1, items.length);
@@ -84,16 +88,27 @@ export function handleKeyUp(e) {
 // keep downloading in the background while you play level 1.
 // A title menu choice: continue at the furthest world, start a new game, or
 // (on a test link) start the test level.
+// Hard mode is open once the full game has been beaten.
+export const hardUnlocked = () => fullGame() && gameBeaten();
+
 export function chooseMenu(action) {
   if (G.starting || G.menuBurst) return;
+  // Start New Game once hard mode is unlocked: ask NORMAL or HARD first.
+  if (action === 'new' && !G.modeAsk && !G.photoAsk && hardUnlocked()) { G.modeAsk = true; G.menuSel = 0; return; }
+  if (action === 'normal' || action === 'hard') { MODE.hard = action === 'hard'; G.modeAsk = false; G.modeChosen = true; action = 'new'; }
   // Start New Game when some levels use the player's own gallery photos:
   // ask first whether to keep them or go back to the original photos.
   if (action === 'new' && !G.photoAsk && customPhotoCount() > 0) { G.photoAsk = true; G.menuSel = 0; return; }
-  if (action === 'back') { G.photoAsk = false; G.menuSel = 0; return; }
+  if (action === 'back') { G.photoAsk = false; G.modeAsk = false; G.modeChosen = false; MODE.hard = false; G.menuSel = 0; return; }
   if (action === 'photos') { openGallery(); return; }   // The gallery: no burst, the menu stays.
+  if (action === 'levels') { openLevelSelect(); return; }
+  if (action === 'credits') { openCredits(); return; }
+  if (action === 'endless') MODE.kind = 'endless';
   // The chosen word bursts first; the game starts when the burst is done.
-  const i = (G.menuItems || []).findIndex((it) => it.action === action);
-  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? testLevel() || 1 : 1;
+  let i = (G.menuItems || []).findIndex((it) => it.action === action);
+  if (i < 0 && G.modeChosen) i = (G.menuItems || []).findIndex((it) => it.action === (MODE.hard ? 'hard' : 'normal'));
+  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? testLevel() || 1
+    : action === 'endless' ? endlessPool()[0] : 1;
   if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
@@ -106,7 +121,7 @@ export function chooseMenu(action) {
 
 // Computers: a mouse click on a title menu word chooses it.
 document.addEventListener('click', (e) => {
-  if (G.touchMode || G.galleryOpen || G.pitchOpen) return;
+  if (G.touchMode || G.galleryOpen || G.pitchOpen || G.levelsOpen || G.creditsOpen) return;
   const c = document.getElementById('gameCanvas');
   if (!c || e.target !== c) return;
   const box = c.getBoundingClientRect();
@@ -115,9 +130,20 @@ document.addEventListener('click', (e) => {
   if (G.starting) return;
   const sr = G.storeRect;
   if (sr && !G.menuBurst && cx > sr.x && cx < sr.x + sr.w && cy > sr.y && cy < sr.y + sr.h) { openPitch(); return; }
+  const cr = G.creditsRect;
+  if (cr && !G.menuBurst && cx > cr.x && cx < cr.x + cr.w && cy > cr.y && cy < cr.y + cr.h) { openCredits(); return; }
   const hit = (G.menuRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
   if (hit) chooseMenu(G.menuItems[hit.i].action);
 });
+
+// One level from LEVEL SELECT ('single', with its number).
+export function startRun(kind, level) {
+  if (G.starting || G.gameStarted) return;
+  MODE.kind = kind; MODE.hard = false;
+  G.pickLevel = level;
+  if (levels[level - 1]) loadTrack(levels[level - 1].music);
+  startGame();
+}
 
 export async function startGame() {
   if (G.starting) return;
@@ -137,10 +163,15 @@ export async function startGame() {
     history.replaceState(null, '', url.toString());
   }
   // New Game always means level 1, even on a test link.
-  const first = G.newGame ? 1 : G.continueGame ? firstLevelOfWorld(world) : pick >= 1 && pick <= levels.length ? pick : 1;
+  let first = G.newGame ? 1 : G.continueGame ? firstLevelOfWorld(world) : pick >= 1 && pick <= levels.length ? pick : 1;
+  if (MODE.kind === 'single') first = G.pickLevel || 1;
+  if (MODE.kind === 'endless') { MODE.wave = 1; first = endlessPool()[0]; }
+  if (MODE.kind !== 'story') G.newGame = false;
   G.shipMark = levels[first - 1].world;
   G.score = 0;
   if (G.continueGame && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
+  // One level from LEVEL SELECT: the same lives Continue would give for that world.
+  if (MODE.kind === 'single') { G.lives = Math.min(5, 3 + levels[first - 1].world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
   // Swap title music for level music right now, during the tap.
   // The first board's photo and whole music track arrive before it starts
   // (never more than 8 s), so the music can't run out partway.

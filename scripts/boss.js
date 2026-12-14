@@ -1,30 +1,32 @@
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612140144';
-import { stopGameMusic } from './audio.js?v=202612140144';
-import { canvas, ctx } from './canvas.js?v=202612140144';
-import { freezeDuration, targetRadius } from './config.js?v=202612140144';
-import { createExplosion } from './effects.js?v=202612140144';
-import { freezeRocket } from './player.js?v=202612140144';
-import { displayVictoryScreen } from './screens.js?v=202612140144';
-import { bossExplosionSound } from './sounds.js?v=202612140144';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612140144';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612140144';
-import { showLevelText } from './hud.js?v=202612140144';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140144';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140144';
-import { backgroundImage } from './images.js?v=202612140144';
-import { art, bossImages } from './art.js?v=202612140144';
-import { spawnDroneAt } from './asteroids.js?v=202612140144';
-import { addScore } from './progress.js?v=202612140144';
-import { saveScore, saveWorldReached } from './progress.js?v=202612140144';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612140144';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140144';
-import { chime, fadeMusic } from './sfx.js?v=202612140144';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612140144';
-import { music } from './levels/music.js?v=202612140144';
-import { resetHazards } from './hazards.js?v=202612140144';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612140144';
+import { G } from './state.js?v=202612140212';
+import { stopGameMusic } from './audio.js?v=202612140212';
+import { canvas, ctx } from './canvas.js?v=202612140212';
+import { freezeDuration, targetRadius } from './config.js?v=202612140212';
+import { createExplosion } from './effects.js?v=202612140212';
+import { freezeRocket } from './player.js?v=202612140212';
+import { displayVictoryScreen } from './screens.js?v=202612140212';
+import { bossExplosionSound } from './sounds.js?v=202612140212';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612140212';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612140212';
+import { showLevelText } from './hud.js?v=202612140212';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140212';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140212';
+import { backgroundImage } from './images.js?v=202612140212';
+import { art, bossImages } from './art.js?v=202612140212';
+import { spawnDroneAt } from './asteroids.js?v=202612140212';
+import { addScore } from './progress.js?v=202612140212';
+import { saveScore, saveWorldReached, awardMedal, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612140212';
+import { MODE } from './mode.js?v=202612140212';
+import { finishSingle } from './runs.js?v=202612140212';
+import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612140212';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140212';
+import { chime, fadeMusic } from './sfx.js?v=202612140212';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612140212';
+import { music } from './levels/music.js?v=202612140212';
+import { resetHazards } from './hazards.js?v=202612140212';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612140212';
 
 const TOP = 140; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -188,8 +190,20 @@ function bossDefeated() {
   G.levelAdvancing = true;
   clearStage();
 
+  // The medal for this boss (by the health you have left).
+  const got = awardMedal(G.currentLevel);
+
+  // One level from LEVEL SELECT: the celebration, then the medal card.
+  if (MODE.kind === 'single') {
+    startCelebration(levelConfig(G.currentLevel).bossName, bonus, true);
+    setTimeout(() => playSting(music.win), 350);
+    finishSingle(G.currentLevel, CELEBRATION_MS);
+    return;
+  }
+
   if (isFinalLevel(G.currentLevel)) {
     // The last boss: the celebration, then the ending, then the victory screen.
+    saveGameBeaten();   // Opens hard mode (full game).
     G.finalNewBest = saveScore();
     startCelebration(levelConfig(G.currentLevel).bossName, bonus, true);
     setTimeout(() => playSting(music.win), 350);
@@ -209,6 +223,7 @@ function bossDefeated() {
   // next world's first level.
   G.lives++;
   G.lifeImages.push(G.lifeImages[0] || true);
+  if (got.better) G.tip = { text: `${MEDAL_NAMES[got.medal]} MEDAL`, until: performance.now() + 4500 };
   const next = G.currentLevel + 1;
   saveWorldReached(levelConfig(next).world);
   startCelebration(levelConfig(G.currentLevel).bossName, bonus);
