@@ -1,14 +1,14 @@
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612131815';
-import { showPitch } from './pitch.js?v=202612131815';
-import { G } from './state.js?v=202612131815';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612131815';
-import { drawCover } from './effects.js?v=202612131815';
-import { highScore, savedWorld } from './progress.js?v=202612131815';
-import { glowSprite, drawGlow } from './sprites.js?v=202612131815';
-import { drawBoard } from './scoreboard.js?v=202612131815';
-import { titleBackgroundImage } from './images.js?v=202612131815';
-import { destroySound } from './sounds.js?v=202612131815';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612132130';
+import { showPitch } from './pitch.js?v=202612132130';
+import { G } from './state.js?v=202612132130';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612132130';
+import { drawCover } from './effects.js?v=202612132130';
+import { highScore, savedWorld } from './progress.js?v=202612132130';
+import { glowSprite, drawGlow } from './sprites.js?v=202612132130';
+import { drawBoard } from './scoreboard.js?v=202612132130';
+import { titleBackgroundImage } from './images.js?v=202612132130';
+import { destroySound } from './sounds.js?v=202612132130';
 
 // Draw and update stars.
 export function drawAndUpdateStars() {
@@ -115,13 +115,14 @@ export function drawTitleScreen() {
     if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
-    items.push({ label: 'NASA PHOTOS', action: 'photos' });   // Opens the gallery.
+    items.push({ label: 'NASA BACKGROUNDS', action: 'photos' });   // Opens the gallery.
   }
   G.menuItems = items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
   const ms = Math.round(px * 1.25), step = ms * 2.4;
   // Right under the scores, but never down into the black bar at the bottom.
-  const top = Math.min(y + ms * 2.4, canvas.height - 120 - step * (items.length - 1) - ms * 0.5);
+  const reserve = showPitch() ? 140 * (G.viewScale || 1) : 120;   // Room for the full game button.
+  const top = Math.min(y + ms * 2.4, canvas.height - reserve - step * (items.length - 1) - ms * 0.5);
   if (G.photoAsk && !G.menuBurst) {
     // The question, small, just above the choices.
     const qs = Math.max(9, Math.round(ms * 0.6));
@@ -145,6 +146,8 @@ export function drawTitleScreen() {
       alpha = Math.max(0, 1 - (now - burst.t0) / 250);                 // The other choice fades out quickly.
       if (alpha <= 0) return;
     } else if (!G.touchMode && items.length > 1 && i !== G.menuSel) alpha = 0.45;
+    // The gallery: same font and size, but steady chrome (it opens somewhere else).
+    if (it.action === 'photos') { drawChromeWord(it.label, yy, ms, alpha, i); it.y = yy; return; }
     drawShinyWord(it.label, yy, ms, hue, i, alpha);
     it.y = yy;
   });
@@ -469,4 +472,39 @@ export function animate() {
     G.frameCount++;
     requestAnimationFrame(animate);
   }
+}
+
+// A menu word in the logo's chrome (blue sky over a gold horizon), with a
+// pink glow and the same light sweep as the other words. Shrinks a little if
+// it's wider than the screen.
+const chromeCanvas = document.createElement('canvas');
+function drawChromeWord(label, y, size0, alpha, index) {
+  const W = canvas.width, cx = W / 2;
+  ctx.save(); ctx.font = `${size0}px "Arcade", monospace`;
+  const w0 = ctx.measureText(label).width; ctx.restore();
+  const size = Math.round(Math.min(size0, size0 * (W * 0.9) / w0));
+  const H = Math.ceil(size * 2);
+  const stops = [[0, '#285ac8'], [0.3, '#aadcff'], [0.48, '#ffffff'], [0.52, '#3c1e28'], [0.64, '#c85a28'], [0.86, '#ffd278'], [1, '#fffadc']];
+  const glow = '#ff2ec8';
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const d = Math.max(2, Math.round(size / 8));
+  ctx.fillStyle = '#000'; ctx.fillText(label, cx + d, y + d);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = glow;
+  [[size * 0.5, 0.08], [size * 0.3, 0.14], [size * 0.15, 0.25]].forEach(([lw, a]) => { ctx.globalAlpha = alpha * a; ctx.lineWidth = lw; ctx.strokeText(label, cx, y); });
+  ctx.restore();
+  if (chromeCanvas.width !== W || chromeCanvas.height !== H) { chromeCanvas.width = W; chromeCanvas.height = H; }
+  const c = chromeCanvas.getContext('2d');
+  c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  c.font = `${size}px "Arcade", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const g = c.createLinearGradient(0, H / 2 - size * 0.5, 0, H / 2 + size * 0.5);
+  stops.forEach(([o, col]) => g.addColorStop(o, col));
+  c.fillStyle = g; c.fillText(label, cx, H / 2);
+  const phase = ((performance.now() / 1000 + index * 0.6) % 3.5) / 3.5;
+  const sx = -W * 0.3 + phase * W * 2.2;
+  c.globalCompositeOperation = 'source-atop';
+  const band = c.createLinearGradient(sx - size * 1.6, 0, sx + size * 1.6, 0);
+  band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(0.5, 'rgba(255,255,255,0.9)'); band.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = band; c.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(chromeCanvas, 0, Math.round(y - H / 2)); ctx.restore();
 }
