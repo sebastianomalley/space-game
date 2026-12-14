@@ -1,26 +1,27 @@
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612140619';
-import { MODE } from './mode.js?v=202612140619';
-import { endlessPool } from './runs.js?v=202612140619';
-import { openModes } from './modes.js?v=202612140619';
-import { pauseKey, pauseTap } from './pause.js?v=202612140619';
-import { openGallery } from './galleryOverlay.js?v=202612140619';
-import { openPitch } from './pitch.js?v=202612140619';
-import { levels } from './levels/index.js?v=202612140619';
-import { G } from './state.js?v=202612140619';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612140619';
-import { stopTitleMusic } from './audio.js?v=202612140619';
-import { gameLoop } from './gameLoop.js?v=202612140619';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612140619';
-import { fireVictoryLaser } from './screens.js?v=202612140619';
-import { savedWorld } from './progress.js?v=202612140619';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140619';
-import { firstLevelOfWorld } from './levels/index.js?v=202612140619';
-import { showLevelBanner } from './levels.js?v=202612140619';
-import { initialsKey } from './scoreboard.js?v=202612140619';
-import { fireWeapon } from './weapons.js?v=202612140619';
-import { loadTrack } from './levels/music.js?v=202612140619';
-import { burstMenu } from './titleScreen.js?v=202612140619';
+import { testLevel } from './edition.js?v=202612140626';
+import { fireInterval } from './ship.js?v=202612140626';
+import { MODE } from './mode.js?v=202612140626';
+import { endlessPool } from './runs.js?v=202612140626';
+import { openModes } from './modes.js?v=202612140626';
+import { pauseKey, pauseTap } from './pause.js?v=202612140626';
+import { openGallery } from './galleryOverlay.js?v=202612140626';
+import { openPitch } from './pitch.js?v=202612140626';
+import { levels } from './levels/index.js?v=202612140626';
+import { G } from './state.js?v=202612140626';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612140626';
+import { stopTitleMusic } from './audio.js?v=202612140626';
+import { gameLoop } from './gameLoop.js?v=202612140626';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612140626';
+import { fireVictoryLaser } from './screens.js?v=202612140626';
+import { savedWorld } from './progress.js?v=202612140626';
+import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140626';
+import { firstLevelOfWorld } from './levels/index.js?v=202612140626';
+import { showLevelBanner } from './levels.js?v=202612140626';
+import { initialsKey } from './scoreboard.js?v=202612140626';
+import { fireWeapon } from './weapons.js?v=202612140626';
+import { loadTrack } from './levels/music.js?v=202612140626';
+import { burstMenu } from './titleScreen.js?v=202612140626';
 
 // ===========================
 // Event Handlers
@@ -72,14 +73,34 @@ export function handleKeyDown(e) {
   }
 
   if (e.keyCode === 32) { // Spacebar to fire in-game weapon.
+    e.preventDefault();
+    if (e.repeat) return;   // Holding it down: the steady fire below takes over.
     fireWeapon();
+    holdFire();
   }
+}
+
+// Holding the space bar fires steadily at the ship's own rate (twice as fast
+// with Rapid Fire), not at the keyboard's key-repeat speed, which is slower
+// on many computers and starts with a pause.
+let holdTimer = null;
+function holdFire() {
+  clearTimeout(holdTimer);
+  const step = () => {
+    if (!G.keys[32]) { holdTimer = null; return; }
+    if (!G.paused && !G.galleryOpen) fireWeapon();
+    holdTimer = setTimeout(step, fireInterval());
+  };
+  holdTimer = setTimeout(step, fireInterval());
 }
 
 // Handle key up events (stop movement).
 export function handleKeyUp(e) {
   G.keys[e.keyCode] = false;
 }
+
+// Switching away from the window drops any held key (so firing stops).
+window.addEventListener('blur', () => { G.keys = {}; });
 
 // Leave the title screen and start level 1 (space bar, or a tap on phones).
 // Waits for level 1's background so play never starts on a blank sky
