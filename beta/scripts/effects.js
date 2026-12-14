@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612140609';
-import { canvas, ctx } from './canvas.js?v=202612140609';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140609';
-import { backgroundImage } from './images.js?v=202612140609';
+import { G } from './state.js?v=202612140619';
+import { canvas, ctx } from './canvas.js?v=202612140619';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140619';
+import { backgroundImage } from './images.js?v=202612140619';
 
 // ===========================
 // Explosion Effects
@@ -67,7 +67,8 @@ export function updateParticles() {
 function sparkLoop() {
   if (!particles.length) { sparkLoopRunning = false; return; }
   // Game loop stopped (boss destroyed): draw the scene behind the sparks here.
-  if (performance.now() - G.lastLoopTime > 100 && !G.victoryScreenActive) {
+  // (Not on the Game Over screen: that would wipe it.)
+  if (performance.now() - G.lastLoopTime > 100 && !G.victoryScreenActive && !G.isGameOver) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawBackground();
     G.drawTarget();

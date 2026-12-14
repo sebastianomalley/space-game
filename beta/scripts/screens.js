@@ -1,21 +1,21 @@
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612140609';
-import { MODE } from './mode.js?v=202612140609';
-import { backToTitle as goTitle, endlessOver } from './runs.js?v=202612140609';
-import { fadeMusic } from './sfx.js?v=202612140609';
-import { APP_STORE_URL } from './edition.js?v=202612140609';
-import { openPitch, showPitch } from './pitch.js?v=202612140609';
-import { G } from './state.js?v=202612140609';
-import { playTitleMusic } from './audio.js?v=202612140609';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140609';
-import { drawCover } from './effects.js?v=202612140609';
-import { fireCooldown } from './config.js?v=202612140609';
-import { shipImages } from './art.js?v=202612140609';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140609';
-import { highScore, saveScore } from './progress.js?v=202612140609';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140609';
-import { drawBankedShip } from './player.js?v=202612140609';
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140609';
+import { showStory } from './story.js?v=202612140619';
+import { MODE } from './mode.js?v=202612140619';
+import { backToTitle as goTitle, endlessOver } from './runs.js?v=202612140619';
+import { fadeMusic } from './sfx.js?v=202612140619';
+import { APP_STORE_URL } from './edition.js?v=202612140619';
+import { openPitch, showPitch } from './pitch.js?v=202612140619';
+import { G } from './state.js?v=202612140619';
+import { playTitleMusic } from './audio.js?v=202612140619';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612140619';
+import { drawCover } from './effects.js?v=202612140619';
+import { fireCooldown } from './config.js?v=202612140619';
+import { shipImages } from './art.js?v=202612140619';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140619';
+import { highScore, saveScore } from './progress.js?v=202612140619';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140619';
+import { drawBankedShip } from './player.js?v=202612140619';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140619';
 
 // ===========================
 // Game Over Handling
@@ -101,43 +101,54 @@ export function gameOver() {
   G.bossProjectiles = [];
   G.enemyShots = [];
 
-  // Clear the canvas.
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Draw "Game Over" text.
-  ctx.font = '140px "Starhalt Bold", sans-serif';
-  fitFont("GAME OVER", canvas.width * 0.92);
-  ctx.fillStyle = 'red';
-  ctx.textAlign = 'center';
-  ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
-
+  canvas.style.transform = '';
   const px = Math.min(30, canvas.width / 24);
   const pad = (n) => String(n || 0).padStart(6, '0');
-  const arcade = (text, y, color) => { ctx.fillStyle = '#000'; ctx.fillText(text, canvas.width / 2 + 3, y + 3); ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, y); };
-  ctx.font = `${px}px "Arcade", monospace`;
-  canvas.style.transform = '';
 
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
 
-  // Endless mode: how far you got and your best run (its own record, not
-  // the story's high scores). One level from LEVEL SELECT: back to the list.
-  if (MODE.kind === 'endless' || MODE.kind === 'single') {
-    if (MODE.kind === 'endless') {
-      const r = endlessOver();
-      arcade(`WAVE ${r.reached} \u00b7 SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
-      arcade(r.better ? 'NEW BEST RUN!' : `BEST: WAVE ${r.best.wave} \u00b7 ${pad(r.best.score)}`, canvas.height / 2 + 110 + px * 2.2, r.better ? '#ffe14d' : '#ff4848');
-    } else {
-      arcade(`LEVEL ${G.currentLevel}`, canvas.height / 2 + 110, '#ffffff');
-    }
-    setTimeout(backToTitle, 6000);
-    return;
+  // The two lines under GAME OVER.
+  //   Endless: how far you got and your best run (its own record, not the
+  //   story's high scores). One level from LEVEL SELECT: that level.
+  //   Story: the score and the best so far.
+  let lines;
+  if (MODE.kind === 'endless') {
+    const r = endlessOver();
+    lines = [[`WAVE ${r.reached} \u00b7 SCORE ${pad(G.score)}`, '#ffffff'],
+      [r.better ? 'NEW BEST RUN!' : `BEST: WAVE ${r.best.wave} \u00b7 ${pad(r.best.score)}`, r.better ? '#ffe14d' : '#ff4848']];
+  } else if (MODE.kind === 'single') {
+    lines = [[`LEVEL ${G.currentLevel}`, '#ffffff']];
+  } else {
+    const best = saveScore();
+    lines = [[`SCORE ${pad(G.score)}`, '#ffffff'],
+      [best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, best ? '#ffe14d' : '#ff4848']];
   }
 
-  // Score, and the best so far.
-  const best = saveScore();
-  arcade(`SCORE ${pad(G.score)}`, canvas.height / 2 + 110, '#ffffff');
-  arcade(best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, canvas.height / 2 + 110 + px * 2.2, best ? '#ffe14d' : '#ff4848');
+  // Drawn now and once more after this frame finishes, so nothing from the
+  // last frame of play (the scores bar, a level banner) is left on top.
+  const paint = () => {
+    if (G.initials || G.boardAt !== undefined) return;   // The initials screen draws itself.
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '140px "Starhalt Bold", sans-serif';
+    fitFont("GAME OVER", canvas.width * 0.92);
+    ctx.fillStyle = 'red';
+    ctx.textAlign = 'center';
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+    ctx.font = `${px}px "Arcade", monospace`;
+    lines.forEach(([text, color], k) => {
+      const y = canvas.height / 2 + 110 + k * px * 2.2;
+      ctx.fillStyle = '#000'; ctx.fillText(text, canvas.width / 2 + 3, y + 3);
+      ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, y);
+    });
+    ctx.restore();
+  };
+  paint();
+  requestAnimationFrame(paint);
+  setTimeout(paint, 300);
+
+  if (MODE.kind !== 'story') { setTimeout(backToTitle, 6000); return; }
 
   // A top-5 score: enter initials, see the board, then back to the title.
   if (qualifies(G.score)) {
