@@ -1,5 +1,5 @@
 // World 6: The Black Hole. Four levels, then a boss.
-import { music } from './music.js?v=202612140019';
+import { music } from './music.js?v=202612140035';
 
 export default {
   world: 6,
@@ -13,7 +13,7 @@ export default {
   },
   { // Level 27
     goal: { destroy: 35 }, spawnRolls: 3, speed: 1.35, gravity: true, iceChance: 0.15, mineChance: 0.06, gunsatChance: 0.07, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 15,
-    backgroundAPI: { date: '2025-03-11' }, /* NGC 1672, barred spiral from Hubble */
+    backgroundAPI: { date: '2025-11-05' }, /* Spiral galaxy NGC 3370 from Hubble (replaced NGC 1672, which has a processor's name on the image) */
     music: music.w6,
   },
   { // Level 28
