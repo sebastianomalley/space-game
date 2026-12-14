@@ -1,15 +1,15 @@
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
-import { G } from './state.js?v=202612140626';
-import { MODE, FREE_WAVES } from './mode.js?v=202612140626';
-import { levels, isBossLevel } from './levels/index.js?v=202612140626';
-import { levelOpen, fullGame } from './edition.js?v=202612140626';
-import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612140626';
-import { loadLevel } from './levels.js?v=202612140626';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612140626';
-import { fadeMusic } from './sfx.js?v=202612140626';
-import { openPitch, showPitch } from './pitch.js?v=202612140626';
-import { showStory } from './story.js?v=202612140626';
+import { G } from './state.js?v=202612140642';
+import { MODE, FREE_WAVES } from './mode.js?v=202612140642';
+import { levels, isBossLevel } from './levels/index.js?v=202612140642';
+import { levelOpen, fullGame } from './edition.js?v=202612140642';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612140642';
+import { loadLevel } from './levels.js?v=202612140642';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612140642';
+import { fadeMusic } from './sfx.js?v=202612140642';
+import { openPitch, showPitch } from './pitch.js?v=202612140642';
+import { showStory } from './story.js?v=202612140642';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.

@@ -1,7 +1,7 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
 // Every effect and tune here was made for STARHALT, so none needs a credit.
-import { Sfx } from './sfx.js?v=202612140626';
+import { Sfx } from './sfx.js?v=202612140642';
 export const laserSound = new Sfx('assets/sound_fx/laser.wav');
 export const hitSound = new Sfx('assets/sound_fx/hit.wav');
 hitSound.volume = 1.0;
@@ -15,13 +15,17 @@ export const rocketHitSound = new Sfx('assets/sound_fx/ship_hit.mp3');
 rocketHitSound.volume = 1.0;
 export const freezeSound = new Sfx('assets/sound_fx/freeze.mp3');
 freezeSound.volume = 1.0;
+// The 1-up jingle: the Extra Life power-up.
 export const flashSound = new Sfx('assets/sound_fx/power_up.wav');
 flashSound.volume = 1.0;
+// Losing a life: one falling power-down tone.
+export const lifeLostSound = new Sfx('assets/sound_fx/life_lost.wav');
+lifeLostSound.volume = 1.0;
 
 export const titleMusic = new Audio('assets/sound_fx/ost/title.mp3?v=3');
 titleMusic.loop = true; // Loop during the title screen.
 titleMusic.volume = 0.4;
-queueMicrotask(() => import('./sfx.js?v=202612140626').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
+queueMicrotask(() => import('./sfx.js?v=202612140642').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
 
 export const gameOverSound = new Audio('assets/sound_fx/game_over.mp3');
 gameOverSound.volume = 0.4;

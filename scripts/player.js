@@ -1,16 +1,16 @@
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612140626';
-import { canvas, ctx } from './canvas.js?v=202612140626';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612140626';
-import { targetImage } from './images.js?v=202612140626';
-import { isBossLevel } from './levels/index.js?v=202612140626';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612140626';
-import { sprite } from './sprites.js?v=202612140626';
-import { hurtEffect } from './effects.js?v=202612140626';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612140626';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140626';
-import { shieldBlocks } from './powerups.js?v=202612140626';
-import { flashSound, freezeSound } from './sounds.js?v=202612140626';
+import { G } from './state.js?v=202612140642';
+import { canvas, ctx } from './canvas.js?v=202612140642';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612140642';
+import { targetImage } from './images.js?v=202612140642';
+import { isBossLevel } from './levels/index.js?v=202612140642';
+import { fireVictoryLaser, gameOver } from './screens.js?v=202612140642';
+import { sprite } from './sprites.js?v=202612140642';
+import { hurtEffect } from './effects.js?v=202612140642';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612140642';
+import { glowSprite, drawGlow } from './sprites.js?v=202612140642';
+import { shieldBlocks } from './powerups.js?v=202612140642';
+import { flashSound, freezeSound, lifeLostSound, rocketHitSound } from './sounds.js?v=202612140642';
 
 
 export function freezeRocket(duration = 1) {
@@ -119,9 +119,9 @@ export function loseLife(damage = 20) {
     if (G.lives < 0) {
       gameOver(); // End the game if no lives left.
     } else {
-      console.log("Playing rocketHitSound...");
-      flashSound.currentTime = 0; // Reset sound to the beginning.
-      flashSound.play().catch((err) => console.error("Error playing flashSound:", err)); // Play the sound explicitly.
+      // One clean power-down; the new ship then flashes in, silently.
+      lifeLostSound.currentTime = 0;
+      lifeLostSound.play().catch(() => {});
 
       // Flash animation after a brief delay.
       setTimeout(() => {
@@ -138,9 +138,9 @@ export function loseLife(damage = 20) {
     if (G.rocketHealth <= 0) {
       gameOver(); // End the game if health reaches zero.
     } else {
-      console.log("Playing damage sound...");
-      flashSound.currentTime = 0; // Reset sound to the beginning.
-      flashSound.play().catch((err) => console.error("Error playing flashSound:", err)); // Play the sound explicitly.
+      // Boss levels: a hit costs health, not a life (the short hit sound).
+      rocketHitSound.currentTime = 0;
+      rocketHitSound.play().catch(() => {});
 
       // Flash animation after a brief delay.
       setTimeout(() => {
