@@ -2,10 +2,10 @@
 // BACKGROUNDS, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
 // gallery page, shown full screen in a frame; it tells the game when the
 // player closes it or sets a level's photo.
-import { G } from './state.js?v=202612140655';
-import { fullGame } from './edition.js?v=202612140655';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140655';
-import { backgroundImage } from './images.js?v=202612140655';
+import { G } from './state.js?v=202612140703';
+import { fullGame } from './edition.js?v=202612140703';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140703';
+import { backgroundImage } from './images.js?v=202612140703';
 
 // Where the gallery lives: next to the game (same site, so both share the
 // saved level photos). Opened from anywhere else: the live gallery.

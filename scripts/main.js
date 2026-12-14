@@ -1,19 +1,19 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612140655';
-import { MODE } from './mode.js?v=202612140655';
-import { canvas, resizeCanvas } from './canvas.js?v=202612140655';
-import { numStars } from './config.js?v=202612140655';
-import { levels } from './levels/index.js?v=202612140655';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140655';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140655';
-import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612140655';
-import { unlockTitleMusic } from './audio.js?v=202612140655';
-import { animate } from './titleScreen.js?v=202612140655';
-import { drawTargetNormal } from './player.js?v=202612140655';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612140655';
-import { setupTouch } from './touch.js?v=202612140655';
-import { openLevelSelect } from './levelSelect.js?v=202612140655';
+import { G } from './state.js?v=202612140703';
+import { MODE } from './mode.js?v=202612140703';
+import { canvas, resizeCanvas } from './canvas.js?v=202612140703';
+import { numStars } from './config.js?v=202612140703';
+import { levels } from './levels/index.js?v=202612140703';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140703';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140703';
+import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612140703';
+import { unlockTitleMusic } from './audio.js?v=202612140703';
+import { animate } from './titleScreen.js?v=202612140703';
+import { drawTargetNormal } from './player.js?v=202612140703';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612140703';
+import { setupTouch } from './touch.js?v=202612140703';
+import { openLevelSelect } from './levelSelect.js?v=202612140703';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
