@@ -5,12 +5,12 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612140212';
-import { canvas, ctx } from './canvas.js?v=202612140212';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140212';
-import { openGallery } from './galleryOverlay.js?v=202612140212';
-import { MODE } from './mode.js?v=202612140212';
-import { backToTitle, endlessOver } from './runs.js?v=202612140212';
+import { G } from './state.js?v=202612140609';
+import { canvas, ctx } from './canvas.js?v=202612140609';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140609';
+import { openGallery } from './galleryOverlay.js?v=202612140609';
+import { MODE } from './mode.js?v=202612140609';
+import { backToTitle, endlessOver } from './runs.js?v=202612140609';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;

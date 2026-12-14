@@ -2,8 +2,8 @@
 // button to it. Opened from the title screen's FULL GAME button, and shown
 // when the free levels run out. The App Store app never shows it (Apple
 // doesn't allow pointing to other places to buy; the app has its own unlock).
-import { G } from './state.js?v=202612140212';
-import { APP_STORE_URL, fullGame } from './edition.js?v=202612140212';
+import { G } from './state.js?v=202612140609';
+import { APP_STORE_URL, fullGame } from './edition.js?v=202612140609';
 
 export const isNativeApp = () => {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }

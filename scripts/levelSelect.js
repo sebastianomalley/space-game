@@ -2,13 +2,13 @@
 // it. Pick one to play just that level; after it you come back here.
 // Medals: gold, silver or bronze (see levelMedal in progress.js).
 // Also the "Want more worlds? Tell us" link, which opens an email.
-import { G } from './state.js?v=202612140212';
-import { worlds, levels, isBossLevel } from './levels/index.js?v=202612140212';
-import { levelOpen } from './edition.js?v=202612140212';
-import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612140212';
-import { openPitch, showPitch } from './pitch.js?v=202612140212';
-import { startRun } from './input.js?v=202612140212';
-import { primeAll } from './touch.js?v=202612140212';
+import { G } from './state.js?v=202612140609';
+import { worlds, levels, isBossLevel } from './levels/index.js?v=202612140609';
+import { levelOpen } from './edition.js?v=202612140609';
+import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612140609';
+import { openPitch, showPitch } from './pitch.js?v=202612140609';
+import { startRun } from './input.js?v=202612140609';
+import { primeAll } from './touch.js?v=202612140609';
 
 export const CONTACT = 'hello@adigitalmediastudio.com';
 export const moreWorldsMail = () =>
@@ -20,7 +20,8 @@ const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" widt
 let box = null;
 
 // pick: a level to have ready (after PLAY AGAIN or NEXT LEVEL).
-export function openLevelSelect(pick = 0) {
+// back: what BACK returns to (the Game Modes page, when opened from there).
+export function openLevelSelect(pick = 0, back = null) {
   if (box) return;
   G.levelsOpen = true;
   const got = medals(), reached = levelReached();
@@ -50,7 +51,6 @@ export function openLevelSelect(pick = 0) {
       <div class="lv-medals"><span><i class="medal m3"></i>${count(3)}</span><span><i class="medal m2"></i>${count(2)}</span><span><i class="medal m1"></i>${count(1)}</span><span class="lv-of">OF ${levels.length}</span></div>
       ${rows}
       <div class="lv-key">GOLD: NO HITS &middot; SILVER: ONE LIFE LOST<br>BOSSES: GOLD WITH 70% HEALTH LEFT, SILVER WITH 35%</div>
-      <a class="lv-more" href="${moreWorldsMail()}">WANT MORE WORLDS? TELL US</a>
       <button class="pitch-close" type="button">BACK</button>
     </div>`;
   const close = () => {
@@ -59,7 +59,7 @@ export function openLevelSelect(pick = 0) {
     setTimeout(() => { G.levelsOpen = false; }, 50);   // So the closing tap doesn't reach the title menu.
     try { window.focus(); } catch (e) { /* fine */ }
   };
-  box.querySelector('.pitch-close').addEventListener('click', close);
+  box.querySelector('.pitch-close').addEventListener('click', () => { close(); if (back) back(); });
   box.querySelectorAll('[data-level]').forEach((b) => b.addEventListener('click', () => {
     primeAll();
     const n = parseInt(b.dataset.level, 10);
@@ -72,7 +72,7 @@ export function openLevelSelect(pick = 0) {
   // Arrow keys move between levels (five to a row).
   const tiles = [...box.querySelectorAll('.lv-tile:not([disabled]), .lv-play')];
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); close(); if (back) back(); return; }
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5 }[e.key];
     if (!step) return;
     e.preventDefault();
