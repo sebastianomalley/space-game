@@ -3,24 +3,24 @@
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612131815';
-import { canvas } from './canvas.js?v=202612131815';
-import { targetRadius } from './config.js?v=202612131815';
-import { levels, isBossLevel } from './levels/index.js?v=202612131815';
-import { decks, stingDeck, SILENT } from './levels/music.js?v=202612131815';
-import { fadeMusic } from './sfx.js?v=202612131815';
-import { unlockTitleMusic } from './audio.js?v=202612131815';
-import { startGame, chooseMenu } from './input.js?v=202612131815';
-import { shipBounds } from './player.js?v=202612131815';
-import { pauseTap } from './pause.js?v=202612131815';
-import { openGallery } from './galleryOverlay.js?v=202612131815';
-import { openPitch } from './pitch.js?v=202612131815';
-import { fireWeapon } from './weapons.js?v=202612131815';
-import { fireVictoryLaser } from './screens.js?v=202612131815';
-import { fireInterval } from './ship.js?v=202612131815';
-import { advanceStory } from './story.js?v=202612131815';
-import { initialsTap } from './scoreboard.js?v=202612131815';
-import * as sounds from './sounds.js?v=202612131815';
+import { G } from './state.js?v=202612132130';
+import { canvas } from './canvas.js?v=202612132130';
+import { targetRadius } from './config.js?v=202612132130';
+import { levels, isBossLevel } from './levels/index.js?v=202612132130';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612132130';
+import { fadeMusic } from './sfx.js?v=202612132130';
+import { unlockTitleMusic } from './audio.js?v=202612132130';
+import { startGame, chooseMenu } from './input.js?v=202612132130';
+import { shipBounds } from './player.js?v=202612132130';
+import { pauseTap } from './pause.js?v=202612132130';
+import { openGallery } from './galleryOverlay.js?v=202612132130';
+import { openPitch } from './pitch.js?v=202612132130';
+import { fireWeapon } from './weapons.js?v=202612132130';
+import { fireVictoryLaser } from './screens.js?v=202612132130';
+import { fireInterval } from './ship.js?v=202612132130';
+import { advanceStory } from './story.js?v=202612132130';
+import { initialsTap } from './scoreboard.js?v=202612132130';
+import * as sounds from './sounds.js?v=202612132130';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 
