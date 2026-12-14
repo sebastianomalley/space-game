@@ -1,16 +1,16 @@
-// Pause: a small button in the top-left corner (or P / Esc on a keyboard)
+// Pause: a small round button next to the score (or P / Esc on a keyboard)
 // freezes the game and shows a short menu: RESUME, or CHANGE THIS LEVEL'S
 // PHOTO, which opens the photo gallery set to the level you're on.
 //
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612140642';
-import { canvas, ctx } from './canvas.js?v=202612140642';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140642';
-import { openGallery } from './galleryOverlay.js?v=202612140642';
-import { MODE } from './mode.js?v=202612140642';
-import { backToTitle, endlessOver } from './runs.js?v=202612140642';
+import { G } from './state.js?v=202612140655';
+import { canvas, ctx } from './canvas.js?v=202612140655';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612140655';
+import { openGallery } from './galleryOverlay.js?v=202612140655';
+import { MODE } from './mode.js?v=202612140655';
+import { backToTitle, endlessOver } from './runs.js?v=202612140655';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;
@@ -56,6 +56,75 @@ function choose(action) {
   else if (action === 'end') { endlessOver(); backToTitle(); }   // Keeps the run's best.
 }
 
+// ---------------------------------------------------------------------------
+// The first time anyone plays: the game holds for a moment, the screen dims,
+// the pause button lights up gold and a note says what it does. Any tap,
+// click or key closes it and play begins. Shown once.
+// ---------------------------------------------------------------------------
+const COACH_KEY = 'starhalt-tip-pause';
+let coachDone = null;
+function coachSeen() {
+  if (coachDone === null) { try { coachDone = !!localStorage.getItem(COACH_KEY); } catch (e) { coachDone = true; } }
+  return coachDone;
+}
+function startCoach() {
+  pauseGame();
+  G.coach = performance.now();
+  G.coachAt = realNow();
+}
+function endCoach() {
+  if (realNow() - (G.coachAt || 0) < 500) return;   // Not on the same tap that was already under way.
+  G.coach = 0;
+  coachDone = true;
+  try { localStorage.setItem(COACH_KEY, '1'); } catch (e) { /* fine */ }
+  resumeGame();
+}
+
+function drawCoach() {
+  const W = canvas.width, H = canvas.height;
+  const r = buttonRect(), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const t = (realNow() - (G.coachAt || 0)) / 1000;
+  const fade = Math.min(1, t / 0.3);
+  ctx.save();
+  // Dim everything but a circle around the button.
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = 'rgba(0, 0, 8, 0.72)';
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, r.w * 0.95, 0, Math.PI * 2, true); ctx.fill('evenodd');
+  // The button, bright gold, with a pulsing ring.
+  const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+  ctx.shadowColor = '#ffd278'; ctx.shadowBlur = 18 + pulse * 14;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffd278';
+  ctx.beginPath(); ctx.arc(cx, cy, r.w / 2, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = fade * (0.35 + 0.4 * (1 - pulse));
+  ctx.beginPath(); ctx.arc(cx, cy, r.w / 2 + 8 + pulse * 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = fade; ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffd278';
+  const bw = r.w * 0.13, bh = r.h * 0.4, gap = r.w * 0.13;
+  ctx.beginPath();
+  ctx.roundRect(cx - gap / 2 - bw, cy - bh / 2, bw, bh, bw / 3);
+  ctx.roundRect(cx + gap / 2, cy - bh / 2, bw, bh, bw / 3);
+  ctx.fill();
+  // The note: a box below, with a line up to the button.
+  const px = Math.round(Math.min(22, W / 26));
+  const lines = G.touchMode ? ['THIS IS THE PAUSE BUTTON', 'TAP IT ANYTIME TO PAUSE'] : ['THIS IS THE PAUSE BUTTON', 'CLICK IT, OR PRESS P OR ESC'];
+  ctx.font = `${px}px "Arcade", monospace`;
+  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const bwid = tw + px * 2.4, bhgt = px * 4.6;
+  const bx = Math.max(px, Math.min(W - bwid - px, cx - bwid * 0.72)), by = cy + r.h / 2 + px * 3.2;
+  ctx.strokeStyle = '#ffd278'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy + r.h / 2 + 10); ctx.lineTo(cx, by); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(bx, by, bwid, bhgt, px * 0.7);
+  ctx.fillStyle = 'rgba(20, 10, 48, 0.95)'; ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  arcadeText(lines[0], bx + bwid / 2, by + px * 1.55, '#ffd278');
+  arcadeText(lines[1], bx + bwid / 2, by + px * 3.1, '#ffffff');
+  // How to carry on.
+  ctx.globalAlpha = fade * (0.55 + 0.45 * Math.sin(t * 3));
+  ctx.font = `${Math.round(px * 0.85)}px "Arcade", monospace`;
+  arcadeText(G.touchMode ? 'TAP ANYWHERE TO PLAY' : 'CLICK OR PRESS ANY KEY TO PLAY', W / 2, by + bhgt + px * 2.6, '#9ff0ff');
+  ctx.restore();
+}
+
 // The pause button's spot, in canvas pixels.
 function buttonRect() {
   // A small round button just right of the SCORE box, the same height.
@@ -67,6 +136,8 @@ function buttonRect() {
 // Drawn every frame during play: faint, so it doesn't pull the eye.
 export function drawPauseButton() {
   if (G.paused || !canPause()) return;
+  // First game ever: once the level banner is gone, point out the button.
+  if (!coachSeen() && !(G.levelTextDisplayTime > 0) && G.lastTime) { startCoach(); return; }
   const r = buttonRect(), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   ctx.save();
   ctx.globalAlpha = 0.5;
@@ -85,6 +156,7 @@ export function drawPauseButton() {
 // Drawn over the frozen game while paused.
 export function drawPauseMenu() {
   if (!G.paused) return;
+  if (G.coach) { drawCoach(); return; }
   const W = canvas.width, H = canvas.height;
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 8, 0.62)';
@@ -119,6 +191,7 @@ export function drawPauseMenu() {
 // A tap or click in canvas pixels. Returns true if pause handled it.
 export function pauseTap(cx, cy) {
   if (G.galleryOpen) return true;
+  if (G.coach) { endCoach(); return true; }
   if (G.paused) {
     const hit = (G.pauseRects || []).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h);
     if (hit) { G.pauseSel = hit.i; choose(items()[hit.i].action); }
@@ -134,6 +207,7 @@ export function pauseTap(cx, cy) {
 // Space picks. Returns true if pause handled the key.
 export function pauseKey(e) {
   if (G.galleryOpen) return true;
+  if (G.coach) { e.preventDefault(); endCoach(); return true; }
   const k = e.keyCode;
   if (!G.paused) {
     if ((k === 80 || k === 27) && canPause()) { e.preventDefault(); pauseGame(); return true; }
