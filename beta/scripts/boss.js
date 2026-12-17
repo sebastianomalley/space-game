@@ -22,7 +22,7 @@ import { spawnDroneAt } from './asteroids.js?v=202612140703';
 import { addScore } from './progress.js?v=202612140703';
 import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
-import { finishSingle } from './runs.js?v=202612140703';
+import { finishSingle, rushBossDown } from './runs.js?v=202612140703';
 import { briefing, showStory, upgradeSequence } from './story.js?v=202612140703';
 import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140703';
 import { chime, fadeMusic } from './sfx.js?v=202612140703';
@@ -178,6 +178,9 @@ function bossDefeated() {
   // Clear the stage at once: everything left pops, and nothing new comes in.
   G.levelAdvancing = true;
   clearStage();
+
+  // Boss Rush: straight on to the next boss (no medals or story here).
+  if (MODE.kind === 'rush') { rushBossDown(bonus); return; }
 
   // The medal for this boss (by the health you have left).
   const got = awardMedal(G.currentLevel);

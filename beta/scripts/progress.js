@@ -159,6 +159,7 @@ export function lockLoadout(first=0){
   const replay=first>0&&slotOpen(first,read())
   MODE.fixed=MODE.kind==='story'&&!MODE.hard&&!replay?0:equipped()
   if(MODE.kind==='endless'&&!MODE.fixed)MODE.fixed=1
+  if(MODE.kind==='rush'&&!MODE.fixed)MODE.fixed=6   // Boss Rush: the full-power ship unless you pick one.
 }
 export function records(mark){
   const p=read(), log=p.flightLog?.[mark]||{}
@@ -190,4 +191,13 @@ function logClear(level){
   if(MODE.kind==='single')log.replays[level]=Math.max(log.replays[level]||0,G.score||0)
   if(isBossLevel(level)&&G.rocketHealth===maxRocketHealth&&G.levelHitFree)p.cleanBoss=true
   write(p)
+}
+
+// Boss Rush: the best (lowest) time to beat all six bosses, in seconds.
+export const rushBest = () => read().rushBest || 0;
+export function saveRushTime(seconds) {
+  const p = read();
+  const better = !p.rushBest || seconds < p.rushBest;
+  if (better) { p.rushBest = Math.round(seconds * 10) / 10; write(p); }
+  return better;
 }

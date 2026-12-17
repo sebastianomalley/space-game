@@ -11,6 +11,7 @@ import { POINTS, addScore } from './progress.js?v=202612140703';
 import { maybeDrop } from './powerups.js?v=202612140703';
 import { explodeMine } from './hazards.js?v=202612140703';
 import { destroySound, hitSound, laserSound } from './sounds.js?v=202612140703';
+import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
 // Weapon Firing Mechanism
@@ -58,6 +59,8 @@ export function fireWeapon() {
       dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1),   // The spread's extra shots hit bosses softer.
     });
   });
+  // Twin, Flame Shot and Rockets add to the volley (see boosts.js).
+  stampNewShots(); boostVolley();
 }
 
 
@@ -67,7 +70,8 @@ export function fireWeapon() {
 // Update the positions and states of all lasers.
 export function updateLasers(deltaTime) {
   G.laserPositions = G.laserPositions.filter((laser) => {
-    if(laser.target&&!laser.target.isDestroyed&&laser.target.alive!==false){
+    if(laser.rocket)steerRocket(laser,deltaTime)
+    else if(laser.target&&!laser.target.isDestroyed&&laser.target.alive!==false){
       const dx=laser.target.x-laser.x,dy=laser.target.y-laser.y
       const v=Math.min(laserSpeed,Math.hypot(dx,dy)/Math.max(.01,deltaTime))
       const angle=Math.atan2(dy,dx);laser.vx=v*Math.cos(angle);laser.vy=v*Math.sin(angle)
@@ -77,13 +81,18 @@ export function updateLasers(deltaTime) {
     let hit = false;
 
     G.asteroids.forEach((asteroid) => {
-      if (!asteroid.isDestroyed && checkLaserHit(laser, asteroid)) {
+      if (hit || asteroid.isDestroyed || laser.hitSet?.has(asteroid)) return;
+      if (checkLaserHit(laser, asteroid)) {
+        // Flame Shot goes on through, leaving the target burning.
+        if (laser.flame) { laser.hitSet.add(asteroid); asteroid.burn = 2; return; }
+        if (laser.rocket) rocketBlast(laser);
         hit = true;
       }
     });
+    if (laser.rocket && laser.age > 4) return false;
 
     if (hit || laser.y <= 0 || laser.y>canvas.height+30 || laser.x < -20 || laser.x > canvas.width + 20) return false; // Remove laser if off-screen or hit.
-    drawLaser(laser);
+    if (laser.rocket) drawRocket(laser); else if (laser.flame) drawFlameShot(laser); else drawLaser(laser);
     return true;
   });
 }
@@ -133,6 +142,7 @@ export function checkLaserHit(laser, asteroid) {
     }
 
     // Play hit sound.
+    if (laser.quiet) return hit;   // Burning and blasts: no extra click.
     hitSound.currentTime = 0;
     hitSound.play().catch((err) => console.error("Error playing hit sound:", err));
   }

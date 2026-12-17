@@ -5,7 +5,8 @@ import {equipped,savedWorld} from './progress.js?v=202612140703'
 // with Credits and "Want more worlds? Tell us" at the bottom.
 import { G } from './state.js?v=202612140703';
 import { fullGame } from './edition.js?v=202612140703';
-import { endlessBest, gameBeaten } from './progress.js?v=202612140703';
+import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612140703';
+import { rushClock } from './runs.js?v=202612140703';
 import { FREE_WAVES } from './mode.js?v=202612140703';
 import { openPitch, showPitch } from './pitch.js?v=202612140703';
 import { chooseMenu } from './input.js?v=202612140703';
@@ -43,6 +44,10 @@ export function openModes() {
         <span class="md-name">${hard === 'open' ? '' : LOCK}HARD MODE</span>
         <span class="md-note">${hardNote}</span>
       </button>
+      <button class="md-tile${hard === 'open' ? '' : ' locked'}" data-mode="rush"${hard === 'locked' ? ' aria-disabled="true"' : ''}>
+        <span class="md-name">${hard === 'open' ? '' : LOCK}BOSS RUSH</span>
+        <span class="md-note">${hard === 'open' ? (rushBest() ? 'ALL 6 BOSSES · BEST ' + rushClock(rushBest()) : 'ALL 6 BOSSES, BACK TO BACK') : hardNote}</span>
+      </button>
       <div class="md-links">
         ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
         <button class="md-link" data-mode="credits" type="button">CREDITS</button>
@@ -66,7 +71,7 @@ export function openModes() {
     if(mode==="map"){location.href="/space-game/beta/deck.html#map";return}
     if (mode === 'levels') { close(); openLevelSelect(0, openModes); return; }
     if (mode === 'credits') { close(); openCredits(openModes); return; }
-    if (mode === 'hard' && hard !== 'open') { if (hard === 'full' && showPitch()) openPitch(); return; }
+    if ((mode === 'hard' || mode === 'rush') && hard !== 'open') { if (hard === 'full' && showPitch()) openPitch(); return; }
     primeAll();
     close();
     G.modesOpen = false;   // The run starts right away.

@@ -115,7 +115,7 @@ export function showLevelBanner(level) {
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
   if(G.mission){showLevelText(G.mission.mission,G.mission.goal,165);return}
   // Bosses are announced by name, not as a numbered level.
-  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), `WORLD ${settings.world} BOSS`); return; }
+  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `BOSS RUSH · ${level / 5} OF 6` : `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`
     : settings.goal.survive ? `Survive ${settings.goal.survive} seconds`
     : `Destroy ${settings.goal.destroy}`;

@@ -2,6 +2,7 @@
 //   story:   the normal game, level 1 to 30 (or Continue).
 //   single:  one level picked from LEVEL SELECT, then back to the list.
 //   endless: waves of 30 seconds that keep getting harder, until you're out of lives.
+//   rush:    Boss Rush, all six bosses back to back, timed (after beating the game).
 // Hard mode (unlocked by beating the game, full game only) can be on for a story run.
 // Kept free of other imports so the level list can read it.
 

@@ -10,6 +10,8 @@ import { isBossLevel } from './levels/index.js?v=202612140703';
 import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { shipImage, shipSize } from './ship.js?v=202612140703';
 import { rocketHitSound } from './sounds.js?v=202612140703';
+import { MODE } from './mode.js?v=202612140703';
+import { rushClock } from './runs.js?v=202612140703';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -300,6 +302,14 @@ export function drawScore() {
   g.addColorStop(0, '#6fdcff'); g.addColorStop(1, '#c77dff');
   ctx.fillStyle = g; ctx.fillText(num, 0, 0);
   ctx.restore();
+  // Boss Rush: which boss, and the clock.
+  if (MODE.kind === 'rush') {
+    ctx.save(); ctx.font = `${tag + 3}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const text = `BOSS ${Math.max(1, Math.round(G.currentLevel / 5))}/6  ${rushClock(MODE.rushTime)}`;
+    ctx.fillStyle = '#000'; ctx.fillText(text, cx + 2, y + h + 18 + 2);
+    ctx.fillStyle = '#ffd66e'; ctx.fillText(text, cx, y + h + 18);
+    ctx.restore();
+  }
 }
 
 // Ship upgrade: a golden burst around the ship.

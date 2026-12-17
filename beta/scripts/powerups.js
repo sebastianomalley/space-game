@@ -13,6 +13,8 @@ import { chime } from './sfx.js?v=202612140703';
 import { flashSound } from './sounds.js?v=202612140703';
 import { addScore } from './progress.js?v=202612140703';
 import { shipSize } from './ship.js?v=202612140703';
+import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
+import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
 export const POWERUPS = {
   shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Up to 3 hits in 15 seconds', weight: 34 },
@@ -20,13 +22,23 @@ export const POWERUPS = {
   spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', info: 'A wide fan of lasers for 10 seconds', weight: 22 },
   nova: { rgb: '255, 245, 220', label: 'NOVA BLAST', info: 'Clears everything on screen', weight: 12 },
   life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', info: '+1 life', weight: 8 },
+  ...BOOSTS,   // Jet Boost, Rockets, Twin, Flame Shot, Meteor Strike (see boosts.js).
 };
+// The capsule picture for any kind (the newer ones are drawn, not loaded).
+let drawnIcons = null;
+function icon(kind) {
+  if (BOOSTS[kind]) return (drawnIcons ??= boostIcons())[kind];
+  const img = powerupImages[kind];
+  return img && img.complete && img.naturalWidth ? img : null;
+}
 const SIZE = 58; // Capsule size on screen.
 const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
 
 function pickKind() {
   let r = Math.random() * Object.values(POWERUPS).reduce((t, p) => t + p.weight, 0);
-  for (const [k, p] of Object.entries(POWERUPS)) { r -= p.weight; if (r <= 0) return k; }
+  const pool = Object.entries(POWERUPS).filter(([k]) => !BOOSTS[k] || boostAllowed(k));
+  r = Math.random() * pool.reduce((t, [, p]) => t + p.weight, 0);
+  for (const [k, p] of pool) { r -= p.weight; if (r <= 0) return k; }
   return 'shield';
 }
 
@@ -47,7 +59,9 @@ export function timedDrops(dt, every) {
   if (!every) return;
   G.powerupTimer = (G.powerupTimer ?? every * 0.6) - dt / 60;
   if (G.powerupTimer <= 0) {
-    dropPowerup(80 + Math.random() * (canvas.width - 160), -40);
+    // A world's new power-up comes first, until you've picked it up once.
+    const fresh = newBoostHere();
+    dropPowerup(80 + Math.random() * (canvas.width - 160), -40, fresh || undefined);
     G.powerupTimer = every * (0.8 + Math.random() * 0.4);
   }
 }
@@ -83,8 +97,8 @@ export function updatePowerups(dt) {
     drawGlow(ctx, glowSprite(info.rgb, 0.75), x, p.y, SIZE * (0.95 + pulse * 0.2), 0.55 + pulse * 0.35);
     const a = p.t * 2.4;
     drawGlow(ctx, glowSprite('255, 255, 255', 0.9), x + Math.cos(a) * SIZE * 0.62, p.y + Math.sin(a) * SIZE * 0.62, 7, 0.9);
-    const img = powerupImages[p.kind];
-    if (img.complete) ctx.drawImage(img, x - SIZE * scale / 2, p.y - SIZE * scale / 2, SIZE * scale, SIZE * scale);
+    const img = icon(p.kind);
+    if (img) ctx.drawImage(img, x - SIZE * scale / 2, p.y - SIZE * scale / 2, SIZE * scale, SIZE * scale);
 
     // Picked up?
     const { w, h } = shipSize();
@@ -102,7 +116,9 @@ function collect(kind, x, y, now) {
   if (kind === 'life') { flashSound.currentTime = 0; flashSound.play().catch(() => {}); } else chime(kind);
   createExplosion(x, y, 30, 12, 20);
   const text = info.info || '';
-  showLevelText(info.label, text, 100);
+  const isNew = BOOSTS[kind] && markSeen(kind);
+  showLevelText((isNew ? 'NEW! ' : '') + info.label, text, isNew ? 170 : 100);
+  if (BOOSTS[kind]) collectBoost(kind);
   addScore(100, x, y);
   if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = 3; }
   else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
@@ -182,6 +198,8 @@ export function drawActivePowerups() {
   if (G.shield) list.push(['shield', ((G.shieldUntil || now) - now) / SHIELD_MS]);
   if (now < (G.rapidUntil || 0)) list.push(['rapid', (G.rapidUntil - now) / RAPID_MS]);
   if (now < (G.spreadUntil || 0)) list.push(['spread', (G.spreadUntil - now) / SPREAD_MS]);
+  for (const [k, key, ms] of [['jet', 'jetUntil', JET_MS], ['rockets', 'rocketsUntil', ROCKET_MS], ['twin', 'twinUntil', TWIN_MS], ['flame', 'flameUntil', FLAME_MS]])
+    if (now < (G[key] || 0)) list.push([k, (G[key] - now) / ms]);
   const y = canvas.height - (G.bossAsteroid ? 210 : 70);
   list.forEach(([k, left], i) => {
     const x = 50 + i * 72;
@@ -194,8 +212,8 @@ export function drawActivePowerups() {
       }
       ctx.restore();
     }
-    const img = powerupImages[k];
-    if (img.complete) ctx.drawImage(img, x - 24, y - 24, 48, 48);
+    const img = icon(k);
+    if (img) ctx.drawImage(img, x - 24, y - 24, 48, 48);
     ctx.strokeStyle = `rgb(${POWERUPS[k].rgb})`;
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left)); ctx.stroke();
@@ -207,5 +225,6 @@ export function resetPowerups(full) {
   G.powerupTimer = undefined;
   G.shield=false; G.shieldHits=0; G.shieldUntil=0; G.shieldSafeUntil=0;
   G.shieldCrackFlash=0; G.shieldBreak=0;
-  if (full) { G.rapidUntil = 0; G.spreadUntil = 0; }
+  G.meteors = [];
+  if (full) { G.rapidUntil = 0; G.spreadUntil = 0; resetBoosts(); }
 }

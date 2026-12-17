@@ -1,5 +1,6 @@
 import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
 import {engines,bubble} from '/space-game/beta/plasma.js';
+import { jetFactor, jetFlames } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
@@ -197,21 +198,21 @@ export function updatePosition(deltaTime) {
   } else {
       // Regular game movement logic.
       if (G.keys[37] || G.keys[74]) { // Left Arrow or 'J'
-        G.targetX = Math.max(0, G.targetX - moveStep * (G.slowFactor || 1) * deltaTime);
+        G.targetX = Math.max(0, G.targetX - moveStep * (G.slowFactor || 1) * jetFactor() * deltaTime);
       }
       if (G.keys[39] || G.keys[76]) { // Right Arrow or 'L'
-        G.targetX = Math.min(canvas.width, G.targetX + moveStep * (G.slowFactor || 1) * deltaTime);
+        G.targetX = Math.min(canvas.width, G.targetX + moveStep * (G.slowFactor || 1) * jetFactor() * deltaTime);
       }
       if (G.keys[38] || G.keys[73]) { // Up Arrow or 'I'
-        G.targetY = Math.max(uiBoundaryHeight + targetRadius, G.targetY - moveStep * (G.slowFactor || 1) * deltaTime); // Prevent flying behind top UI.
+        G.targetY = Math.max(uiBoundaryHeight + targetRadius, G.targetY - moveStep * (G.slowFactor || 1) * jetFactor() * deltaTime); // Prevent flying behind top UI.
       }
       if (G.keys[40] || G.keys[75]) { // Down Arrow or 'K'
         if (isBossLevel(G.currentLevel)) {
           // Boss levels: Prevent flying behind the NASA health bar.
-          G.targetY = Math.min(canvas.height - nasaHealthBarHeight - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * deltaTime);
+          G.targetY = Math.min(canvas.height - nasaHealthBarHeight - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * jetFactor() * deltaTime);
         } else {
           // Levels 1 & 2: Allow full bottom movement.
-          G.targetY = Math.min(canvas.height - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * deltaTime);
+          G.targetY = Math.min(canvas.height - targetRadius, G.targetY + moveStep * (G.slowFactor || 1) * jetFactor() * deltaTime);
         }
       }
     }
@@ -237,7 +238,7 @@ export function keepShipInBounds() {
 
 // Draw target (rocket) with separate width and height scaling.
 // Two flickering engine flames below the ship.
-function drawEngines(w,h){engines(ctx,G.targetX,G.targetY,w,h,shipMark(),G.shipTilt||0,0,damageTrail(ctx,w,h,shipMark()))}
+function drawEngines(w,h){engines(ctx,G.targetX,G.targetY,w,h,shipMark(),G.shipTilt||0,jetFlames(),damageTrail(ctx,w,h,shipMark()))}
 export function drawShield() {
   if (!G.shield) return;
   // Blinks during its last 3 seconds so you know it's about to go.

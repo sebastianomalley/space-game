@@ -5,6 +5,7 @@ import {useAbility} from './weapons.js?v=202612140703'
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
 import { G } from './state.js?v=202612140703';
+import { jetFactor } from './boosts.js';
 import { canvas } from './canvas.js?v=202612140703';
 import { targetRadius } from './config.js?v=202612140703';
 import { levels, isBossLevel } from './levels/index.js?v=202612140703';
@@ -134,8 +135,8 @@ export function setupTouch() {
     // Stay between the top display and, on boss levels, the NASA bar.
     const { top, bottom } = shipBounds();
     const slow = G.slowFactor || 1; // Nebula clouds slow the engines.
-    G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx * slow));
-    G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy * slow));
+    G.targetX = Math.min(canvas.width, Math.max(0, G.targetX + dx * slow * jetFactor(true)));
+    G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy * slow * jetFactor(true)));
   }, { passive: false });
 
   const end=e=>{

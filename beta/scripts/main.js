@@ -133,6 +133,7 @@ window.addEventListener('load', async function () {
     let then = '';
     try { then = sessionStorage.getItem('starhalt-then') || ''; sessionStorage.removeItem('starhalt-then'); } catch (e) { /* fine */ }
     if (then.startsWith('levels')) openLevelSelect(parseInt(then.split(':')[1], 10) || 0);
+    if (then === 'rush') import('./input.js?v=202612140703').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
   });
 
   // Blink the "Press Space" prompt.

@@ -126,11 +126,12 @@ export function chooseMenu(action,guided=false) {
   if (action === 'photos') { openGallery(); return; }   // The gallery: no burst, the menu stays.
   if (action === 'modes') { openModes(); return; }      // Level Select, Endless, Hard Mode.
   if (action === 'endless') MODE.kind = 'endless';
+  if (action === 'rush') { MODE.kind = 'rush'; MODE.hard = false; }
   // The chosen word bursts first; the game starts when the burst is done.
   const i = (G.menuItems || []).findIndex((it) => it.action === action);
   G.charge=0;G.nextCharge=0;G.nextBossMark=0;
   const firstLevel = action === 'continue' ? firstLevelOfWorld(routeWorld() || savedWorld()) : action === 'test' ? testLevel() || 1
-    : action === 'endless' ? endlessPool()[0] : 1;
+    : action === 'endless' ? endlessPool()[0] : action === 'rush' ? 5 : 1;
   if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
@@ -188,6 +189,7 @@ export async function startGame() {
   let first = G.newGame ? 1 : G.continueGame ? firstLevelOfWorld(world) : pick >= 1 && pick <= levels.length ? pick : 1;
   if (MODE.kind === 'single') first = G.pickLevel || 1;
   if (MODE.kind === 'endless') { MODE.wave = 1; first = endlessPool()[0]; }
+  if (MODE.kind === 'rush') { first = 5; MODE.rushTime = 0; G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
   if (MODE.kind !== 'story') G.newGame = false;
   lockLoadout(first);
   G.shipMark = MODE.fixed || levels[first - 1].world;

@@ -1,4 +1,5 @@
 import {journey} from './journey.js'
+import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission} from './missions.js'
 import {signatureHUD} from './signatures.js'
 import {drawLoss} from './destruction.js';
@@ -145,6 +146,7 @@ function frame(timestamp) {
   }
 
   if (!G.paused) watchFrameRate(timestamp);
+  if (MODE.kind === 'rush' && G.gameStarted && !G.paused && !G.celebration && !G.storyActive && G.lastTime) MODE.rushTime = (MODE.rushTime || 0) + Math.min(100, timestamp - G.lastTime) / 1000;
   let deltaTime = (timestamp - G.lastTime) / 16.67; // Convert to approximate frames at 60fps.
   G.lastTime = timestamp;
 
@@ -252,7 +254,9 @@ function frame(timestamp) {
   if (!G.isGameOver) {
     if(!G.storyActive&&G.mission?.world!==5) trial(G,dropPowerup,canvas.width);
     drawSpiral(ctx);
+    updateBoosts(deltaTime);
     if(!G.wreck){
+      drawTwin(deltaTime);
       G.drawTarget();
       if(G.respawnAt!=null) shimmer(ctx,G.targetX,G.targetY,128+(G.shipMark-1)*4,(performance.now()-G.respawnAt)/1000,G.shipMark);
     }

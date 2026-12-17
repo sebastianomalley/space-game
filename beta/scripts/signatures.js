@@ -15,7 +15,9 @@ export function charge(laser,boss=false){
 // icon, and its name and status beside it. Tapping anywhere on it works.
 function dial(){
  const R=Math.round(Math.max(40,Math.min(58,canvas.width*.062)))
- return {R,cx:canvas.width-R-26,cy:canvas.height-R-30}
+ // Boss fights have the health bar along the bottom: sit above it.
+ const lift=G.bossAsteroid&&!G.bossAsteroid.isDestroyed?178:30
+ return {R,cx:canvas.width-R-26,cy:canvas.height-R-lift}
 }
 function button(){
  const {R,cx,cy}=dial(),w=R*2+Math.min(250,canvas.width*.3)

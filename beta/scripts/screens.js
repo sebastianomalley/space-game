@@ -2,7 +2,7 @@ import {shipSize as launchSize} from './ship.js?v=202612140703';
 // Game over and the victory celebration.
 import { showStory } from './story.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
-import { backToTitle as goTitle, endlessOver } from './runs.js?v=202612140703';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612140703';
 import { fadeMusic } from './sfx.js?v=202612140703';
 import { APP_STORE_URL } from './edition.js?v=202612140703';
 import { openPitch, showPitch } from './pitch.js?v=202612140703';
@@ -120,6 +120,8 @@ export function gameOver() {
       [r.better ? 'NEW BEST RUN!' : `BEST: WAVE ${r.best.wave} \u00b7 ${pad(r.best.score)}`, r.better ? '#ffe14d' : '#ff4848']];
   } else if (MODE.kind === 'single') {
     lines = [[`LEVEL ${G.currentLevel}`, '#ffffff']];
+  } else if (MODE.kind === 'rush') {
+    lines = [[`BOSS RUSH \u00b7 BOSS ${Math.round(G.currentLevel / 5)} OF 6`, '#ffffff'], [`TIME ${rushClock(MODE.rushTime)}`, '#ffd66e']];
   } else {
     const best = saveScore();
     lines = [[`SCORE ${pad(G.score)}`, '#ffffff'],

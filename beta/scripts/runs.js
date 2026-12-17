@@ -11,6 +11,10 @@ import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=20261
 import { fadeMusic } from './sfx.js?v=202612140703';
 import { openPitch, showPitch } from './pitch.js?v=202612140703';
 import { showStory } from './story.js?v=202612140703';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612140703';
+import { playSting } from './levels.js?v=202612140703';
+import { music } from './levels/music.js?v=202612140703';
+import { saveRushTime, rushBest } from './progress.js?v=202612140703';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -121,4 +125,50 @@ function showResult(level, medal, better) {
   ['pointerdown', 'touchstart'].forEach((t) => card.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   document.body.appendChild(card);
   card.querySelector('button').focus({ preventScroll: true });
+}
+
+// ---------------------------------------------------------------------------
+// Boss Rush: all six bosses back to back, against the clock.
+// ---------------------------------------------------------------------------
+export const rushClock = (s) => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+
+// A boss is down: the celebration (and +1 life), then the next boss.
+export function rushBossDown(bonus) {
+  const level = G.currentLevel, last = level >= 30;
+  startCelebration(levels[level - 1].bossName, bonus, last);
+  setTimeout(() => playSting(music.win), 900);
+  if (!last) { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
+  setTimeout(() => {
+    if (G.isGameOver) return;
+    G.celebration = null;
+    G.bossAsteroid = null;
+    if (last) { finishRush(); return; }
+    loadLevel(level + 5);
+    G.levelAdvancing = false;
+  }, CELEBRATION_MS);
+}
+
+function finishRush() {
+  const time = MODE.rushTime || 0, better = saveRushTime(time);
+  G.levelAdvancing = true;
+  G.levelsOpen = true;   // Keeps game input off while the card is up.
+  if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
+  const box = document.createElement('div');
+  box.className = 'pitch levels lv-result';
+  box.innerHTML = `
+    <div class="pitch-card" role="dialog" aria-label="Boss Rush complete">
+      <div class="pitch-kicker">BOSS RUSH</div>
+      <h1 class="pitch-title">ALL 6 DOWN!</h1>
+      <div class="lv-medal-name">TIME ${rushClock(time)}</div>
+      <div class="lv-best">${better ? 'NEW BEST TIME!' : 'BEST ' + rushClock(rushBest())}</div>
+      <p style="color:#a9eeff">Score ${String(G.score || 0).padStart(6, '0')}</p>
+      <div class="lv-btns">
+        <button class="pitch-store" data-go="again">PLAY AGAIN</button>
+        <button class="pitch-close" data-go="menu">MAIN MENU</button>
+      </div>
+    </div>`;
+  box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => backToTitle(b.dataset.go === 'again' ? 'rush' : '')));
+  ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  document.body.appendChild(box);
+  box.querySelector('button').focus({ preventScroll: true });
 }
