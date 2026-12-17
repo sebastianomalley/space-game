@@ -38,7 +38,7 @@ const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
 
 function pickKind() {
   let r = Math.random() * Object.values(POWERUPS).reduce((t, p) => t + p.weight, 0);
-  const pool = Object.entries(POWERUPS).filter(([k]) => !BOOSTS[k] || boostAllowed(k));
+  const pool = Object.entries(POWERUPS).filter(([k]) => (!BOOSTS[k] || boostAllowed(k)) && !(k === 'spread' && G.mission?.world === 1));   // No Spread Shot near the crew.
   r = Math.random() * pool.reduce((t, [, p]) => t + p.weight, 0);
   for (const [k, p] of pool) { r -= p.weight; if (r <= 0) return k; }
   return 'shield';

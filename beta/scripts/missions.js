@@ -12,6 +12,7 @@ export function beginMission(level,endless){
  const def=atlas.find(a=>a.level===level)
  G.mission=(!endless&&def)?{...def,score:0,time:0,wait:.8,objects:[],remaining:35,integrity:3,serial:0}:null
  if(G.mission?.world===5)G.laserPositions=[]
+ if(G.mission?.world===1)G.spreadUntil=0   // Orbital rescue: no Spread Shot (it can't avoid the crew).
  G.charge=G.charge||0;G.special=null;G.chill=0;G.levelDone=false
 }
 function circle(x,y,r,fill,line,width=3){
@@ -157,9 +158,8 @@ function pass(m,o){
  o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score;addScore(m.world===1?150:75,o.x,o.y)   // Astronauts are worth more.
 }
 // World 1: shooting an astronaut. They're lost: a flash, then they tumble
-// off into space and fade away (nothing graphic). 250 points off, no Careful
-// Pilot bonus, and a warning the first time. New ones keep coming, so the
-// mission can still be finished.
+// off into space and fade away (nothing graphic). 250 points off and no
+// Careful Pilot bonus. New ones keep coming, so the mission can still be finished.
 function crewHit(m,o,shot){
  if(o.lost)return
  const away=Math.atan2(o.y-(shot?.y??o.y+1),o.x-(shot?.x??o.x))||-Math.PI/2
@@ -168,9 +168,6 @@ function crewHit(m,o,shot){
  G.score=Math.max(0,(G.score||0)-250);notePoints(-250)
  G.popups.push({x:o.x,y:o.y-50,text:'CREW LOST  -250',t:1.6,size:32,color:'#ff7a7a',glow:'#ff2a2a'})
  chime('shieldBreak')
- // The first time: a big red warning in the middle of the screen too.
- if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!",until:performance.now()+2800}
-  G.popups.push({x:canvas.width/2,y:canvas.height*.44,text:"DON'T SHOOT THE CREW!",t:2.6,size:Math.round(Math.min(52,canvas.width/13)),color:'#ff5a5a',glow:'#ff1010'})}
 }
 function lostCrew(m,o,dt){
  o.lostT+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt
