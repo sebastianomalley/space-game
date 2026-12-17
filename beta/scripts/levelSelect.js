@@ -1,3 +1,6 @@
+import {selectCraft} from './launchCue.js'
+import {MARK_NAMES} from './ship.js?v=202612140703'
+import {equipped,savedWorld} from './progress.js?v=202612140703'
 // LEVEL SELECT: every level you've reached, with the medal you've earned on
 // it. Pick one to play just that level; after it you come back here.
 // Medals: gold, silver or bronze (see levelMedal in progress.js).
@@ -47,12 +50,15 @@ export function openLevelSelect(pick = 0, back = null) {
   box.innerHTML = `
     <div class="pitch-card lv-card" role="dialog" aria-label="Level select">
       <h1 class="pitch-title lv-title">LEVEL SELECT</h1>
+      <label class="pick-mark">Replay ship <select><option value="0">World default</option>${MARK_NAMES.slice(1,savedWorld()+1).map((name,i)=>'<option value="'+(i+1)+'" '+(equipped()===i+1?'selected':'')+'>'+name+'</option>').join('')}</select></label>
       ${playPick}
       <div class="lv-medals"><span><i class="medal m3"></i>${count(3)}</span><span><i class="medal m2"></i>${count(2)}</span><span><i class="medal m1"></i>${count(1)}</span><span class="lv-of">OF ${levels.length}</span></div>
       ${rows}
       <div class="lv-key">GOLD: NO HITS &middot; SILVER: ONE LIFE LOST<br>BOSSES: GOLD WITH 70% HEALTH LEFT, SILVER WITH 35%</div>
       <button class="pitch-close" type="button">BACK</button>
     </div>`;
+  box.querySelector('select').onchange=e=>selectCraft(Number(e.target.value),e.target)
+  box.querySelector('select').onkeydown=e=>e.stopPropagation()
   const close = () => {
     if (!box) return;
     box.remove(); box = null;

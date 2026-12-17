@@ -8,27 +8,27 @@ export default {
   levels: [
   { // Level 21
     goal: { destroy: 28 }, spawnRolls: 3, speed: 1.25, mineChance: 0.06, cloudEvery: 10, powerupEvery: 17,
-    backgroundAPI: { date: '2025-07-21' }, /* Cat's Paw Nebula from Webb */
+    skyId: 21,
     music: music.w5,
   },
   { // Level 22
-    goal: { destroy: 30 }, spawnRolls: 3, speed: 1.3, mineChance: 0.06, droneChance: 0.05, cloudEvery: 9, powerupEvery: 16,
-    backgroundAPI: { date: '2025-10-25' }, /* Rho Ophiuchi from Webb */
+    goal: { destroy: 30 }, spawnRolls: 3, speed: 1.3, splitterChance: 0.16, powerupEvery: 16,
+    skyId: 22,
     music: music.w5,
   },
   { // Level 23
     goal: { survive: 65 }, spawnRolls: 3, speed: 1.3, mineChance: 0.07, droneChance: 0.07, cloudEvery: 8, gunsatChance: 0.06, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 15,
-    backgroundAPI: { date: '2025-04-09' }, /* Interstellar jet from Webb */
+    skyId: 23,
     music: music.w5,
   },
   { // Level 24
     goal: { destroy: 34 }, spawnRolls: 3, speed: 1.35, mineChance: 0.08, droneChance: 0.08, cloudEvery: 8, splitterChance: 0.15, powerupEvery: 15,
-    backgroundAPI: { date: '2025-08-05' }, /* NGC 6072 from Webb */
+    skyId: 24,
     music: music.w5,
   },
   { // Level 25
     boss: 'queen', bossName: 'The Swarm Queen', bossHits: 240, spawnRolls: 2, maxOnScreen: 25, speed: 1.25, mineChance: 0.05, powerupEvery: 13,
-    backgroundAPI: { date: '2025-07-16' }, /* Rosette Nebula */
+    skyId: 25,
     music: music.queen,
   },
   ],

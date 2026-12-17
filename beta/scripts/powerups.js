@@ -1,8 +1,8 @@
 // Power-ups: glowing capsules that drift down slowly so you can reach them.
-// Shield (blocks one hit), Extra Life, Rapid Fire, Spread Shot, and Nova
+// Shield (blocks up to three hits), Extra Life, Rapid Fire, Spread Shot, and Nova
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
-import { isBossLevel } from './levels/index.js?v=202612140703';
+
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { powerupImages } from './art.js?v=202612140703';
@@ -15,7 +15,7 @@ import { addScore } from './progress.js?v=202612140703';
 import { shipSize } from './ship.js?v=202612140703';
 
 export const POWERUPS = {
-  shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Blocks one hit for 15 seconds', weight: 34 },
+  shield: { rgb: '70, 160, 255', label: 'SHIELD', info: 'Up to 3 hits in 15 seconds', weight: 34 },
   rapid: { rgb: '255, 215, 40', label: 'RAPID FIRE', info: 'Shoots twice as fast for 8 seconds', weight: 22 },
   spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', info: 'A wide fan of lasers for 10 seconds', weight: 22 },
   nova: { rgb: '255, 245, 220', label: 'NOVA BLAST', info: 'Clears everything on screen', weight: 12 },
@@ -101,12 +101,10 @@ function collect(kind, x, y, now) {
   // Extra Life gets the 1-up jingle; the others their own short chime.
   if (kind === 'life') { flashSound.currentTime = 0; flashSound.play().catch(() => {}); } else chime(kind);
   createExplosion(x, y, 30, 12, 20);
-  // On boss boards the shield is tougher: it takes 3 hits instead of 1.
-  const bossFight = isBossLevel(G.currentLevel);
-  const text = kind === 'shield' && bossFight ? 'Blocks 3 hits for 15 seconds' : info.info || '';
+  const text = info.info || '';
   showLevelText(info.label, text, 100);
   addScore(100, x, y);
-  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = bossFight ? 3 : 1; }
+  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = 3; }
   else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
   else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS;
   else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
@@ -130,12 +128,14 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-export function shieldBlocks() {
+import {collision} from '/space-game/beta/plasma.js';
+export function shieldBlocks(obj) {
   if (!G.shield) return false;
+  collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');
   // Right after a crack, anything else that lands in that same second is
   // absorbed too (so a burst of hits can't use up the whole shield at once).
   if (performance.now() < (G.shieldSafeUntil || 0)) return true;
-  // A boss-board shield cracks on each hit, and breaks on the last one.
+  // The shield cracks on each hit, and breaks on the last one.
   if ((G.shieldHits || 1) > 1) {
     G.shieldHits--;
     G.safeUntil = G.shieldSafeUntil = performance.now() + 1000;
@@ -144,6 +144,7 @@ export function shieldBlocks() {
     return true;
   }
   G.shield = false;
+  G.shieldHits = 0;
   G.safeUntil = performance.now() + 1000;
   chime('shieldBreak');
   const { w, h } = shipSize();
@@ -184,6 +185,15 @@ export function drawActivePowerups() {
   const y = canvas.height - (G.bossAsteroid ? 210 : 70);
   list.forEach(([k, left], i) => {
     const x = 50 + i * 72;
+    if(k==='shield'){
+      ctx.save();
+      for(let j=0;j<3;j++){
+        ctx.fillStyle=j<G.shieldHits?'#76f6ff':'#203248';
+        ctx.fillRect(x-28+j*20,y-47,16,9);
+        ctx.strokeStyle='#64cbe8';ctx.lineWidth=1;ctx.strokeRect(x-28+j*20,y-47,16,9);
+      }
+      ctx.restore();
+    }
     const img = powerupImages[k];
     if (img.complete) ctx.drawImage(img, x - 24, y - 24, 48, 48);
     ctx.strokeStyle = `rgb(${POWERUPS[k].rgb})`;
@@ -195,5 +205,7 @@ export function drawActivePowerups() {
 export function resetPowerups(full) {
   G.powerups = [];
   G.powerupTimer = undefined;
-  if (full) { G.shield = false; G.rapidUntil = 0; G.spreadUntil = 0; }
+  G.shield=false; G.shieldHits=0; G.shieldUntil=0; G.shieldSafeUntil=0;
+  G.shieldCrackFlash=0; G.shieldBreak=0;
+  if (full) { G.rapidUntil = 0; G.spreadUntil = 0; }
 }

@@ -17,8 +17,7 @@ export function openCredits(back = null) {
         <dt>A GAME BY</dt><dd>A DIGITAL MEDIA STUDIO</dd>
         <dt>DESIGN, CODE AND ART</dt><dd>A DIGITAL MEDIA STUDIO</dd>
         <dt>MUSIC AND SOUND EFFECTS</dt><dd>ORIGINAL, MADE FOR STARHALT</dd>
-        <dt>SPACE PHOTOS</dt><dd>COURTESY OF NASA</dd>
-        <dt>SPACE STATION FOOTAGE</dt><dd>COURTESY OF NASA</dd>
+        <dt>SPACE ART</dt><dd>AI-GENERATED FOR STARHALT</dd>
         <dt>FONTS</dt><dd>STARHALT SANS, DRAWN FOR THIS GAME<br>PRESS START 2P BY CODEMAN38 (SIL OPEN FONT LICENSE)</dd>
       </dl>
       <p class="cr-note">NASA does not endorse this game or A Digital Media Studio.</p>

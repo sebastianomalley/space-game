@@ -7,7 +7,7 @@ import { numStars } from './config.js?v=202612140703';
 import { levels } from './levels/index.js?v=202612140703';
 import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140703';
 import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140703';
-import { resolveBackground, levelBackgroundDate, fetchImage, dropUnusablePicks } from './backgrounds.js?v=202612140703';
+import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612140703';
 import { unlockTitleMusic } from './audio.js?v=202612140703';
 import { animate } from './titleScreen.js?v=202612140703';
 import { drawTargetNormal } from './player.js?v=202612140703';
@@ -33,18 +33,48 @@ try {
     .then((f) => document.fonts.add(f)).catch(() => {})));
 } catch (e) { /* older browsers: falls back to the regular font */ }
 
-// Saves NASA photos on this device after the first visit (see sw.js).
+// Reuse downloaded music on later visits.
+// (Also keeps copies of NASA photos so backgrounds load fast on repeat visits.)
 if ('serviceWorker' in navigator) {
   try { navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {}); } catch (e) { /* fine without it */ }
 }
-
 // Add ?debug to the address to see them.
 if (!new URLSearchParams(location.search).has('debug')) console.log = () => {};
 else { window.G = G; window.MODE = MODE; } // For poking at the game from the browser console.
 if (new URLSearchParams(location.search).has('audio')) G.debugAudio = null; // ?audio: show the music readout.
 
 // Protective onload.
-window.addEventListener('load', function () {
+window.addEventListener('load', async function () {
+
+  const params = new URLSearchParams(location.search);
+  if (params.has('debug') && params.has('victory')) {
+    resizeCanvas();
+    window.addEventListener('resize',resizeCanvas);
+    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612140703');
+    const poster = preloadVictorySky();
+    const {paintEarth}=await import('./homecoming.js?v=45');
+    const startGlide=performance.now();
+    function glide(){
+      if(G.gameStarted)return;
+      paintEarth(canvas.getContext('2d'),0,null,poster,(performance.now()-startGlide)/1000);
+      requestAnimationFrame(glide);
+    }
+    glide();
+    await Promise.all([arcadeFont,gameFont]);
+    const play = document.createElement('button');
+    play.className = 'victory-next preview-play';
+    play.textContent = 'Play victory preview';
+    document.body.append(play);
+    play.onclick = () => {
+      play.remove();
+      G.gameStarted=true; G.currentLevel=30; G.shipMark=6; G.score=125000;
+      setupTouch();
+      document.addEventListener('keydown',handleKeyDown);
+      document.addEventListener('keyup',handleKeyUp);
+      displayVictoryScreen({preview:true,replay:true,highlights:['HARD MODE UNLOCKED']});
+    };
+    return;
+  }
 
   satelliteImage.src = 'assets/images/art/hazards/satellite.png';
 
@@ -91,10 +121,9 @@ window.addEventListener('load', function () {
   const upright = window.innerHeight > window.innerWidth;
   Promise.race([
     Promise.all([
-      fetchImage('2024-11-02', titleBackgroundImage, 'titleBackground', upright),
+      fetchImage('title', titleBackgroundImage, 'titleBackground', upright),
       arcadeFont,
       gameFont,
-      dropUnusablePicks().catch(() => {}),
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).then(() => {

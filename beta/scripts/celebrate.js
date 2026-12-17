@@ -1,5 +1,8 @@
+import {startRepair} from './engineDamage.js'
+import { isFinalLevel } from './levels/index.js?v=202612140703';
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
+import {launchSpiral} from '/space-game/beta/plasma.js';
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
@@ -8,11 +11,13 @@ export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
 
 export function startCelebration(bossName, bonus, final = false) {
+  startRepair()
+  launchSpiral(G.targetX,G.targetY,G.shipMark,isFinalLevel(G.currentLevel)?'final':'boss');
   G.celebration = { t0: performance.now(), name: (bossName || 'THE BOSS').toUpperCase(), bonus, final, sparks: [], nextBurst: 0 };
 }
 
 function burst(c) {
-  const x = canvas.width * (0.15 + Math.random() * 0.7), y = canvas.height * (0.1 + Math.random() * 0.35);
+  const x = G.targetX, y = G.targetY;
   const color = COLORS[Math.floor(Math.random() * COLORS.length)];
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2 + Math.random() * 0.1, v = 4 + Math.random() * 5;

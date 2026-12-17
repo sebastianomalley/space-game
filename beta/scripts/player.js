@@ -1,20 +1,24 @@
+import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
+import {engines,bubble} from '/space-game/beta/plasma.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612140703';
 import { targetImage } from './images.js?v=202612140703';
 import { isBossLevel } from './levels/index.js?v=202612140703';
-import { fireVictoryLaser, gameOver } from './screens.js?v=202612140703';
+import {destroyShip} from './destruction.js';
+import { fireVictoryLaser } from './screens.js?v=202612140703';
 import { sprite } from './sprites.js?v=202612140703';
 import { hurtEffect } from './effects.js?v=202612140703';
 import { shipImage, shipMark, shipSize } from './ship.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { shieldBlocks } from './powerups.js?v=202612140703';
-import { flashSound, freezeSound, lifeLostSound, rocketHitSound } from './sounds.js?v=202612140703';
+import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612140703';
 
 
-export function freezeRocket(duration = 1) {
-  if (shieldBlocks()) return; // The shield takes the lightning.
+export function freezeRocket(duration = 1, impact) {
+  if (G.wreck || G.isGameOver || performance.now() < (G.safeUntil || 0)) return;
+  if (shieldBlocks(impact)) return; // The shield takes the lightning.
   G.levelHitFree = false;
   if (G.rocketFrozen) {
     console.log("Rocket is already frozen. Skipping additional freeze.");
@@ -47,11 +51,12 @@ export function freezeRocket(duration = 1) {
   // Check for game over.
   if (G.rocketHealth <= 0) {
     console.log("NASA health reached 0. Game Over triggered by lightning.");
-    gameOver(); // Trigger game over if health is depleted.
+    return destroyShip(true); // Trigger game over if health is depleted.
   }
 
   // Add intense blue glow effect to the rocket.
   let flashTimer = duration * 60; // Convert duration to frames (assuming 60fps).
+  registerImpact(impact)
   // Inside freezeRocket(), after you back up originalDrawTarget…
   let originalDrawTarget = G.drawTarget;
 
@@ -62,6 +67,7 @@ export function freezeRocket(duration = 1) {
 
     ctx.save();
     try {
+    drawEngines(scaledWidth,scaledHeight)
     // 2) Glow ring (pre-drawn; brightness steps down as it fades).
     if (G.rocketHitFlashTime > 0) {
       const glowIntensity = Math.min(255, 100 + Math.round(G.rocketHitFlashTime / 4) * 20);
@@ -103,31 +109,16 @@ export function freezeRocket(duration = 1) {
 // Life Management Functions
 // ===========================
 export function loseLife(damage = 20) {
+  if (G.wreck || G.isGameOver || performance.now() < (G.safeUntil || 0)) return;
   if (shieldBlocks()) return; // The shield takes it.
   G.levelHitFree = false;
   hurtEffect(); // Red flare and shake so you feel the hit.
   if (!isBossLevel(G.currentLevel)) {
     // Regular levels: Life-based system.
-    G.lives--; // Decrease lives.
+    G.cleanStart=0;G.lives--; // Decrease lives.
     G.lifeImages.pop(); // Remove one life icon from the top.
 
-    // Reset rocket position after losing a life.
-    G.targetX = canvas.width / 2;
-    G.targetY = canvas.height / 2;
-    G.safeUntil = performance.now() + 1500; // A moment to get clear before the next hit counts.
-
-    if (G.lives < 0) {
-      gameOver(); // End the game if no lives left.
-    } else {
-      // One clean power-down; the new ship then flashes in, silently.
-      lifeLostSound.currentTime = 0;
-      lifeLostSound.play().catch(() => {});
-
-      // Flash animation after a brief delay.
-      setTimeout(() => {
-        flashTarget(); // Call the flashing animation.
-      }, 500); // 500ms delay before flashing.
-    }
+    destroyShip(G.lives < 0);
   } else {
     // Boss levels: Health-based system.
     G.rocketHealth -= damage; // Reduce health by the damage amount.
@@ -136,8 +127,9 @@ export function loseLife(damage = 20) {
     console.log(`Rocket Health after damage: ${G.rocketHealth}`);
 
     if (G.rocketHealth <= 0) {
-      gameOver(); // End the game if health reaches zero.
+      return destroyShip(true); // End the game if health reaches zero.
     } else {
+      registerImpact()
       // Boss levels: a hit costs health, not a life (the short hit sound).
       rocketHitSound.currentTime = 0;
       rocketHitSound.play().catch(() => {});
@@ -245,19 +237,7 @@ export function keepShipInBounds() {
 
 // Draw target (rocket) with separate width and height scaling.
 // Two flickering engine flames below the ship.
-function drawEngines(w, h) {
-  const flick = 0.75 + Math.random() * 0.25;
-  const y = G.targetY + h * 0.47;
-  const glow = glowSprite('255, 170, 60', 0.9);
-  const core = glowSprite('200, 235, 255', 0.9);
-  [-0.16, 0.16].forEach((k) => {
-    const x = G.targetX + w * k;
-    drawGlow(ctx, glow, x, y, 16 * flick);
-    drawGlow(ctx, core, x, y - 2, 8 * flick);
-  });
-}
-
-// Shield power-up: a shimmering bubble around the ship.
+function drawEngines(w,h){engines(ctx,G.targetX,G.targetY,w,h,shipMark(),G.shipTilt||0,0,damageTrail(ctx,w,h,shipMark()))}
 export function drawShield() {
   if (!G.shield) return;
   // Blinks during its last 3 seconds so you know it's about to go.
@@ -265,16 +245,8 @@ export function drawShield() {
   if (left < 3000 && Math.floor(performance.now() / 150) % 2 === 0) return;
   const { w, h } = shipSize();
   const r = Math.max(w, h) * 0.62;
-  const t = performance.now() / 1000;
-  drawGlow(ctx, glowSprite('80, 180, 255', 0.35), G.targetX, G.targetY, r * 1.25, 0.8 + Math.sin(t * 3) * 0.2);
-  ctx.save();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = `rgba(150, 220, 255, ${0.6 + Math.sin(t * 4) * 0.25})`;
-  ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-  ctx.beginPath(); ctx.arc(G.targetX, G.targetY, r, t * 2, t * 2 + 0.9); ctx.stroke();
-  // Cracks: one for each hit a boss-board shield has taken.
+  ctx.save();bubble(ctx,G.targetX,G.targetY,r);
+  // Cracks: one for each hit the shield has taken.
   const cracks = (G.shieldMax || 1) - (G.shieldHits || 1);
   if (cracks > 0) {
     ctx.lineWidth = 2;
@@ -347,6 +319,7 @@ export function drawTargetNormal() {
   const ship = shipImage();
   if (ship.complete && ship.naturalWidth) drawBankedShip(ship, G.targetX, G.targetY, w, h, G.shipTilt);
   else drawGlow(ctx, glowSprite('120, 220, 255', 0.9), G.targetX, G.targetY, 40); // Still loading: a bright marker.
+  repairSweep(ctx,w,h);
   ctx.restore();
   drawShield();
 }

@@ -1,3 +1,4 @@
+import {useAbility} from './weapons.js?v=202612140703'
 // Touch controls for phones and tablets.
 // Drag anywhere on the screen and the rocket follows your finger's movement
 // (so your finger never covers it), while the laser fires on its own.
@@ -40,6 +41,12 @@ export function setupTouch() {
   if (!touch) return;
   G.touchMode = true;
 
+  let owner=null,tap=null
+  const canCast=()=>G.mission?.world!==5&&G.gameStarted&&G.charge>=1&&!G.coach&&!G.storyActive&&!G.paused&&!G.initials&&!G.galleryOpen&&!G.levelAdvancing&&!G.victoryScreenActive&&!G.wreck&&!G.gameOverFlag&&!G.isGameOver&&!G.celebration
+  // Suppress scrolling on the play surface only. Keep menus and sheets scrollable.
+  const blockPan=e=>{if(G.gameStarted&&!G.paused&&!G.galleryOpen&&e.cancelable)e.preventDefault()}
+  canvas.addEventListener('touchstart',blockPan,{passive:false})
+  canvas.addEventListener('touchmove',blockPan,{passive:false})
   let dragging = false, lastX = 0, lastY = 0;
   let victoryHold = null;
 
@@ -52,6 +59,14 @@ export function setupTouch() {
 
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    const rect=canvas.getBoundingClientRect()
+    if(useAbility((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height))return
+    if(owner!==null&&owner!==e.pointerId){
+      if(dragging&&canCast()){tap=null;useAbility()}
+      return
+    }
+    owner=e.pointerId
+    try{canvas.setPointerCapture(owner)}catch{}
     dragging = true; lastX = e.clientX; lastY = e.clientY;
     if (G.initials) {   // Entering initials: taps go to the arrows and OK.
       const box = canvas.getBoundingClientRect();
@@ -60,7 +75,8 @@ export function setupTouch() {
     }
     if (!G.gameStarted && performance.now() < 1200) return;   // Just loaded: ignore stray taps.
     if (!primed) {
-      primed = true; unlockTitleMusic(); primeSounds();
+      primed = true;
+      if (!G.victoryScreenActive) { unlockTitleMusic(); primeSounds(); }
       // On the title screen, the first tap just turns the sound on (so the
       // title music gets to play); the next tap starts the game.
       if (!G.gameStarted && !G.victoryScreenActive) {
@@ -84,6 +100,7 @@ export function setupTouch() {
     const cx = (e.clientX - box.left) * canvas.width / box.width, cy = (e.clientY - box.top) * canvas.height / box.height;
     if (G.gameStarted && pauseTap(cx, cy)) { dragging = false; return; }   // Pause button, or the pause menu.
     if (G.storyActive) { advanceStory(); return; }
+    tap=canCast()?{x:e.clientX,y:e.clientY,time:performance.now()}:null
     if (!G.gameStarted && !G.starting && !G.victoryScreenActive) {
       // The full game button opens the page about the App Store version.
       const sr = G.storeRect;
@@ -97,9 +114,13 @@ export function setupTouch() {
   }, { passive: false });
 
   canvas.addEventListener('pointermove', (e) => {
+    if(e.pointerId!==owner)return
     if (!dragging) return;
     e.preventDefault();
-    const dx = (e.clientX - lastX) * G.viewScale;
+    if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9)tap=null
+    // A central drag reaches either edge without starting a system swipe.
+    const gain=G.victoryScreenActive?1:1.22
+    const dx = (e.clientX - lastX) * G.viewScale * gain;
     const dy = (e.clientY - lastY) * G.viewScale;
     lastX = e.clientX; lastY = e.clientY;
 
@@ -108,7 +129,7 @@ export function setupTouch() {
       if (G.victoryShip) { G.victoryShip.tx += dx; G.victoryShip.ty += dy; }
       return;
     }
-    if (!G.gameStarted || G.paused || G.gameOverFlag || G.rocketFrozen) return;
+    if (G.storyActive || G.celebration || G.galleryOpen || G.wreck || !G.gameStarted || G.paused || G.gameOverFlag || G.rocketFrozen) return;
 
     // Stay between the top display and, on boss levels, the NASA bar.
     const { top, bottom } = shipBounds();
@@ -117,8 +138,15 @@ export function setupTouch() {
     G.targetY = Math.min(bottom, Math.max(top, G.targetY + dy * slow));
   }, { passive: false });
 
-  const end = () => { dragging = false; clearInterval(victoryHold); victoryHold = null; };
-  canvas.addEventListener('pointerup', end);
+  const end=e=>{
+    if(e?.pointerId!=null&&e.pointerId!==owner)return
+    const fire=tap&&e?.type==='pointerup'&&performance.now()-tap.time<230&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=9
+    owner=null;tap=null;dragging=false;clearInterval(victoryHold);victoryHold=null
+    if(fire&&canCast())useAbility()
+  }
+  canvas.addEventListener('pointerup',end);
+  canvas.addEventListener('lostpointercapture',end);
+  window.addEventListener('blur',end);
   canvas.addEventListener('pointercancel', end);
 
   // Constant fire while playing.

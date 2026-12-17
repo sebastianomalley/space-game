@@ -5,7 +5,7 @@
 // Hard mode (unlocked by beating the game, full game only) can be on for a story run.
 // Kept free of other imports so the level list can read it.
 
-export const MODE = { kind: 'story', hard: false, wave: 0 };
+export const MODE = { kind: 'story', hard: false, wave: 0, fixed: 0 };
 
 export const WAVE_SECONDS = 30;
 // The free version's endless mode stops after this many waves.

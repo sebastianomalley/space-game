@@ -1,9 +1,15 @@
+import {journey} from './journey.js'
+import {runMission} from './missions.js'
+import {signatureHUD} from './signatures.js'
+import {drawLoss} from './destruction.js';
+import {shieldRadius} from './ship.js?v=202612140703';
+import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js';
 // The main loop that runs every frame during play.
 import { levelOpen } from './edition.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
 import { nextWave, finishSingle } from './runs.js?v=202612140703';
 import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612140703';
-import { endFreeGame } from './screens.js?v=202612140703';
+import { endFreeGame, gameOver } from './screens.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
 import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612140703';
 import { arcadeText } from './titleScreen.js?v=202612140703';
@@ -18,7 +24,7 @@ import { keepShipInBounds, updatePosition } from './player.js?v=202612140703';
 import { displayVictoryScreen } from './screens.js?v=202612140703';
 import { drawTitleScreen } from './titleScreen.js?v=202612140703';
 import { updateHazards } from './hazards.js?v=202612140703';
-import { drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612140703';
+import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612140703';
 import { addScore, drawPopups } from './progress.js?v=202612140703';
 import { drawStory } from './story.js?v=202612140703';
 import { spawnIceWave } from './asteroids.js?v=202612140703';
@@ -69,14 +75,16 @@ function drawFps(t) {
 // A one-time tip near the bottom of the screen (fades out at the end).
 function drawTip() {
   const t = G.tip;
-  if (!t || G.paused) return;
+  if (!t || G.paused || G.celebration || G.storyActive) return;
   const left = t.until - performance.now();
   if (left <= 0) { G.tip = null; return; }
-  const size = Math.round(Math.min(18, canvas.width / 34));
+  const size = Math.round(Math.min(28, canvas.width / 28));
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / 600);
-  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  arcadeText(t.text, canvas.width / 2, canvas.height - size * 5, '#9ff0ff');
+  ctx.font='bold '+size+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle'
+  const y=canvas.height-155
+  ctx.fillStyle='#05091bea';ctx.fillRect(0,y-size,canvas.width,2*size)
+  ctx.fillStyle='#a5edff';ctx.fillText(t.text,canvas.width/2,y,canvas.width*.94)
   ctx.restore();
 }
 
@@ -123,6 +131,14 @@ function frame(timestamp) {
   deltaTime = Math.min(deltaTime, maxTimeStep);
   if (G.paused) deltaTime = 0;   // Paused: everything holds still.
 
+  if(G.wreck){
+    drawLoss(deltaTime,gameOver);
+    if(!G.isGameOver){
+      if(G.paused)drawPauseMenu();
+      G.gameAnimationFrameId=requestAnimationFrame(gameLoop);
+    }
+    return;
+  }
   // Handle rocket freeze logic.
   if (G.rocketFrozen) {
     G.rocketFreezeTimer -= deltaTime / 60; // Decrease the freeze timer.
@@ -141,10 +157,13 @@ function frame(timestamp) {
 
   // Draw the background (drifting), then this world's hazards under everything.
   drawBackground();
+  if(G.storyActive){drawStory();G.gameAnimationFrameId=requestAnimationFrame(gameLoop);return;}
   // Nothing new comes in between levels, during story pages, or for the
   // first moment of each level.
   const spawning = !G.paused && !G.levelAdvancing && !G.storyActive && !G.celebration && performance.now() >= (G.spawnHoldUntil || 0);
-  updateHazards(deltaTime, levelConfig(G.currentLevel), spawning);
+  const debrisTime=G.chill>0?deltaTime*.16:deltaTime;
+  G.chill=Math.max(0,(G.chill||0)-deltaTime/60);
+  updateHazards(debrisTime, levelConfig(G.currentLevel), spawning);
 
   // Update the rocket's position if the game is not frozen and not over.
   if (!G.rocketFrozen && !G.isGameOver) {
@@ -158,8 +177,8 @@ function frame(timestamp) {
     if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
       drawBossAsteroid();
       updateBossAsteroid(deltaTime);
-      updateBossProjectiles(deltaTime);
-      updateAsteroids(deltaTime);
+      updateBossProjectiles(debrisTime);
+      updateAsteroids(debrisTime);
       updateLasers(deltaTime);
 
       drawLives();
@@ -170,20 +189,22 @@ function frame(timestamp) {
       return;
     } else {
       // Boss beaten: keep flying while the next level gets ready.
-      updateAsteroids(deltaTime);
+      updateAsteroids(debrisTime);
       updateLasers(deltaTime);
       drawLives();
     }
   } else {
     // Regular levels: clear the asteroids, or last until the clock runs out.
-    if (G.surviveLeft > 0) {
+    if(G.mission){runMission(spawning?deltaTime/60:0)}
+    else if (G.surviveLeft > 0) {
       G.surviveLeft -= deltaTime / 60;
       if (G.surviveLeft <= 0) { G.surviveLeft = 0; G.levelDone = true; }
     } else if (G.targetAsteroids > 0 && G.asteroidsDestroyed >= G.targetAsteroids) {
       G.levelDone = true;
     }
-    if (G.levelDone && (G.currentLevel < levels.length || MODE.kind !== 'story')) {
+    if (!G.wreck && G.levelDone && (G.currentLevel < levels.length || MODE.kind !== 'story')) {
       G.levelDone = false;
+      launchSpiral(G.targetX,G.targetY,G.shipMark);
       // Level clear bonus (bigger if you weren't hit).
       addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
       if (MODE.kind === 'endless') nextWave();
@@ -193,20 +214,26 @@ function frame(timestamp) {
         // The medal for this level (a note at the bottom if it's a new best).
         const got = awardMedal(G.currentLevel);
         if (got.better) G.tip = { text: `LEVEL ${G.currentLevel}: ${MEDAL_NAMES[got.medal]} MEDAL`, until: performance.now() + 3500 };
-        G.levelUpSting = true;   // The level-up chime (skipped if the next board is a boss).
+        G.routeStart=performance.now();G.levelUpSting = true;   // The level-up chime (skipped if the next board is a boss).
         loadLevel(G.currentLevel + 1);
       }
     }
 
     updateLasers(deltaTime);
-    updateAsteroids(deltaTime);
+    updateAsteroids(debrisTime);
   }
-  updateEnemyShots(deltaTime);
-  updatePowerups(deltaTime);
+  updateEnemyShots(debrisTime);
+  if(!G.wreck) updatePowerups(deltaTime);
+  if(!G.gameOverFlag && !G.wreck) checkTargetCollision();
 
   // Draw the rocket only if the game is not over.
   if (!G.isGameOver) {
-    G.drawTarget();
+    if(!G.storyActive&&G.mission?.world!==5) trial(G,dropPowerup,canvas.width);
+    drawSpiral(ctx);
+    if(!G.wreck){
+      G.drawTarget();
+      if(G.respawnAt!=null) shimmer(ctx,G.targetX,G.targetY,128+(G.shipMark-1)*4,(performance.now()-G.respawnAt)/1000,G.shipMark);
+    }
     drawUpgradeFlash(deltaTime);
     drawPowerupEffects(deltaTime);
     drawHurtEffects(); // Red flare and screen edges after a hit.
@@ -214,7 +241,6 @@ function frame(timestamp) {
 
   // Check collisions and draw lives only if the game is not over.
   if (!G.gameOverFlag) {
-    checkTargetCollision();
     drawLives();
   }
 
@@ -222,13 +248,15 @@ function frame(timestamp) {
   // too (2 on level 1, 3 on level 2, 4 on level 3), so roll that many times
   // to keep the same number of asteroids.
   if (spawning) {
-    timedDrops(deltaTime, settings.powerupEvery);
+    if(G.mission?.world!==5)timedDrops(deltaTime, settings.powerupEvery);
     if (settings.waveEvery) {
       G.waveTimer = (G.waveTimer ?? settings.waveEvery * 0.6) - deltaTime / 60;
       if (G.waveTimer <= 0) { spawnIceWave(); G.waveTimer = settings.waveEvery * (0.85 + Math.random() * 0.3); }
     }
     // A zoomed-in (narrower) screen gets fewer new asteroids, so it's just as crowded as before.
-    const spawnChance = 0.02 * Math.min(1, canvas.width / 1000);
+    const baseChance=(G.mission?.world===2?.006:G.mission?.world===3?.008:G.mission?.world===5?.006:G.mission?.012:.02)*Math.min(1,canvas.width/1000)
+    // Keep 60 Hz pacing on ProMotion displays as well.
+    const spawnChance=1-Math.pow(1-baseChance,deltaTime);
     for (let roll = 0; roll < (settings.spawnRolls || 2); roll++) {
       if (Math.random() < spawnChance) {
         spawnAsteroid();
@@ -260,12 +288,17 @@ function frame(timestamp) {
   drawCounters();
   drawScore();
   drawActivePowerups();
+  signatureHUD(deltaTime/60);
+  if(G.artifactToast?.until>performance.now())G.tip=G.artifactToast;
   drawPopups(deltaTime);
   drawLevelOverlayText();
   drawCelebration(deltaTime);
+  bursts(ctx,G.targetX,G.targetY,shieldRadius(),G.shield);
   drawStory();
+  if(MODE.kind==='story')journey();
   if (SHOW_FPS) drawFps(timestamp);
   drawTip();
+  if(G.wreck) drawLoss(0,gameOver);
   drawPauseButton();
   drawPauseMenu();
   if (G.debugAudio !== undefined && G.gameMusic) {

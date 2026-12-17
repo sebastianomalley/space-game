@@ -1,3 +1,6 @@
+import {levelBackgroundDate} from './backgrounds.js?v=202612140703'
+import {atlas} from "/space-game/beta/atlas.js"
+import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx, fitFont } from './canvas.js?v=202612140703';
@@ -121,6 +124,7 @@ function paintCountersNarrow(c) {
 
 export function drawCounters() {
   if (isBossLevel(G.currentLevel)) return;
+  if(G.mission)return missionHUD();
   paintCounters(ctx);
 }
 
@@ -234,6 +238,23 @@ export function drawLevelOverlayText() {
       ctx.lineWidth = 2;
       ctx.strokeText(G.levelSubText, 0, 90);
     }
+    if (levelBackgroundDate(G.currentLevel-1)===G.currentLevel && !G.endless && G.currentLevel%5===1 && G.levelText==='Level '+G.currentLevel) {
+      const data=atlas[(G.currentLevel-1)/5];
+      if(data){
+        const size=Math.min(34,W/24,canvas.height/22)
+        ctx.font='600 '+size+'px sans-serif'
+        const lines=['']
+        for(const word of data.fact.split(' ')){
+          const n=lines.length-1,s=(lines[n]+' '+word).trim()
+          if(ctx.measureText(s).width>W*.81)lines.push(word)
+          else lines[n]=s
+        }
+        ctx.fillStyle='#040917e6'
+        ctx.fillRect(-W*.44,110,W*.88,lines.length*size*1.23+22)
+        ctx.fillStyle='#ecf8ff'
+        lines.forEach((line,i)=>ctx.fillText(line,0,120+size*(1+i*1.23)))
+      }
+    }
     ctx.restore();
     G.levelTextDisplayTime--;
   }
@@ -259,7 +280,7 @@ export function drawScore() {
   const pad = 18, gap = 14, w = tw + gap + nw + pad * 2, h = px + 22;
   const cx = canvas.width / 2;
   // Boss fights: just under the boss's health bar, clear of its name.
-  const cy = boss ? 168 : (canvas.width < 1000 ? 160 : canvas.height * 0.07 + 48);
+  const cy = G.mission ? 165 : boss ? 168 : (canvas.width < 1000 ? 160 : canvas.height * 0.07 + 48);
   const x = cx - w / 2, y = cy - h / 2;
   G.scoreRect = { x, y, w, h };   // (The pause button sits just right of it.)
   // Capsule.

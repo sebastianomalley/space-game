@@ -35,7 +35,7 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
         <li><b>30</b> LEVELS ACROSS <b>6</b> WORLDS</li>
         <li><b>5</b> MORE BOSSES, ALL THE WAY TO THE DARK STAR</li>
         <li>ENDLESS MODE WITH NO LIMIT, AND HARD MODE</li>
-        <li>REAL SPACE PHOTOS ON EVERY LEVEL</li>
+        <li>30 CAMPAIGN SKIES AND 12 RARE DISCOVERIES</li>
       </ul>
       <div class="pitch-price"><b>$2.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
       ${store}

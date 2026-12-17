@@ -1,3 +1,7 @@
+import {lockLoadout} from './progress.js?v=202612140703'
+import {openHangar,offerGuide} from './hangar.js'
+import {placeGalaxy} from './galleryBadge.js'
+import {useAbility} from './weapons.js?v=202612140703'
 // Keyboard controls.
 import { testLevel } from './edition.js?v=202612140703';
 import { fireInterval } from './ship.js?v=202612140703';
@@ -14,8 +18,8 @@ import { stopTitleMusic } from './audio.js?v=202612140703';
 import { gameLoop } from './gameLoop.js?v=202612140703';
 import { loadLevel, switchLevelMusic } from './levels.js?v=202612140703';
 import { fireVictoryLaser } from './screens.js?v=202612140703';
-import { savedWorld } from './progress.js?v=202612140703';
-import { INTRO, briefing, showStory, advanceStory } from './story.js?v=202612140703';
+import { savedWorld, routeWorld } from './progress.js?v=202612140703';
+import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612140703';
 import { firstLevelOfWorld } from './levels/index.js?v=202612140703';
 import { showLevelBanner } from './levels.js?v=202612140703';
 import { initialsKey } from './scoreboard.js?v=202612140703';
@@ -30,6 +34,7 @@ export function handleKeyDown(e) {
   if (G.initials) { e.preventDefault(); initialsKey(e.keyCode); return; } // Entering initials.
   if (G.galleryOpen || G.pitchOpen || G.levelsOpen || G.creditsOpen || G.modesOpen) return;   // A page is on top of the game.
   if (G.gameStarted && pauseKey(e)) return;           // P / Esc, and the pause menu.
+  if(G.gameStarted && e.key==='Shift'&&!e.repeat){useAbility();return}
   G.keys[e.keyCode] = true; // Track key state.
 
   console.log(`Key pressed: ${e.keyCode}`);
@@ -108,7 +113,7 @@ window.addEventListener('blur', () => { G.keys = {}; });
 // keep downloading in the background while you play level 1.
 // A title menu choice: continue at the furthest world, start a new game, or
 // (on a test link) start the test level.
-export function chooseMenu(action) {
+export function chooseMenu(action,guided=false) {
   if (G.starting || G.menuBurst) return;
   // Hard mode (from Game Modes): a new game, hard.
   if (action === 'hard') { MODE.hard = true; action = 'new'; }
@@ -116,12 +121,15 @@ export function chooseMenu(action) {
   // ask first whether to keep them or go back to the original photos.
   if (action === 'new' && !G.photoAsk && customPhotoCount() > 0) { G.photoAsk = true; G.menuSel = 0; return; }
   if (action === 'back') { G.photoAsk = false; MODE.hard = false; G.menuSel = 0; return; }
+  if(action==='hangar'){openHangar();return}
+  if(!guided&&['new','keep','restore'].includes(action)&&offerGuide(()=>chooseMenu(action,true)))return;
   if (action === 'photos') { openGallery(); return; }   // The gallery: no burst, the menu stays.
   if (action === 'modes') { openModes(); return; }      // Level Select, Endless, Hard Mode.
   if (action === 'endless') MODE.kind = 'endless';
   // The chosen word bursts first; the game starts when the burst is done.
   const i = (G.menuItems || []).findIndex((it) => it.action === action);
-  const firstLevel = action === 'continue' ? firstLevelOfWorld(savedWorld()) : action === 'test' ? testLevel() || 1
+  G.charge=0;G.nextCharge=0;G.nextBossMark=0;
+  const firstLevel = action === 'continue' ? firstLevelOfWorld(routeWorld() || savedWorld()) : action === 'test' ? testLevel() || 1
     : action === 'endless' ? endlessPool()[0] : 1;
   if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
   const go = () => {
@@ -140,7 +148,8 @@ document.addEventListener('click', (e) => {
   if (!c || e.target !== c) return;
   const box = c.getBoundingClientRect();
   const cx = (e.clientX - box.left) * c.width / box.width, cy = (e.clientY - box.top) * c.height / box.height;
-  if (G.gameStarted) { pauseTap(cx, cy); return; }   // The pause button, or the pause menu.
+  if (G.storyActive && !G.paused) { advanceStory(); return; }
+  if (G.gameStarted) { if(!useAbility(cx,cy))pauseTap(cx, cy); return; }   // The pause button, or the pause menu.
   if (G.starting) return;
   const sr = G.storeRect;
   if (sr && !G.menuBurst && cx > sr.x && cx < sr.x + sr.w && cy > sr.y && cy < sr.y + sr.h) { openPitch(); return; }
@@ -160,6 +169,7 @@ export function startRun(kind, level) {
 export async function startGame() {
   if (G.starting) return;
   G.starting = true;
+  placeGalaxy(null,null,0);
   G.loading = true;
   G.photoAsk = false;
   // Where to start: a new game at level 1, or continue at the start of the
@@ -169,7 +179,7 @@ export async function startGame() {
   // level); Continue picks up at the furthest world; New Game on a test link
   // starts over at level 1.
   G.newGame = !G.continueGame && (!pick || !!G.newGameButton);
-  const world = G.continueGame ? savedWorld() : 1;
+  const world = G.continueGame ? (routeWorld() || savedWorld()) : 1;
   if (G.newGame && pick) {
     const url = new URL(location.href); url.searchParams.delete('level');
     history.replaceState(null, '', url.toString());
@@ -179,7 +189,8 @@ export async function startGame() {
   if (MODE.kind === 'single') first = G.pickLevel || 1;
   if (MODE.kind === 'endless') { MODE.wave = 1; first = endlessPool()[0]; }
   if (MODE.kind !== 'story') G.newGame = false;
-  G.shipMark = levels[first - 1].world;
+  lockLoadout(first);
+  G.shipMark = MODE.fixed || levels[first - 1].world;
   G.score = 0;
   if (G.continueGame && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
   // One level from LEVEL SELECT: the same lives Continue would give for that world.
@@ -199,12 +210,16 @@ export async function startGame() {
   G.gameStarted = true;
 
   // Story first: the opening for a new game, the world briefing when continuing.
-  if (G.newGame || G.continueGame) {
+  if(!G.newGame && !G.continueGame && pick===first && first>1 && first%5===1 && new URLSearchParams(location.search).has('arrival')){
+    G.levelAdvancing=true;
+    showStory(upgradeSequence(G.shipMark),()=>{G.levelAdvancing=false;G.spawnHoldUntil=performance.now()+1500;showLevelBanner(first)});
+  } else if (G.newGame || G.continueGame) {
     const pages = first === 1 ? [...INTRO, briefing(1)] : [briefing(world)];
     G.levelAdvancing = true;
     G.levelTextDisplayTime = 0;
     showStory(pages, () => {
       G.levelAdvancing = false;
+      G.spawnHoldUntil=performance.now()+1500;
       showLevelBanner(first);
     });
   }

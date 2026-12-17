@@ -1,17 +1,20 @@
+import {galleryBadge,placeGalaxy} from './galleryBadge.js'
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
 import { testLevel, APP_STORE_URL } from './edition.js?v=202612140703';
 import { showPitch } from './pitch.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx, fitFont } from './canvas.js?v=202612140703';
 import { drawCover } from './effects.js?v=202612140703';
-import { highScore, savedWorld } from './progress.js?v=202612140703';
+import { highScore, savedWorld, routeWorld } from './progress.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { drawBoard } from './scoreboard.js?v=202612140703';
 import { titleBackgroundImage } from './images.js?v=202612140703';
 import { destroySound } from './sounds.js?v=202612140703';
 
 // Draw and update stars.
+import {sky} from './sky.js';
 export function drawAndUpdateStars() {
+  const visibility=sky(titleBackgroundImage,photo.x,photo.y,photo.w,photo.h);
   for (let star of G.stars) {
     // Twinkle effect.
     const twinkle = Math.sin(G.frameCount / 20 + star.x + star.y) * 0.3;
@@ -28,7 +31,7 @@ export function drawAndUpdateStars() {
     if (star.y > canvas.height) star.y = 0;
 
     // Draw the star.
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${alpha*visibility(star.x,star.y)})`;
     ctx.beginPath();
     ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -65,7 +68,7 @@ export function drawTitleScreen() {
     // Pale cyan with a soft pulse and a little speaker, so it reads at a glance.
     const size = Math.min(26, canvas.width / 26);
     ctx.save();
-    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(performance.now() / 380);
+    ctx.globalAlpha = 0.84 + 0.16 * Math.sin(performance.now() / 440);
     ctx.font = `${size}px "Arcade", monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const label = 'TAP FOR SOUND', tw = ctx.measureText(label).width;
@@ -96,69 +99,76 @@ export function drawTitleScreen() {
   if (G.photoAsk) {
     // Start New Game with the player's own photos on some levels: keep them,
     // or put back the originals.
-    items.push({ label: 'KEEP MY PHOTOS', action: 'keep' }, { label: 'RESTORE ORIGINALS', action: 'restore' }, { label: 'BACK', action: 'back' });
+    items.push({ label: 'KEEP MY SKIES', action: 'keep' }, { label: 'RESTORE ORIGINALS', action: 'restore' }, { label: 'BACK', action: 'back' });
   } else {
     if (pick > 0) items.push({ label: `TEST LEVEL ${pick}`, action: 'test' });
+    else if (routeWorld()) items.push({ label: 'FLY WORLD '+routeWorld(), action: 'continue' });
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
+    items.push({ label: 'SHIP HANGAR', action: 'hangar' });
     items.push({ label: 'GAME MODES', action: 'modes' });   // Level Select, Endless, Hard Mode.
-    items.push({ label: 'SPACE BACKGROUNDS', action: 'photos' });   // Opens the gallery.
+    items.push({ label: 'SPACE GALLERY', action: 'photos' });   // Opens the gallery.
   }
   ctx.textAlign = 'center';
-  let px = Math.min(22, canvas.width / 30, canvas.height / 40);
-  // Short screens (computers) with a long menu: the scores and menu get a
-  // little smaller so they all fit under the logo.
-  // If that's not enough, the board shows just the top score.
-  let rows = 3;
-  const need = (p) => (p * 2.2 + rows * p * 1.75 + Math.round(p * 1.25) * 2.4 * items.length + p * 0.7) * 1.1;
-  const room = canvas.height - (showPitch() ? 140 * (G.viewScale || 1) : 120) - (promptY() + px * 1.5);
-  if (need(px) > room) rows = 1;
-  if (need(px) > room) px = Math.max(px * 0.55, px * room / need(px));
-  // Placed lower, with room above (the logo and photo) and below (the button).
-  const btnTop = canvas.height - 100 - 30 - 60;
-  let y = promptY() + Math.max(px * 4, (btnTop - promptY()) * 0.2);
-  // On short screens (computers), raise the scores so the menu still fits under them.
-  const ms0 = Math.round(px * 1.25);
-  const block = px * 2.2 + rows * px * 1.75 + ms0 * 2.4 * items.length + ms0 * 0.5;
-  y = Math.max(promptY() + px * 1.5, Math.min(y, canvas.height - 120 - block));
-  // The top 3 (initials and scores), always three rows so nothing shifts.
-  // (While asking about photos on a new game, the question takes their place.)
-  if (G.photoAsk) y += px * 2.5; else y += drawBoard(canvas.width / 2, y, px, -1, rows);
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `${Math.round(px * 0.8)}px "Arcade", monospace`;
-  G.menuItems = items;
+  const reserve = showPitch() ? 106 * (G.viewScale || 1) : 56;
+  const bottom=canvas.height-reserve;
+  const center=canvas.width/2;
+  const portrait=canvas.height>canvas.width;
+  const start=portrait ? promptY()+Math.max(46,canvas.height*.052) : Math.min(promptY()+18,bottom-canvas.height*.32);
+  const spacing=portrait && canvas.height>canvas.width*1.5 ? 3.26 : 2.86;
+  const room=bottom-start;
+  const maxPx=Math.min(23,canvas.width/25,canvas.height/36);
+  const rows=room/(9+items.length*spacing+2)>=maxPx*.72?3:1;
+  const units=3.4+rows*1.75+items.length*spacing+2;
+  const px=Math.max(7,Math.floor(Math.min(maxPx,room/units)));
+  const ms=Math.round(px*1.24),step=px*spacing;
+  const panelH=px*(3.4+rows*1.75);
+  const panelW=Math.min(canvas.width*.9,px*20.8);
+  const y=start+Math.max(0,room-units*px)*.36;
+  if(!G.photoAsk){
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(center-panelW/2,y,panelW,panelH,px*.85);
+    ctx.fillStyle='rgba(4,8,27,.91)';ctx.fill();
+    ctx.shadowBlur=px*.6;ctx.shadowColor='#ff53b6';
+    ctx.strokeStyle='#69ecff';ctx.lineWidth=Math.max(2,px*.105);ctx.stroke();
+    ctx.restore();
+    drawBoard(center,y+px*1.32,px,-1,rows);
+  }
+  ctx.textBaseline='alphabetic';
+  G.menuItems=items;
   if (!(G.menuSel >= 0 && G.menuSel < items.length)) G.menuSel = 0;
-  const ms = Math.round(px * 1.25), step = ms * 2.4;
-  G.menuMs = ms;   // (The burst draws the word at this size.)
-  // Right under the scores, but never down into the black bar at the bottom.
-  const reserve = showPitch() ? 140 * (G.viewScale || 1) : 120;   // Room for the full game button.
-  const top = Math.min(y + ms * 2.4, canvas.height - reserve - step * (items.length - 1) - ms * 0.5);
+  G.menuMs=ms;
+  const top=y+panelH+px*2;
   if (G.photoAsk && !G.menuBurst) {
     // The question, small, just above the choices.
     const qs = Math.max(9, Math.round(ms * 0.6));
     ctx.save();
     ctx.font = `${qs}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    arcadeText('NEW GAME: YOUR LEVEL PHOTOS?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
+    arcadeText('NEW GAME: YOUR LEVEL SKIES?', canvas.width / 2, top - step * 0.75, '#9ff0ff');
     ctx.restore();
   }
   const hue = (G.frameCount || 0) % 360;
   const now = performance.now(), burst = G.menuBurst;
   G.menuRects = [];
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let badgeRect=null;
   items.forEach((it, i) => {
-    const yy = top + i * step;
+    const gallery=it.action==='photos';
+    const yy = top + i * step + (gallery?px*.95:0);
     ctx.font = `${ms}px "Arcade", monospace`;
-    const w = ctx.measureText(it.label).width;
-    G.menuRects.push({ x: canvas.width / 2 - w / 2 - ms, y: yy - step * 0.45, w: w + ms * 2, h: step * 0.9, i });
+    const w = gallery ? Math.min(px*19.6,canvas.width*.82) : ctx.measureText(it.label).width;
+    G.menuRects.push({ x: canvas.width / 2 - w / 2 - ms, y: yy - (gallery ? w*.105 : step*.45), w: w + ms * 2, h: gallery ? w*.21 : step*.9, i });
     let alpha = 1;
     if (burst) {
       if (burst.i === i) return;                                       // Already burst into pixels.
       alpha = Math.max(0, 1 - (now - burst.t0) / 250);                 // The other choice fades out quickly.
       if (alpha <= 0) return;
     } else if (!G.touchMode && items.length > 1 && i !== G.menuSel) alpha = 0.45;
-    // The gallery: same font and size, but steady chrome (it opens somewhere else).
-    if (it.action === 'photos') { drawChromeWord(it.label, yy, ms, alpha, i); it.y = yy; return; }
-    drawShinyWord(it.label, yy, ms, hue, i, alpha);
+    if(gallery){
+      const selected=G.touchMode||i===G.menuSel;
+      badgeRect={x:center,y:yy,width:w,opacity:burst?alpha:selected?1:.87};
+      galleryBadge(ctx,center,yy,w,it.label,now,burst?alpha:selected?1:.87);
+    }else drawShinyWord(it.label,yy,ms,hue,i,alpha);
     it.y = yy;
   });
   if (burst) drawMenuBurst(now);
@@ -166,6 +176,7 @@ export function drawTitleScreen() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   // The whole screen fades in as one piece once it's ready.
   const fadeIn = Math.min(1, (performance.now() - G.titleReady) / 700);
+  placeGalaxy(canvas,G.starting?null:badgeRect,fadeIn*(badgeRect?.opacity||0));
   if (fadeIn < 1) {
     ctx.save(); ctx.globalAlpha = 1 - fadeIn; ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
@@ -228,7 +239,7 @@ function drawTitlePhoto() {
     : Math.max(canvas.width / iw, canvas.height / ih);
   const w = iw * scale, h = ih * scale;
   const x = (canvas.width - w) / 2;
-  const y = upright ? canvas.height * 0.36 - h / 2 : (canvas.height - h) / 2;
+  const y = upright ? canvas.height * 0.225 - h / 2 : (canvas.height - h) / 2;
   // Normally the photo is ready when the screen fades in. If it arrived
   // late (slow connection), it fades in softly instead of popping.
   if (!ready) { photo = { x, y, w, h }; return; }
@@ -238,12 +249,6 @@ function drawTitlePhoto() {
   ctx.drawImage(img, x, y, w, h);
   ctx.globalAlpha = 1;
   photo = { x, y, w, h };
-  if (upright) {
-    // Cover the small photo credit printed in the bottom corner (on wider
-    // screens it's off the edge or under the black bar at the bottom).
-    ctx.fillStyle = 'black';
-    ctx.fillRect(x + w * 0.55, y + h * 0.94, w * 0.45, h * 0.06);
-  }
 }
 
 // The STARHALT logo: 80s chrome letters (a blue sky top, a hard horizon, a
@@ -287,7 +292,7 @@ function drawLogo() {
   ctx.restore();
   if (!logoCache || logoCache.size !== size) logoCache = buildLogo(size);
   const L = logoCache;
-  const baseY = promptY() - 60;
+  const baseY = canvas.height>canvas.width ? canvas.height*.225 + canvas.width*.008 : promptY()-60;
   const x0 = canvas.width / 2 - L.cx, y0 = baseY - L.base;
   ctx.drawImage(L.c, x0, y0);
 
@@ -309,11 +314,10 @@ function drawLogo() {
 
 }
 
-// Height of the "Tap to defend" line. On phones it sits in the dark lower
-// part of Saturn, with STARHALT just above; on computers it stays where it
-// always was.
+// Keep the sound prompt below Saturn's outer rings, independent of logo placement.
 function promptY() {
   const upright = canvas.height > canvas.width;
+  if (upright) return canvas.height*.225 + canvas.width*.166 + Math.max(39,canvas.height*.052);
   if (photo && (G.touchMode || upright)) {
     return photo.y + photo.h * (upright ? 0.68 : 0.64); // A bit higher when sideways.
   }
@@ -345,11 +349,11 @@ export function drawShinyWord(label, y, size, hue, index, alpha) {
   c.globalCompositeOperation = 'source-over';
   c.font = `${size}px "Arcade", monospace`;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, `hsl(${hue}, 100%, 62%)`);
-  g.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 62%)`);
-  g.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 62%)`);
-  c.fillStyle = g;
+    const g = c.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, `hsl(${hue}, 100%, 62%)`);
+    g.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 62%)`);
+    g.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 62%)`);
+    c.fillStyle = g;
   c.fillText(label, cx, H / 2);
   // The light: crosses every 3.5 seconds, the second word a little after the first.
   const phase = ((performance.now() / 1000 + index * 0.6) % 3.5) / 3.5;
@@ -482,39 +486,4 @@ export function animate() {
     G.frameCount++;
     requestAnimationFrame(animate);
   }
-}
-
-// A menu word in the logo's chrome (blue sky over a gold horizon), with a
-// pink glow and the same light sweep as the other words. Shrinks a little if
-// it's wider than the screen.
-const chromeCanvas = document.createElement('canvas');
-function drawChromeWord(label, y, size0, alpha, index) {
-  const W = canvas.width, cx = W / 2;
-  ctx.save(); ctx.font = `${size0}px "Arcade", monospace`;
-  const w0 = ctx.measureText(label).width; ctx.restore();
-  const size = Math.round(Math.min(size0, size0 * (W * 0.9) / w0));
-  const H = Math.ceil(size * 2);
-  const stops = [[0, '#285ac8'], [0.3, '#aadcff'], [0.48, '#ffffff'], [0.52, '#3c1e28'], [0.64, '#c85a28'], [0.86, '#ffd278'], [1, '#fffadc']];
-  const glow = '#ff2ec8';
-  ctx.save(); ctx.globalAlpha = alpha;
-  ctx.font = `${size}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const d = Math.max(2, Math.round(size / 8));
-  ctx.fillStyle = '#000'; ctx.fillText(label, cx + d, y + d);
-  ctx.lineJoin = 'round'; ctx.strokeStyle = glow;
-  [[size * 0.5, 0.08], [size * 0.3, 0.14], [size * 0.15, 0.25]].forEach(([lw, a]) => { ctx.globalAlpha = alpha * a; ctx.lineWidth = lw; ctx.strokeText(label, cx, y); });
-  ctx.restore();
-  if (chromeCanvas.width !== W || chromeCanvas.height !== H) { chromeCanvas.width = W; chromeCanvas.height = H; }
-  const c = chromeCanvas.getContext('2d');
-  c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
-  c.font = `${size}px "Arcade", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(0, H / 2 - size * 0.5, 0, H / 2 + size * 0.5);
-  stops.forEach(([o, col]) => g.addColorStop(o, col));
-  c.fillStyle = g; c.fillText(label, cx, H / 2);
-  const phase = ((performance.now() / 1000 + index * 0.6) % 3.5) / 3.5;
-  const sx = -W * 0.3 + phase * W * 2.2;
-  c.globalCompositeOperation = 'source-atop';
-  const band = c.createLinearGradient(sx - size * 1.6, 0, sx + size * 1.6, 0);
-  band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(0.5, 'rgba(255,255,255,0.9)'); band.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = band; c.fillRect(0, 0, W, H);
-  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(chromeCanvas, 0, Math.round(y - H / 2)); ctx.restore();
 }

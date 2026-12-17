@@ -88,13 +88,15 @@ export class Sfx {
 
 // Music fades. iPhones ignore an <audio> element's volume setting, so music
 // is routed through a Web Audio volume control that works everywhere.
-const musicGains = new Map();
+const musicGains = new Map(), impactGains=new WeakMap();
 export function gainFor(el) {
   if (!ctx) return null;
   if (!musicGains.has(el)) {
     try {
       const gain = ctx.createGain();
-      ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination);
+      const duck=ctx.createGain();
+      ctx.createMediaElementSource(el).connect(gain).connect(duck).connect(ctx.destination);
+      impactGains.set(el,duck);
       musicGains.set(el, gain);
     } catch (e) {
       musicGains.set(el, null);
@@ -157,7 +159,7 @@ export function arrival() {
 }
 export function chime(kind) {
   if (!ctx || ctx.state !== 'running') return;
-  const notes = CHIMES[kind] || CHIMES.shield;
+  const notes = kind==="surge"?[[98,0],[196,.035],[392,.08],[784,.13],[587,.21]]:CHIMES[kind] || CHIMES.shield;
   const t0 = ctx.currentTime;
   notes.forEach(([f, at]) => {
     const o = ctx.createOscillator();
@@ -190,4 +192,58 @@ export function softStart(el, to = 1, ms = 4000) {
     set(to * k * k);   // Eases in: very quiet at first.
     if (k >= 1) clearInterval(el._softTimer);
   }, 50);
+}
+
+export function duckImpact(el,final){
+  const g=impactGains.get(el)?.gain;
+  if(!g)return;
+  const now=ctx.currentTime;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value,now);
+  g.linearRampToValueAtTime(.21,now+.013);
+  g.setValueAtTime(.21,now+(final?.64:.29));
+  g.linearRampToValueAtTime(1,now+(final?1.25:.68));
+}
+
+// Short, bounded one-shots. Stopping/pausing flight never leaves a motor loop playing.
+const engineClips=new Map()
+export function engineSamples(kind,rate=44100){
+ const samples=new Float32Array(Math.round(rate*(kind==='repair'?.73:.34)))
+ let seed=1637,low=0
+ const sin=x=>Math.sin(2*Math.PI*x)
+ for(let i=0;i<samples.length;i++){
+  const t=i/rate,noise=2*((seed=seed*16807%2147483647)/2147483647)-1
+  low+=.18*(noise-low)
+  let v=0
+  if(kind==='impact'){
+   for(const delay of [0,.046]){
+    const u=t-delay
+    if(u>=0)v+=(delay?.37:1)*(.48*low*Math.exp(-u*23)+.15*noise*Math.exp(-u*77)+
+     .18*sin(115*u+1.6*(1-Math.exp(-58*u)))*Math.exp(-u*23)+
+     (.06*sin(741*u)+.046*sin(1269*u)+.023*sin(2164*u))*Math.exp(-u*16))
+   }
+  }else if(kind==='sputter'){
+   for(const delay of [0,.07,.166]){
+    const u=t-delay
+    if(u>=0)v+=(.12*sin(79*u+.9*(1-Math.exp(-35*u)))+.23*low)*Math.exp(-u*32)
+   }
+  }else{
+   for(const [start,f] of [[0,440],[.105,660],[.21,880]]){
+    const u=t-start
+    if(u>=0)v+=.105*sin(f*u)*Math.min(1,u*100)*Math.exp(-u*7)
+   }
+  }
+  samples[i]=v*Math.min(1,i/55,(samples.length-i)/450)
+ }
+ return samples
+}
+export function engineSound(kind){
+ if(!ctx||ctx.state!=='running'||document.hidden)return
+ if(!engineClips.has(kind)){
+  const samples=engineSamples(kind,ctx.sampleRate)
+  const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate)
+  buffer.copyToChannel(samples,0);engineClips.set(kind,buffer)
+ }
+ const node=ctx.createBufferSource();node.buffer=engineClips.get(kind)
+ node.connect(ctx.destination);node.start()
 }

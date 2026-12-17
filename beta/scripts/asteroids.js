@@ -1,10 +1,13 @@
+import {registerImpact} from './engineDamage.js'
+import {shieldRadius} from './ship.js?v=202612140703';
+import {collision} from '/space-game/beta/plasma.js';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { targetRadius } from './config.js?v=202612140703';
 import { asteroidImages, satelliteImage } from './images.js?v=202612140703';
 import { flashTarget, loseLife } from './player.js?v=202612140703';
-import { gameOver } from './screens.js?v=202612140703';
+import {destroyShip} from './destruction.js';
 import { rocketHitSound } from './sounds.js?v=202612140703';
 import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { hurtEffect } from './effects.js?v=202612140703';
@@ -129,6 +132,39 @@ export function spawnComet() {
   });
 }
 
+// Level 22. Staggered fragments and hot cores drift across the scout's path.
+export function spawnEscortWave(n,progress){
+ const W=canvas.width,count=Math.min(16,Math.max(9,Math.round(W/78)))+Math.floor(progress*5)
+ const drift=n%2?1.25:-1.25
+ for(let i=0;i<count&&G.asteroids.length<52;i++){
+  const core=i%4===0,radius=core?26:12+Math.random()*7
+  addObject({kind:'meteor',escort:true,radius,maxHits:core?3:1,
+   speed:(5.8+Math.random()*1.8+progress*1.4)*Math.max(.75,canvas.height/1600),
+   x:W*(i+.22+Math.random()*.56)/count,y:-40-((i*127+n*51)%420),
+   vx:drift*(.65+Math.random()*.5),rotationSpeed:.025*(i%2?1:-1),
+   image:core?art.molten:art.rocks[i%3]})
+ }
+}
+function intercepted(a,r){
+ const m=G.mission,f=m?.field
+ if(!f?.active||G.paused||G.levelAdvancing||G.wreck)return false
+ const shield=[f,...(f.ships||[]).filter(s=>s.fly>=.86)].find(s=>
+  (a.x-s.x)**2+(a.y-s.y)**2<=(s.r+r)**2)
+ if(!shield)return false
+ const angle=Math.atan2(a.y-shield.y,a.x-shield.x)
+ shield.hit={angle,start:m.time}
+ // A cluster still breaks up, but cannot keep a wingman offline indefinitely.
+ if(shield!==f&&m.time>=(shield.rearm??0)){
+  shield.rearm=m.time+1.5
+  shield.cd=Math.max(shield.cd,.8)
+ }
+ for(let i=0;i<8&&f.sparks.length<96;i++){
+  const theta=angle+(i-3.5)*.42,dist=44+(i*47)%71
+  f.sparks.push({x:shield.x+shield.r*Math.cos(angle),y:shield.y+shield.r*Math.sin(angle),
+    dx:dist*Math.cos(theta),dy:dist*Math.sin(theta),age:0,col:i%3?'#b0ffec':'#ffcc7c'})
+ }
+ return true
+}
 // A meteor shower: a wave of small, fast rocks all falling the same way.
 export function spawnShower() {
   const drift = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5);
@@ -180,6 +216,7 @@ export function updateAsteroids(deltaTime) {
     asteroid.y += asteroid.speed * deltaTime; // Move the asteroid downwards.
     asteroid.x += asteroid.vx * deltaTime;
 
+    if(deltaTime>0&&intercepted(asteroid,asteroid.radius))return false
     // Update rotation.
     asteroid.rotation += asteroid.rotationSpeed * deltaTime;
 
@@ -222,11 +259,12 @@ export function updateEnemyShots(deltaTime) {
     shot.y += shot.vy * deltaTime;
     if (shot.x < -20 || shot.x > canvas.width + 20 || shot.y < -20 || shot.y > canvas.height + 20) return false;
 
+    if(deltaTime>0&&intercepted(shot,6))return false
     // Glowing bolt: faint wide circle, bright core (pre-drawn).
     drawCentered(ctx, shotSprite(shot.color), shot.x, shot.y);
 
-    if (!G.isGameOver && performance.now() >= (G.safeUntil || 0) && Math.hypot(shot.x - G.targetX, shot.y - G.targetY) < targetRadius + 6) {
-      hurtRocket(10);
+    if (!G.isGameOver && (G.shield || performance.now() >= (G.safeUntil || 0)) && Math.hypot(shot.x - G.targetX, shot.y - G.targetY) < (G.shield?shieldRadius():targetRadius) + 6) {
+      hurtRocket(10,shot);
       return false;
     }
     return true;
@@ -234,17 +272,22 @@ export function updateEnemyShots(deltaTime) {
 }
 
 // Something hit the rocket: boss levels take health, other levels a life.
-export function hurtRocket(healthDamage) {
+export function hurtRocket(healthDamage,obj) {
+  if (G.wreck || G.isGameOver || (!G.shield && performance.now() < (G.safeUntil || 0))) return;
+  if(G.mission?.field?.active)return
   if (G.levelAdvancing && !G.bossAsteroid) return; // Between levels nothing hurts.
-  if (shieldBlocks()) return; // The shield takes it.
+  if(!G.shield) collision(G.targetX,G.targetY,obj,false,obj?.kind||'rock');
+  if (shieldBlocks(obj)) return; // The shield takes it.
   G.levelHitFree = false;
   if (isBossLevel(G.currentLevel)) {
     G.rocketHealth = Math.max(G.rocketHealth - healthDamage, 0);
+    if (G.rocketHealth <= 0) return destroyShip(true);
+    registerImpact(obj);
     rocketHitSound.currentTime = 0;
     rocketHitSound.play().catch(() => {});
     flashTarget();
     hurtEffect();
-    if (G.rocketHealth <= 0) gameOver();
+
   } else {
     loseLife();
   }
@@ -277,7 +320,16 @@ function drawComet(c) {
     h.beginPath(); h.arc(w / 2, w / 2, r * 1.5, 0, Math.PI * 2); h.fillStyle = 'rgba(150, 210, 255, 0.3)'; h.fill();
     h.beginPath(); h.arc(w / 2, w / 2, r, 0, Math.PI * 2); h.fillStyle = '#dff4ff'; h.fill();
   });
-  drawCentered(ctx, head, c.x, c.y);
+  if(!art.ice.naturalWidth){drawCentered(ctx,head,c.x,c.y);return}
+  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(Math.atan2(-c.speed,-c.vx))
+  for(let i=-2;i<=2;i++){
+    const u=i*r*.29
+    const g=ctx.createLinearGradient(0,0,len,0)
+    g.addColorStop(0,'#e7faff');g.addColorStop(1,'#76baff00')
+    ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,u)
+    ctx.quadraticCurveTo(len*.36,u*1.7,len*(.94-.12*Math.abs(i)),u*.5);ctx.stroke()
+  }
+  ctx.rotate(c.x*.006);ctx.drawImage(art.ice,-r,-r,2*r,2*r);ctx.restore()
 }
 
 // Armed satellite's blinking red light (pre-drawn).
@@ -300,7 +352,14 @@ export function drawAsteroid(asteroid) {
   } else if (asteroid.kind === 'meteor' || asteroid.kind === 'thrown' || asteroid.kind === 'shard') {
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255, 170, 60, 0.35)';
+    if(asteroid.escort){
+      const a=asteroid,l=15
+      const g=ctx.createLinearGradient(a.x,a.y,a.x-a.vx*l,a.y-a.speed*l)
+      g.addColorStop(0,'#ffd681e6');g.addColorStop(.3,'#ff935799');g.addColorStop(1,'#fd604000')
+      ctx.strokeStyle=g;ctx.lineWidth=a.radius*.72
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-a.vx*l,a.y-a.speed*l);ctx.stroke()
+    }
+    ctx.strokeStyle=asteroid.escort?'#ffb04448':'rgba(255,170,60,.35)';
     ctx.lineWidth = asteroid.radius;
     ctx.beginPath();
     ctx.moveTo(asteroid.x, asteroid.y);
@@ -360,14 +419,14 @@ export function drawAsteroid(asteroid) {
  * Check if the target collides with any asteroids.
  */
 export function checkTargetCollision() {
-  if (performance.now() < (G.safeUntil || 0)) return; // Just lost a life (or the shield just broke).
+  if (!G.shield && performance.now() < (G.safeUntil || 0)) return; // Just lost a life (or the shield just broke).
   for (const asteroid of G.asteroids) {
     if (asteroid.isDestroyed) continue;
-    if (Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < asteroid.radius * 0.85 + targetRadius) {
+    if (Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < (G.shield ? asteroid.radius + shieldRadius() : asteroid.radius*.85 + targetRadius)) {
       asteroid.isDestroyed = true; // Destroy the asteroid after collision.
-      createExplosion(asteroid.x, asteroid.y, asteroid.radius, 15, 25);
+      if(G.shield || isBossLevel(G.currentLevel)) createExplosion(asteroid.x, asteroid.y, asteroid.radius, 15, 25);
       if (asteroid.kind === 'mine') explodeMine(asteroid);
-      hurtRocket(15);
+      hurtRocket(15,asteroid);
       return; // One hit at a time.
     }
   }

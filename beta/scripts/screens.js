@@ -1,3 +1,4 @@
+import {shipSize as launchSize} from './ship.js?v=202612140703';
 // Game over and the victory celebration.
 import { showStory } from './story.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
@@ -6,15 +7,15 @@ import { fadeMusic } from './sfx.js?v=202612140703';
 import { APP_STORE_URL } from './edition.js?v=202612140703';
 import { openPitch, showPitch } from './pitch.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
-import { playTitleMusic } from './audio.js?v=202612140703';
+import { stopTitleMusic } from './audio.js?v=202612140703';
 import { canvas, ctx, fitFont } from './canvas.js?v=202612140703';
-import { drawCover } from './effects.js?v=202612140703';
+import {paintEarth,preloadRoute} from './homecoming.js?v=45';
 import { fireCooldown } from './config.js?v=202612140703';
 import { shipImages } from './art.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { highScore, saveScore } from './progress.js?v=202612140703';
 import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140703';
-import { drawBankedShip } from './player.js?v=202612140703';
+
 import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140703';
 
 // ===========================
@@ -189,30 +190,43 @@ export function checkGameOver() {
   }
 }
 
-// The victory background video: the celebration part of the original clip,
-// trimmed and compressed (8 MB instead of 32 MB) so it's ready on phones.
-// Starts downloading when the boss level begins.
-let victoryVideo = null;
-export function preloadVictoryVideo() {
-  if (!victoryVideo) {
-    victoryVideo = document.createElement("video");
-    victoryVideo.style.display = "none"; // Drawn onto the canvas instead.
-    victoryVideo.src = "assets/video/victory.mp4";
-    victoryVideo.loop = true;
-    victoryVideo.muted = true;
-    victoryVideo.playsInline = true; // iPhones only play video inline with this.
-    victoryVideo.setAttribute("playsinline", "");
-    victoryVideo.preload = "auto";
-    victoryVideo.addEventListener("error", () => console.error("Failed to load the video."));
-    document.body.appendChild(victoryVideo);
-    victoryVideo.load();
+let victorySky,flight
+export function preloadVictorySky(){
+ preloadRoute();
+ if(!victorySky){
+  victorySky=new Image()
+  victorySky.src='/space-game/assets/video/orbit.webp'
+  flight=document.createElement('video')
+  flight.loop=true
+  flight.muted=true
+  flight.defaultMuted=true
+  flight.playsInline=true
+  flight.setAttribute('playsinline','')
+  flight.preload='auto'
+  flight.setAttribute('aria-hidden','true')
+  flight.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1'
+  document.body.prepend(flight)
+  for(const [ext,type] of [['mp4','video/mp4'],['webm','video/webm']]){
+    const source=document.createElement('source')
+    source.type=type
+    source.src='/space-game/assets/video/orbit.'+ext
+    flight.append(source)
   }
-  return victoryVideo;
+  if(flight.requestVideoFrameCallback){
+    const track=(_,meta)=>{
+      flight.decodedFrame=meta.presentedFrames;
+      flight.requestVideoFrameCallback(track);
+    };
+    flight.requestVideoFrameCallback(track);
+  }
+  flight.load()
+ }
+ return victorySky
 }
 
 // The words build one at a time, so the win lands as a moment:
-// CONGRATULATIONS, then EARTH IS SAFE, THANKS TO YOU, PILOT, then
-// YOU'RE THE HERO and the final score. One simple hint sits at the bottom
+// CONGRATULATIONS, then EARTH IS SAFE, DARK STAR DEFEATED, then
+// the victory lap and the final score. One simple hint sits at the bottom
 // until the player fires their first celebration shot, then it fades away.
 let victoryStart = 0, victoryNewBest = false;
 function fadeIn(t, at, dur = 0.8) { return Math.max(0, Math.min(1, (t - at) / dur)); }
@@ -240,20 +254,17 @@ export function drawShinyLine(m, x, y, alpha, scale, W, size = 76) {
 
 // ---------------------------------------------------------------------------
 // The victory lap: the STARHALT sweeps a big loop around the screen trailing a
-// rainbow streak while fireworks go off, then settles. The final score counts
+// blue-white streak while fireworks go off, then settles. The final score counts
 // up arcade-style, and a new high score slams in big, overshoots and settles.
 // ---------------------------------------------------------------------------
-const LAP_START = 10.2, LAP_TIME = 4.6;
-const LAP_PATH = [[-0.15, 1.05], [0.15, 0.7], [0.3, 0.3], [0.62, 0.16], [0.86, 0.38], [0.72, 0.66], [0.42, 0.62], [0.36, 0.42], [0.5, 0.3], [0.5, 0.74]];
-let lapTrail = [], lapSparks = [], lapNextBurst = 0, lapSlammed = false, lapTicks = 0;
-function catmull(p, u) {
-  const n = p.length - 1, f = Math.min(n - 1e-6, Math.max(0, u * n)), i = Math.floor(f), k = f - i;
-  const P = (j) => p[Math.max(0, Math.min(n, j))];
-  const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
-  const q = (x0, x1, x2, x3) => 0.5 * (2 * x1 + (-x0 + x2) * k + (2 * x0 - 5 * x1 + 4 * x2 - x3) * k * k + (-x0 + 3 * x1 - 3 * x2 + x3) * k * k * k);
-  return [q(a[0], b[0], c[0], d[0]), q(a[1], b[1], c[1], d[1])];
+let finale = {};
+const LAP_START = 0, SCORE_START = 16;
+let lapSparks = [], lapNextBurst = 0, lapSlammed = false, lapTicks = 0;
+function ease(t,a,b){
+  const v=Math.max(0,Math.min(1,(t-a)/(b-a)));
+  return v*v*v*(10+v*(-15+6*v));
 }
-const SPARK_COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
+const SPARK_COLORS = ['255, 190, 80', '255, 223, 150', '90, 200, 255', '220, 243, 255'];
 function lapBurst(W, H, x, y, n = 40) {
   // Bursts stay clear of the score in the middle of the screen.
   x = x ?? W * (0.1 + Math.random() * 0.8);
@@ -264,10 +275,27 @@ function lapBurst(W, H, x, y, n = 40) {
     lapSparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
   }
 }
+// Axial roll. Project the wing plane and give the central fuselage
+// a rounded cross section so it retains depth when seen edge-on.
+const bellies=new WeakMap();
+function belly(img){
+  if(bellies.has(img))return bellies.get(img);
+  const layer=document.createElement('canvas');
+  layer.width=img.naturalWidth;layer.height=img.naturalHeight;
+  const g=layer.getContext('2d');
+  g.drawImage(img,0,0);
+  g.globalCompositeOperation='source-atop';
+  g.fillStyle='#09152899';g.fillRect(0,0,layer.width,layer.height);
+  g.scale(layer.width,layer.height);
+  g.fillStyle='#8497af';g.fillRect(.487,.25,.026,.49);
+  g.fillStyle='#ffcb76';
+  for(const x of [.32,.66])g.fillRect(x,.54,.02,.17);
+  bellies.set(img,layer);return layer;
+}
 function drawVictoryLap(lt, W, H) {
-  const img = shipImages[5];
+  const img = shipImages[(G.shipMark || 6)-1] || shipImages[5];
   // Fireworks throughout.
-  if (lt >= lapNextBurst && lt < LAP_TIME + 6) { lapBurst(W, H); lapNextBurst = lt + 0.45 + Math.random() * 0.35; }
+  if (lt >= 6.1 && lt >= lapNextBurst && lt < 15.6) { lapBurst(W, H); lapNextBurst = lt + 0.45 + Math.random() * 0.35; }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   lapSparks = lapSparks.filter((p) => {
@@ -276,47 +304,42 @@ function drawVictoryLap(lt, W, H) {
     drawGlow(ctx, glowSprite(p.color, 0.9), p.x, p.y, 7 * p.life + 3, Math.min(0.9, p.life * 1.2));
     return true;
   });
-  // The ship's position: along the lap, then hovering with a gentle bob.
-  const u = Math.max(0, Math.min(1, lt / LAP_TIME));
-  const e = u < 1 ? u * u * (3 - 2 * u) : 1;
-  let [nx, ny] = catmull(LAP_PATH, e);
-  if (u >= 1) ny += Math.sin(lt * 2) * 0.006;
-  G.victoryReady = u >= 1;
+  const nx=.5,ny=.735-.116*ease(lt,0,2.8)+.108*ease(lt,2.8,6.2);
+  const bob=H*.005*Math.sin(lt*1.55)*ease(lt,3,6);
+  G.victoryReady = lt + LAP_START >= SCORE_START;
+  const pitch=ease(lt,.04,.88),from=finale.launch;
   let x = nx * W, y = ny * H, tilt = 0;
+  if(from && pitch<1){
+    x+=(from.x*W-x)*(1-pitch);
+    y+=(from.y*H-y)*(1-pitch);
+  }
   if (G.victoryReady) {
     // Now the player flies it: it glides toward the finger (or arrow keys).
     const vs = G.victoryShip || (G.victoryShip = { x, y, tx: x, ty: y, tilt: 0 });
     // It can roam the lower part of the screen, but not up into the score.
     vs.tx = Math.max(W * 0.08, Math.min(W * 0.92, vs.tx));
     vs.ty = Math.max(H * 0.56, Math.min(H * 0.88, vs.ty));
-    const step = (vs.tx - vs.x) * 0.18;
+    const dt=Math.min(.07,Math.max(0,lt-(vs.time??lt)));
+    vs.time=lt;
+    const gain=1-Math.exp(-11*dt);
+    const step=(vs.tx-vs.x)*gain;
     vs.x += step;
-    vs.yy = (vs.yy ?? y) + (vs.ty - (vs.yy ?? y)) * 0.18;
-    vs.tilt += (Math.max(-0.26, Math.min(0.26, step * 0.025)) - vs.tilt) * 0.2;
-    x = vs.x; y = vs.yy + Math.sin(lt * 2) * H * 0.006; tilt = vs.tilt;
+    vs.yy = (vs.yy ?? y) + (vs.ty - (vs.yy ?? y)) * gain;
+    vs.tilt += (Math.max(-0.26, Math.min(0.26, (vs.tx-vs.x)*.005)) - vs.tilt) * gain;
+    x = vs.x; y = vs.yy; tilt = vs.tilt;
   }
-  // Rainbow streak behind it.
-  // 8 set colors, so each glow is only drawn once.
-  if (lt >= 0) { lapTrail.push({ x, y, hue: Math.floor(((lt * 160) % 360) / 45) * 45 }); if (lapTrail.length > 70) lapTrail.shift(); }
-  lapTrail.forEach((p, i) => {
-    const k = i / lapTrail.length;
-    drawGlow(ctx, glowSprite(`${hslRgb(p.hue)}`, 0.9), p.x, p.y + 40, 10 + k * 22, k * (u >= 1 ? Math.max(0, 1 - (lt - LAP_TIME) * 0.5) : 1));
-  });
+  y+=bob;
   ctx.restore();
-  if (lt >= 0 && img.complete && img.naturalWidth) {
-    const prev = catmull(LAP_PATH, Math.max(0, e - 0.01));
-    const ang = u < 1 ? Math.atan2((ny - prev[1]) * H, (nx - prev[0]) * W) + Math.PI / 2 : 0;
-    const h = Math.min(H * 0.16, 190), w = h * img.naturalWidth / img.naturalHeight;
-    if (G.victoryShip) Object.assign(G.victoryShip, { y, h });
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(ang);
-    drawGlow(ctx, glowSprite('255, 170, 60', 0.9), 0, h * 0.45, 26 + Math.random() * 6, 0.9);
-    drawBankedShip(img, 0, 0, w, h, tilt);   // Banks into turns: the outside wing lifts.
+  if(img.complete && img.naturalWidth){
+    let h=Math.min(H*.16,W*.244,190)*(1-.21*ease(lt,0,2.5)+.26*ease(lt,2.5,6));
+    if(from)h+=(from.h-h)*(1-pitch);
+    if(G.victoryShip)Object.assign(G.victoryShip,{y,h:h*.78});
+    ctx.save();ctx.translate(x,y);
+    drawChase(img,h*img.naturalWidth/img.naturalHeight,h,pitch,tilt,lt);
     ctx.restore();
   }
-
   // The score: counts up, then (if it's a new best) the slam.
-  const st = lt - LAP_TIME;
+  const st = lt + LAP_START - SCORE_START;
   if (st < 0) return;
   const px = Math.min(28, W / 26);
   const pad = (n) => String(Math.max(0, Math.round(n || 0))).padStart(6, '0');
@@ -329,17 +352,19 @@ function drawVictoryLap(lt, W, H) {
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.globalAlpha = Math.min(1, st / 0.4);
-  arcade('FINAL SCORE', H * 0.24, '#ff4848', px);
-  const count = Math.min(1, st / 1.6);
-  arcade(pad((G.score || 0) * (1 - Math.pow(1 - count, 3))), H * 0.24 + px * 2.4, '#ffffff', Math.round(px * 1.7));
+  victoryLabel('FINAL SCORE',H*.106,1);
+  const count=Math.min(1,st/1.6);
+  victoryTitle(pad((G.score||0)*(1-Math.pow(1-count,3))),H*.21,Math.min(W*.13,H*.118),1,st-1.25,true);
   if (count < 1 && Math.floor(st * 12) > lapTicks) { lapTicks = Math.floor(st * 12); }
   if (count >= 1) {
     const sl = st - 1.6;
-    if (!G.initialsAsked && sl > 2.6 && qualifies(G.score)) {
+    if (!finale.replay && !G.initialsAsked && sl > 2.6 && qualifies(G.score)) {
       G.initialsAsked = true;
       startInitials(G.score, (rank) => { G.victoryBoard = rank; });
     }
-    if (G.victoryBoard !== undefined) {
+    if (finale.replay) {
+      victoryLabel('DARK STAR DEFEATED',H*.315,ease(sl,0,.45));
+    } else if (G.victoryBoard !== undefined) {
       ctx.textBaseline = 'middle';
       drawBoard(W / 2, H * 0.33, px * 0.9, G.victoryBoard);
     } else if (victoryNewBest) {
@@ -348,17 +373,7 @@ function drawVictoryLap(lt, W, H) {
         lapBurst(W, H, W * 0.15, H * 0.42, 50); lapBurst(W, H, W * 0.85, H * 0.42, 50); lapBurst(W, H, W * 0.5, H * 0.56, 60);
         G.victoryFlash = 1;
       }
-      // Slams in big, overshoots, settles, then keeps a gentle pulse.
-      const k = Math.min(1, sl / 0.55);
-      const back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   // Ease-out with overshoot.
-      const scale = (3.2 - 2.2 * back) * (1 + 0.04 * Math.sin(sl * 4));
-      ctx.save();
-      ctx.translate(W / 2, H * 0.42); ctx.scale(scale, scale);
-      ctx.translate(-W / 2, -H * 0.42);
-      ctx.globalAlpha = Math.min(1, sl / 0.15);
-      ctx.shadowColor = 'rgba(255, 200, 60, 0.9)'; ctx.shadowBlur = 24;
-      arcade('NEW HI-SCORE!', H * 0.42, Math.floor(sl * 4) % 2 ? '#ffe14d' : '#ffffff', Math.round(px * 1.5));
-      ctx.restore();
+      victoryTitle('NEW HI-SCORE!',H*.35,Math.min(W*.061,H*.064),ease(sl,0,.38),sl);
     } else {
       ctx.globalAlpha = Math.min(1, sl / 0.4);
       arcade(`HI-SCORE ${pad(highScore())}`, H * 0.42, '#ffe14d', px);
@@ -371,105 +386,126 @@ function drawVictoryLap(lt, W, H) {
     G.victoryFlash = Math.max(0, G.victoryFlash - 0.08);
   }
 }
-function hslRgb(h) {
-  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
-  return `${f(0)}, ${f(8)}, ${f(4)}`;
+function victoryTitle(text,y,size,alpha,time,score=false){
+  const W=canvas.width;
+  ctx.save();ctx.globalAlpha*=alpha;
+  ctx.translate(W/2,y+size*.18*(1-alpha));
+  ctx.font=size+'px "Starhalt Bold",sans-serif';
+  const scale=Math.min(1,W*.92/ctx.measureText(text).width);
+  ctx.scale(scale,scale);
+  const span=ctx.measureText(text).width/2;
+  const g=ctx.createLinearGradient(-span,0,span,0);
+  const colors=score?['#ffbe54','#fff7ae','#fffde6','#ffca62']:['#66efff','#75afff','#c9a4ff','#ff8dd7','#ffb489','#ffed83'];
+  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+  ctx.lineJoin='round';ctx.shadowColor='#9964ff99';ctx.shadowBlur=size*.27;
+  ctx.strokeStyle='#090e2a';ctx.lineWidth=size*.13;ctx.strokeText(text,0,size*.045);
+  ctx.shadowBlur=0;ctx.fillStyle=g;ctx.fillText(text,0,0);
+  const x=span*(-1.3+2.6*ease(time,.3,2.4));
+  const shine=ctx.createLinearGradient(x-span*.21,0,x+span*.21,-size*.6);
+  shine.addColorStop(0,'#ffffff00');shine.addColorStop(.5,'#ffffffce');shine.addColorStop(1,'#ffffff00');
+  ctx.fillStyle=shine;ctx.fillText(text,0,0);
+  ctx.restore();
+}
+function victoryLabel(text,y,alpha){
+  const W=canvas.width,H=canvas.height,sz=Math.min(W*.035,H*.034,32);
+  ctx.save();ctx.globalAlpha*=alpha;ctx.font=sz+'px "Starhalt Bold",sans-serif';
+  ctx.letterSpacing=sz*.15+'px';
+  const half=ctx.measureText(text).width/2;
+  ctx.translate(W/2,y);ctx.fillStyle='#acf4ff';ctx.fillText(text,0,0);
+  for(const side of [-1,1]){
+    ctx.save();ctx.scale(side,1);ctx.translate(half+sz*.8,0);
+    const line=ctx.createLinearGradient(0,0,sz*3,0);
+    line.addColorStop(0,'#72e9ff');line.addColorStop(1,'#72e9ff00');
+    ctx.fillStyle=line;ctx.fillRect(0,-1,sz*3,2);
+    ctx.rotate(Math.PI/4);ctx.fillStyle='#ffe8a1';ctx.fillRect(-sz*.14,-sz*.14,sz*.28,sz*.28);ctx.restore();
+  }
+  ctx.restore();
+}
+function victoryAccent(text,y,age,alpha,reward=false){
+  if(age<=0||alpha<=0)return;
+  const W=canvas.width,H=canvas.height;
+  const size=Math.min(W*.053,H*.052,56);
+  const entry=ease(age,0,.82);
+  ctx.save();
+  ctx.globalAlpha=alpha*entry;
+  ctx.font=size+'px "Starhalt Bold",sans-serif';
+  ctx.letterSpacing=(size*(.055+.185*(1-entry)))+'px';
+  const span=ctx.measureText(text).width*.5;
+  const scale=Math.min(1,W*.407/span);
+  ctx.translate(W/2,H*y+size*.55*(1-entry));
+  ctx.scale(scale,scale);
+  const color=ctx.createLinearGradient(0,-size*.45,0,size*.43);
+  const palette=reward?['#fffcdf','#ffe488','#ff984f']:['#efffff','#8dfaff','#609fff'];
+  palette.forEach((c,i)=>color.addColorStop(i*.5,c));
+  ctx.lineJoin='round';
+  ctx.lineWidth=size*.105;ctx.strokeStyle='#070e28';
+  ctx.shadowBlur=size*.35;ctx.shadowColor=reward?'#ff963690':'#42ccff90';
+  ctx.strokeText(text,0,0);ctx.shadowBlur=0;
+  ctx.fillStyle=color;ctx.fillText(text,0,0);
+  const sweep=ease(age,.65,2.15),x=span*(sweep*2.6-1.3);
+  const light=ctx.createLinearGradient(x-size*1.4,0,x+size*1.4,-size);
+  light.addColorStop(0,'#ffffff00');light.addColorStop(.5,'#fff');light.addColorStop(1,'#ffffff00');
+  ctx.fillStyle=light;ctx.fillText(text,0,0);
+  for(const sign of [-1,1]){
+    ctx.save();ctx.scale(sign,1);
+    ctx.translate(span+size*(.6+.45*(1-entry)),0);
+    ctx.fillStyle=palette[1];ctx.shadowColor=palette[1];ctx.shadowBlur=size*.17;
+    const r=size*(.24+.08*Math.sin(age*3));
+    ctx.beginPath();ctx.moveTo(-r,0);ctx.quadraticCurveTo(0,0,0,-r*1.45);
+    ctx.quadraticCurveTo(0,0,r,0);ctx.quadraticCurveTo(0,0,0,r*1.45);
+    ctx.quadraticCurveTo(0,0,-r,0);ctx.fill();ctx.restore();
+  }
+  ctx.restore();
 }
 
-function drawVictoryText(t, frameCount) {
-  const W = canvas.width, H = canvas.height;
+function drawVictoryText(t) {
+  const W=canvas.width,H=canvas.height;
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  // A soft dark band behind the words so they read over the video.
-  const band = ctx.createLinearGradient(0, 0, 0, H * 0.8);
-  band.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
-  band.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = band;
-  ctx.fillRect(0, 0, W, H * 0.8);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const intro=fadeIn(t,6,.8)*(1-fadeIn(t,9.35,.65));
+  const awards=fadeIn(t,10.15,.65)*(1-fadeIn(t,15.3,.7));
+  if(t>=LAP_START)drawVictoryLap(t-LAP_START,W,H);
+  if(intro>0){
+    const size=Math.min(W*.047,H*.047);
 
-  // CONGRATULATIONS!! punches in, then keeps shimmering through the colors.
-  const pop = fadeIn(t, 0, 0.5);
-  const scale = 1.6 - 0.6 * (1 - Math.pow(1 - pop, 3)) + 0.03 * Math.sin(t * 4);
-  const hue = (frameCount * 2) % 360;
-  const grad = ctx.createLinearGradient(0, 0, W, 0);
-  grad.addColorStop(0, `hsl(${hue}, 100%, 60%)`);
-  grad.addColorStop(0.5, `hsl(${(hue + 120) % 360}, 100%, 60%)`);
-  grad.addColorStop(1, `hsl(${(hue + 240) % 360}, 100%, 60%)`);
-  const words = 1 - fadeIn(t, LAP_START - 0.8, 0.8);   // Everything fades for the victory lap.
-  if (words > 0.01) {
-  ctx.globalAlpha = pop * words;
-  ctx.font = '130px "Starhalt Bold", sans-serif';
-  fitFont('CONGRATULATIONS!!', W * 0.9);
-  ctx.translate(W / 2, H * 0.27); ctx.scale(scale, scale);
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.6)'; ctx.shadowBlur = 25;
-  ctx.fillStyle = grad;
-  ctx.fillText('CONGRATULATIONS!!', 0, 0);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.shadowBlur = 0;
+    victoryTitle('CONGRATULATIONS',H*.116,Math.min(W*.075,H*.095),intro,t-6);
+    victoryAccent('YOU SAVED EARTH',.208,t-6.55,intro);
   }
-
-  // One message at a time under CONGRATULATIONS: each fades in, holds,
-  // and makes way for the next. The last one stays, with the score.
-  const MSG = [
-    { text: 'EARTH IS SAFE', top: '#ffffff', bottom: '#8fd8ff', glow: '90, 200, 255' },
-    { text: 'THANKS TO YOU, PILOT', top: '#ffffff', bottom: '#b9a4ff', glow: '170, 140, 255' },
-    { text: "YOU'RE THE HERO!!", top: '#fff4b8', bottom: '#ffae1a', glow: '255, 170, 40' },
-  ];
-  const START = 1.5, EACH = 2.8;
-  // All three lines share one size: the size the longest one fits at.
-  ctx.font = '76px "Starhalt Bold", sans-serif';
-  const longest = MSG.reduce((a, m) => (m.text.length > a.length ? m.text : a), '');
-  fitFont(longest, W * 0.88);
-  const msgSize = parseInt(ctx.font, 10);
-  MSG.forEach((m, i) => {
-    const at = START + i * EACH, last = i === MSG.length - 1;
-    let a = fadeIn(t, at, 0.5);
-    if (!last) a *= 1 - fadeIn(t, at + EACH - 0.5, 0.5);
-    a *= words;
-    if (a <= 0) return;
-    drawShinyLine(m, W / 2, H * 0.46 - (1 - a) * 20, a, last ? 1 + 0.03 * Math.sin(t * 3) : 1, W, msgSize);
-  });
-
-  // The victory lap, then the score.
-  ctx.globalAlpha = 1;
-  if (t >= LAP_START - 0.2) drawVictoryLap(t - LAP_START, W, H);
+  if(awards>0){
+    victoryLabel('CAMPAIGN COMPLETE',H*.088,awards);
+    victoryTitle('WELCOME HOME',H*.18,Math.min(W*.082,H*.087),awards,t-10.15);
+    if(finale.highlights?.includes('HARD MODE UNLOCKED'))
+      victoryAccent('HARD MODE UNLOCKED',.292,t-11,awards,true);
+  }
 
   // One simple hint, gone once they start celebrating.
   if (!G.victoryFired) G.victoryHint = G.victoryReady ? Math.min(1, (G.victoryHint || 0) + 0.04) : 0;
   else G.victoryHint = Math.max(0, (G.victoryHint || 0) - 0.04);
   if (G.victoryHint > 0) {
     const hint = G.touchMode ? 'TAP TO CELEBRATE \u00b7 DRAG TO FLY' : 'SPACE TO CELEBRATE \u00b7 ARROWS TO FLY';
-    ctx.globalAlpha = G.victoryHint * (0.6 + 0.4 * Math.sin(t * 3));
-    ctx.shadowBlur = 8;
+    ctx.globalAlpha = G.victoryHint * (.89 + .11 * Math.sin(t * 3));
     ctx.shadowBlur = 0;
-    ctx.font = `${Math.min(20, W / 34)}px "Arcade", monospace`;
-    ctx.fillStyle = '#000'; ctx.fillText(hint, W / 2 + 2, H * 0.86 + 2);
-    ctx.fillStyle = '#5fe8ff'; ctx.fillText(hint, W / 2, H * 0.86);
+    ctx.font = `${Math.min(21,W*.035,H*.031)}px "Starhalt Bold",sans-serif`;fitFont(hint,W*.9);
+    ctx.shadowBlur=6;ctx.shadowColor='#000';ctx.lineWidth=4;ctx.strokeStyle='#00102e';ctx.strokeText(hint,W/2,H*.86);
+    ctx.fillStyle = '#eefaff'; ctx.fillText(hint, W / 2, H * 0.86);
   }
   ctx.restore();
 }
 
-export async function displayVictoryScreen() {
-  victoryNewBest = saveScore() || !!G.finalNewBest; // Keep the final score.
-  victoryStart = performance.now();
+export function displayVictoryScreen(options = {}) {
+  if (G.victoryScreenActive) return;
+  finale = {...options,launch:options.replay?null:{x:G.targetX/canvas.width,y:G.targetY/canvas.height,h:launchSize().h}};
+  victoryNewBest = !options.replay && !!G.finalNewBest;
+  victoryStart = performance.now() - (options.recap ? (SCORE_START+1.8) * 1000 : 0);
   G.victoryFired = false;
-  lapTrail = []; lapSparks = []; lapNextBurst = 0; lapSlammed = false; lapTicks = 0;
+  lapSparks = []; lapNextBurst = 0; lapSlammed = false; lapTicks = 0;
   G.initialsAsked = false; G.victoryBoard = undefined; G.initials = null;
   G.victoryShip = null; G.victoryReady = false; G.victoryHint = 0;
-  if (G.victoryScreenActive) {
-    console.log("Victory screen already active. Skipping duplicate call.");
-    return;
-  }
-  console.log("Displaying victory screen...");
   G.victoryScreenActive = true;
-
-  // Stop the game music.
-  G.gameMusic.pause();
-  G.gameMusic.currentTime = 0;
-
-  // Play victory music.
-  victoryMusic.play();
+  G.gameMusic?.pause();
+  stopTitleMusic();
+  victoryMusic.currentTime = 0;
+  victoryMusic.play().catch(()=>{});
 
   // Cancel the game loop.
   if (G.gameAnimationFrameId !== null) {
@@ -477,27 +513,75 @@ export async function displayVictoryScreen() {
     console.log("Game loop paused.");
   }
 
-  // The background video, already loading since the boss level started.
-  const videoElement = preloadVictoryVideo();
-  if (videoElement.readyState >= 1) videoElement.play().catch(() => {});
-  else videoElement.addEventListener("loadedmetadata", () => videoElement.play().catch(() => {}), { once: true });
-
-  // Animate the video and text.
-  let frameCount = 0;
-
-  /**
-   * Draw the victory screen with video background and animated text.
-   */
+  const finalSky=preloadVictorySky()
+  const proceed = document.createElement('button');
+  proceed.className = 'victory-next';
+  proceed.hidden = true;
+  proceed.textContent = options.onContinue ? 'View reward' : MODE.kind === 'single' ? 'Level Select' : 'Main menu';
+  document.body.append(proceed);
+  let closed = false;
+  function playFlight(){
+    if (!options.recap && !closed && !document.hidden && flight.paused) flight.play().catch(()=>{});
+  }
+  let hiddenAt = document.hidden ? performance.now() : 0;
+  function resume(){
+    if (document.hidden) {
+      hiddenAt ||= performance.now();
+      flight.pause();
+      return;
+    }
+    if (hiddenAt) {
+      victoryStart += performance.now() - hiddenAt;
+      hiddenAt = 0;
+    }
+    playFlight();
+    if (victoryMusic.paused && !victoryMusic.ended) victoryMusic.play().catch(()=>{});
+  }
+  document.addEventListener('visibilitychange',resume);
+  canvas.addEventListener('pointerdown',resume);
+  flight.currentTime = 0;
+  playFlight();
+  proceed.onclick = () => {
+    if (closed || G.initials) return;
+    closed = true;
+    proceed.remove();
+    flight.pause(); victoryMusic.pause();
+    document.removeEventListener('visibilitychange',resume);
+    canvas.removeEventListener('pointerdown',resume);
+    const done = () => {
+      if(options.preview) {
+        const url = new URL(location.href);
+        url.searchParams.delete('victory');
+        location.replace(url);
+      } else backToTitle();
+    };
+    if (options.onContinue) options.onContinue(done); else done();
+  };
+  G.bgSpeed=0.65
+  let camera=0,lastCameraTime=0;
   function drawVictoryScreen() {
-    // Clear the canvas and draw the background video.
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawCover(videoElement); // Fill the screen without stretching.
+    if(closed)return;
+    if(document.hidden){requestAnimationFrame(drawVictoryScreen);return;}
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+    const real = (performance.now() - victoryStart) / 1000;
+    // Ease back to normal speed as the warp flash clears.
+    const elapsed=real<3?real*.5:real<4.2?1.5+(real-3)*(.5+(real-3)/4.8):real-1.8;
+    // Follow actual ship position after input smoothing, independent of FPS.
+    const target=G.victoryShip?Math.max(-1,Math.min(1,(G.victoryShip.x/canvas.width-.5)/.42)):0;
+    const dt=Math.max(0,Math.min(.1,elapsed-lastCameraTime));
+    camera+=(target-camera)*(1-Math.exp(-dt/.19));
+    lastCameraTime=elapsed;
+    paintEarth(ctx,elapsed,flight,finalSky,0,camera);
 
-    // Handle continuous input for laser angle and firing.
-    if (G.victoryShip && G.keys[37]) G.victoryShip.tx -= canvas.width * 0.012; // Arrows fly the ship.
-    if (G.victoryShip && G.keys[39]) G.victoryShip.tx += canvas.width * 0.012;
-    if (G.victoryShip && G.keys[38]) G.victoryShip.ty -= canvas.height * 0.008;
-    if (G.victoryShip && G.keys[40]) G.victoryShip.ty += canvas.height * 0.008;
+    const vs=G.victoryShip;
+    if(vs && !G.initials){
+      const dt=Math.min(.05,Math.max(0,elapsed-(vs.time??elapsed)));
+      const dx=Number(!!G.keys[39])-Number(!!G.keys[37]);
+      const dy=Number(!!G.keys[40])-Number(!!G.keys[38]);
+      const step=dt/Math.max(1,Math.hypot(dx,dy));
+      vs.tx+=dx*canvas.width*.34*step;
+      vs.ty+=dy*canvas.height*.23*step;
+    }
     if (G.keys[32]) { // Spacebar key.
       fireVictoryLaser(); // Fire lasers while spacebar is held down.
     }
@@ -514,12 +598,12 @@ export async function displayVictoryScreen() {
       const at = (p) => ({ x: laser.x0 + (laser.x1 - laser.x0) * p, y: laser.y0 + (laser.y1 - laser.y0) * p });
       const a = at(tail), b = at(head);
       const near = 1 - head; // 1 up close, 0 at the horizon.
-      const width = canvas.width * 0.018 * near + 1.5;
+      const width = Math.min(canvas.width * .008, 7) * near + 1;
 
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = `rgba(50, 255, 50, ${0.25 * near + 0.05})`; // Glow.
-      ctx.lineWidth = width * 3;
+      ctx.lineWidth = width * 2.2;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.strokeStyle = `rgba(200, 255, 200, ${0.6 * near + 0.4})`; // Bright core.
       ctx.lineWidth = width;
@@ -528,59 +612,21 @@ export async function displayVictoryScreen() {
       return true;
     });
 
-    drawVictoryText((performance.now() - victoryStart) / 1000, frameCount);
+    drawVictoryText(elapsed);
+    proceed.hidden = !!G.initials || elapsed < SCORE_START + (options.replay ? 1.7 : 4.3);
+
     drawInitials();
     // Request the next animation frame.
-    frameCount++;
     requestAnimationFrame(drawVictoryScreen);
   }
 
   // Start drawing the victory screen.
   drawVictoryScreen();
-  // Fade out music before resetting.
-  // ===========================
-  // Music Fade Out Function
-  // ===========================
-  let fadeInterval = null; // Store fade-out interval globally to manage overlapping.
-
-  function fadeOutMusic(audio, duration, callback) {
-    if (fadeInterval) clearInterval(fadeInterval); // Stop any ongoing fade-out.
-
-    const step = 0.04; // Step size for volume reduction.
-    const interval = duration / (audio.volume / step); // Time between steps.
-
-    fadeInterval = setInterval(() => {
-      if (audio.volume > 0) {
-        audio.volume = Math.max(0, audio.volume - step); // Reduce volume.
-      } else {
-        clearInterval(fadeInterval); // Stop fade-out.
-        fadeInterval = null; // Reset interval.
-        if (callback) callback(); // Call optional callback.
-      }
-    }, interval);
-  }
-
-  // Schedule music fade out and cleanup.
-  setTimeout(() => {
-    fadeOutMusic(victoryMusic, 12000, () => {
-      console.log("Music faded out.");
-    });
-    }, 55000); // Start fade out 55 seconds after victory screen starts.
-
-  // Stop and reset the flash sound.
-  flashSound.pause(); 
+  flashSound.pause();
   flashSound.currentTime = 0;
-
-  // Reset scene after victory screen (not while initials are being entered).
-  const later = (fn, ms) => setTimeout(() => (G.initials ? later(fn, 3000) : fn()), ms);
-  later(() => {
-    console.log("Resetting scene...");
-    G.victoryScreenActive = false; // Allow re-triggering if necessary.
-  playTitleMusic(); // Start title music for the next screen.
-    backToTitle(); // Reload the game.
-  }, 65000); // Reset after 65 seconds.
+  // Leave the final score available until the player chooses to continue.
+  victoryMusic.loop = false;
 }
-
 
 export function fireVictoryLaser() {
   if (G.victoryReady) G.victoryFired = true; // Hides the hint.
@@ -599,16 +645,87 @@ export function fireVictoryLaser() {
   laserSound.currentTime = 0;
   laserSound.play().catch((err) => console.error("Error playing laser sound:", err));
 
-  // Aim: the arrow keys (or a sideways drag) swing the shot left or right.
-  G.laserAngle = Math.max(-1.4, Math.min(1.4, G.laserAngle || 0));
-  const aim = Math.max(-1, Math.min(1, Math.sin(G.laserAngle || 0)));
-  const vs = G.victoryShip;
+  const vs=G.victoryShip;
+  const x=vs.noseX??vs.x;
   G.lasersOnVictoryScreen.push({
-    x0: vs.x, // From the ship's nose...
-    y0: vs.y - vs.h * 0.45,
-    x1: vs.x + (canvas.width / 2 - vs.x) * 0.25 + aim * canvas.width * 0.1, // ...up toward the horizon.
+    x0:x, x1:x, y0:vs.noseY??(vs.y-vs.h*.45),
     y1: canvas.height * 0.3,
     t: 0,
   });
   console.log("Lasers array updated:", G.lasersOnVictoryScreen);
+}
+
+// Project the deck from front to rear. The near end widens while
+// the nose recedes. Use a fixed-size texture to avoid subpixel cracks.
+const decks=new WeakMap();
+let pitching;
+function drawChase(img,w,h,p,bank,t){
+
+  const pitch=Math.cos(p*.82),depth=.248*p;
+  const height=Math.round(384*pitch);
+  const width=w*(1+.22*p);
+  const angle=-Math.PI*2*ease(t,1.48,3.38);
+  const face=Math.cos(angle),edge=Math.sin(angle);
+  const underside=face<0;
+  const source=underside?belly(img):img;
+  let deck=p===1?decks.get(source):pitching;
+  if(!deck){
+    deck=document.createElement('canvas');deck.width=deck.height=384;
+    if(p===1)decks.set(source,deck);else pitching=deck;
+  }
+  const g=deck.getContext('2d');
+  if(deck.last!==source||deck.phase!==p){
+    g.clearRect(0,0,384,384);
+    deck.phase=p;deck.last=source;
+    for(let row=0;row<height;row+=p===1?1:3){
+      const v=row/height,scale=(1-depth+2*depth*v)/(1+depth);
+      const src=v*(1+depth)/(1-depth+2*depth*v);
+      g.drawImage(source,0,src*img.naturalHeight,img.naturalWidth,img.naturalHeight/height*(p===1?1.4:3.3),
+        192*(1-scale),row,384*scale,p===1?1:3);
+    }
+  }
+  ctx.save();
+  ctx.rotate(p*(.052*Math.sin(t*.96)+bank*.53));
+  const dh=h*pitch;
+  ctx.translate(0,-h*.034*p);
+  if(G.victoryShip){
+    const m=ctx.getTransform();
+    G.victoryShip.noseX=m.e-m.c*dh*.49;
+    G.victoryShip.noseY=m.f-m.d*dh*.49;
+  }
+  const index=shipImages.indexOf(img);
+  const spread=[.13,.111,.093,.111,.108,.103][index]||.103;
+  const rear=[.95,.95,.9,.9,.9,.86][index]||.9;
+  const v=(rear-.5)*2;
+  const y=dh*.5*(v-depth)/(1-depth*v);
+  const x=width*spread*(1-depth)/(1-depth*v);
+  const nozzle=sign=>ctx.translate(sign*x*face,y+sign*x*edge*.83);
+  for(const sign of [-1,1]){
+    ctx.save();nozzle(sign);
+    const length=h*(.24+.34*p+.016*Math.sin(13*t));
+    const plume=ctx.createLinearGradient(0,0,0,length);
+    plume.addColorStop(0,'#ffffff');plume.addColorStop(.18,'#66eaff');plume.addColorStop(.6,'#269aff77');plume.addColorStop(1,'#1064ff00');
+    ctx.globalAlpha=p;ctx.fillStyle=plume;ctx.beginPath();ctx.moveTo(-w*.048,0);ctx.lineTo(0,length);ctx.lineTo(w*.048,0);ctx.fill();
+    ctx.globalAlpha=1;ctx.scale(.37,1);drawGlow(ctx,glowSprite('42,169,255',1),0,length*.27,length,.95);ctx.restore();
+  }
+  ctx.save();
+  ctx.transform(face,.83*edge,0,1,0,0);
+  ctx.drawImage(deck,0,0,384,height,-width/2,-dh/2,width,dh);
+  ctx.restore();
+  if(Math.abs(edge)>.001){
+    ctx.save();ctx.globalAlpha=edge*edge;
+    const r=w*.087,metal=ctx.createLinearGradient(-r,0,r,0);
+    for(const [stop,color] of [[0,'#0b1423'],[.38,'#374459'],[.68,'#dfbb76'],[1,'#172033']])metal.addColorStop(stop,color);
+    ctx.fillStyle=metal;ctx.beginPath();ctx.ellipse(0,0,r,dh*.48,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  for(const sign of [-1,1]){
+    ctx.save();nozzle(sign);ctx.scale(1,.42+.38*p);
+    ctx.globalAlpha=p;
+    for(const [radius,color] of [[.063,'#172030'],[.052,'#9cbac3'],[.043,'#097bd1'],[.031,'#ecffff']]){
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,w*radius,0,Math.PI*2);ctx.fill();
+    }
+    drawGlow(ctx,glowSprite('81,211,255',1),0,0,w*.21,.96);ctx.restore();
+  }
+  ctx.restore();
 }

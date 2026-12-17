@@ -1,3 +1,6 @@
+import {selectCraft} from './launchCue.js'
+import {MARK_NAMES} from './ship.js?v=202612140703'
+import {equipped,savedWorld} from './progress.js?v=202612140703'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
 import { G } from './state.js?v=202612140703';
@@ -27,24 +30,32 @@ export function openModes() {
   box.innerHTML = `
     <div class="pitch-card md-card" role="dialog" aria-label="Game modes">
       <h1 class="pitch-title md-title">GAME MODES</h1>
+      <label class="pick-mark">Ship <select><option value="0">Default ships</option>${MARK_NAMES.slice(1,savedWorld()+1).map((name,i)=>'<option value="'+(i+1)+'" '+(equipped()===i+1?'selected':'')+'>'+name+'</option>').join('')}</select></label>
       <button class="md-tile" data-mode="levels">
         <span class="md-name">LEVEL SELECT</span>
         <span class="md-note">REPLAY LEVELS, EARN MEDALS</span>
       </button>
       <button class="md-tile" data-mode="endless">
         <span class="md-name">ENDLESS</span>
-        <span class="md-note">SURVIVE AS LONG AS YOU CAN<br>${endlessNote}</span>
+        <span class="md-note">${MARK_NAMES[equipped()||1]} · BEST ${best.score} · ${best.wave} WAVES CLEARED</span>
       </button>
       <button class="md-tile${hard === 'open' ? '' : ' locked'}" data-mode="hard"${hard === 'locked' ? ' aria-disabled="true"' : ''}>
         <span class="md-name">${hard === 'open' ? '' : LOCK}HARD MODE</span>
         <span class="md-note">${hardNote}</span>
       </button>
       <div class="md-links">
+        ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
         <button class="md-link" data-mode="credits" type="button">CREDITS</button>
         <a class="md-link" href="${moreWorldsMail()}">WANT MORE WORLDS? TELL US</a>
       </div>
       <button class="pitch-close" type="button">BACK</button>
     </div>`;
+  box.querySelector('select').onkeydown=e=>e.stopPropagation()
+  box.querySelector('select').onchange=e=>{
+    selectCraft(Number(e.target.value),e.target)
+    const b=endlessBest()
+    box.querySelector('[data-mode=endless] .md-note').textContent=MARK_NAMES[equipped()||1]+' · BEST '+b.score+' · '+b.wave+' WAVES CLEARED'
+  }
   const close = () => {
     if (!box) return;
     box.remove(); box = null;
@@ -52,6 +63,7 @@ export function openModes() {
     try { window.focus(); } catch (e) { /* fine */ }
   };
   const pick = (mode) => {
+    if(mode==="map"){location.href="/space-game/beta/deck.html#map";return}
     if (mode === 'levels') { close(); openLevelSelect(0, openModes); return; }
     if (mode === 'credits') { close(); openCredits(openModes); return; }
     if (mode === 'hard' && hard !== 'open') { if (hard === 'full' && showPitch()) openPitch(); return; }

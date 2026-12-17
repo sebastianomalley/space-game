@@ -20,7 +20,7 @@ performance.now = () => (heldSince !== null ? heldSince : realNow()) - heldFor;
 
 const BASE = [
   { label: 'RESUME', action: 'resume' },
-  { label: "CHANGE THIS LEVEL'S PHOTO", action: 'photo' },
+  { label: "CHANGE BACKGROUND", action: 'photo' },
 ];
 // A way out of a LEVEL SELECT level or an endless run.
 const items = () => MODE.kind === 'single' ? [...BASE, { label: 'LEVEL SELECT', action: 'levels' }]

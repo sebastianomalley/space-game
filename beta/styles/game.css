@@ -1,3 +1,4 @@
+body, html, #canvas-container, #gameCanvas { overscroll-behavior: none; }
 body, html {
     margin: 0;
     padding: 0;
@@ -148,3 +149,11 @@ canvas:focus {
 .md-links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin: 8px 0 14px; }
 .md-link { background: none; border: 0; padding: 8px 4px; cursor: pointer; font: 9px "Arcade", monospace; color: #ffd278; text-decoration: none; }
 .md-link:hover, .md-link:focus-visible { text-decoration: underline; outline: none; }
+
+.victory-next {
+  position:fixed; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  padding:0 24px; min-height:44px; white-space:nowrap; cursor:pointer;
+  color:#a9f6ff; font: 16px 'Starhalt Bold',sans-serif; border:1px solid #65eaff;
+  border-radius:32px; background:#060e25eb; box-shadow:0 0 20px #49dfff35;
+}
+.preview-play { bottom:50%; transform:translate(-50%,50%); }

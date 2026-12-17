@@ -1,3 +1,4 @@
+import {levelReached,records,gameBeaten} from './progress.js?v=202612140703'
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
 import { G } from './state.js?v=202612140703';
@@ -23,6 +24,7 @@ export function backToTitle(then = '') {
   try { if (then) sessionStorage.setItem('starhalt-then', then); } catch (e) { /* fine */ }
   const url = new URL(location.href);
   url.searchParams.delete('level');
+  url.searchParams.delete('world');
   location.replace(url.toString());
 }
 
@@ -72,7 +74,7 @@ export function endlessOver() {
 let card = null;
 export function finishSingle(level, delay = 0) {
   const { medal, better } = G.lastMedal && G.lastMedal.level === level ? G.lastMedal : awardMedal(level);
-  if (levelOpen(level + 1)) saveLevelReached(level + 1);
+  // Replay results never open levels beyond campaign progress.
   G.levelAdvancing = true;
   G.targetAsteroids = 0; G.surviveLeft = 0;
   setTimeout(() => showResult(level, medal, better), delay);
@@ -83,7 +85,7 @@ function showResult(level, medal, better) {
   G.levelsOpen = true;   // Keeps game input off while the card is up.
   if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
   const next = level + 1;
-  const canNext = levels[next - 1] && levelOpen(next);
+  const canNext = next<=levelReached() && levels[next - 1] && levelOpen(next);
   card = document.createElement('div');
   card.className = 'pitch levels lv-result';
   card.innerHTML = `
@@ -93,13 +95,24 @@ function showResult(level, medal, better) {
       <i class="medal m${medal} lv-big"></i>
       <div class="lv-medal-name">${MEDAL_NAMES[medal]} MEDAL</div>
       <div class="lv-best">${better ? 'NEW BEST!' : ''}</div>
+      <p style="color:#a9eeff">Ship ${G.shipMark} · Best ${records(G.shipMark).replays[level]||0}</p>
+      ${G.lastMedal?.earned?.length?'<p style="color:#ffdc87">'+G.lastMedal.earned.join(' · ')+'</p>':''}
       <div class="lv-btns">
         ${canNext ? `<button class="pitch-store" data-go="next">NEXT LEVEL</button>` : ''}
+        ${level===30 && gameBeaten() ? '<button class="pitch-store" data-go="victory">REPLAY VICTORY</button>' : ''}
         <button class="pitch-store soon" data-go="again">PLAY AGAIN</button>
         <button class="pitch-close" data-go="list">LEVEL SELECT</button>
       </div>
     </div>`;
   const go = (what) => {
+    if (what === 'victory' && level === 30 && gameBeaten()) {
+      card.remove(); card = null;
+      G.levelsOpen = false;
+      import('./screens.js?v=202612140703').then(({displayVictoryScreen}) => {
+        displayVictoryScreen({replay:true});
+      });
+      return;
+    }
     const pick = what === 'next' ? next : what === 'again' ? level : 0;
     backToTitle(pick ? `levels:${pick}` : 'levels');
   };

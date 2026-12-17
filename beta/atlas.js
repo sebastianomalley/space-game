@@ -1,0 +1,8 @@
+export const atlas=[
+ ['Near Earth','The Storm','Arc strike','Arc beams strike up to three threats and cut through incoming fire.','Earth’s auroras glow when charged particles excite gases in the atmosphere.',3,'Orbital rescue','Rescue 4 astronauts','Crew beacon',4,'Rescued'],
+ ['Asteroid Belt','The Comet','Twin surge','Two heavy beams sweep up the flight path.','Most main-belt asteroids orbit between Mars and Jupiter.',7,'Meteor corridor','5 green gates · Dodge lava','Iron compass',5,'Gates'],
+ ['Gas Giants','The Twins','Plasma burst','Nine plasma bolts fan out from the nose.','Jupiter rotates once in about ten hours.',12,'Station defense','Shoot 6 red threats before they hit','Storm coil',6,'Intercepted'],
+ ['Ice Rings','The Ring Guardian','Freeze pulse','Incoming debris and enemy shots slow for four seconds.','Saturn’s rings are mostly made of water ice.',17,'Crystal harvest','Collect 7 crystals in 35 seconds','Ice prism',7,'Crystals'],
+ ['The Nebula','The Swarm Queen','Energy chain','A discharge jumps between up to six targets.','New stars can form inside dense clouds of gas and dust. ',22,'Deep-space escort','Enter shield to call escorts · Stay 20s','Stellar seed',20,'Escort'],
+ ['The Black Hole','Dark Star','Solar shockwave','A pulse clears enemy shots and damages nearby debris.','A black hole’s gravity bends the path of light.',29,'Escape velocity','Reach 5 beacons before they fall in','Horizon core',5,'Escapes']
+].map(([name,boss,ability,detail,fact,level,mission,goal,artifact,total,unit],i)=>({name,boss,ability,detail,fact,level,mission,goal,artifact,total,unit,world:i+1,color:['#77eaff','#ffb267','#84aaff','#63ffdd','#e5a0ff','#ffda76'][i]}))

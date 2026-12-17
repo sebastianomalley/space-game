@@ -8,27 +8,27 @@ export default {
   levels: [
   { // Level 11
     goal: { destroy: 20 }, spawnRolls: 3, speed: 1.15, satelliteChance: 0.12, gunsatChance: 0.05, gunFire: [3.5, 5], shotSpeed: 4.5, powerupEvery: 20,
-    backgroundAPI: { date: '2023-05-23' }, /* Jupiter's swirls from Juno */
+    skyId: 11,
     music: music.w3,
   },
   { // Level 12
     goal: { destroy: 22 }, spawnRolls: 3, speed: 1.2, satelliteChance: 0.12, gunsatChance: 0.07, gunFire: [3.2, 4.8], shotSpeed: 4.8, stormEvery: 12, powerupEvery: 20,
-    backgroundAPI: { date: '2021-12-29' }, /* Giant storms on Jupiter */
+    skyId: 12,
     music: music.w3,
   },
   { // Level 13
     goal: { survive: 55 }, spawnRolls: 3, speed: 1.2, gunsatChance: 0.08, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 10, cometEvery: 8, powerupEvery: 18,
-    backgroundAPI: { date: '2025-03-09' }, /* Cyclones at Jupiter's pole */
+    skyId: 13,
     music: music.w3,
   },
   { // Level 14
     goal: { destroy: 25 }, spawnRolls: 3, speed: 1.25, gunsatChance: 0.09, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 9, splitterChance: 0.15, powerupEvery: 18,
-    backgroundAPI: { date: '2022-04-27' }, /* Moon shadow on Jupiter (Juno) */
+    skyId: 14,
     music: music.w3,
   },
   { // Level 15
     boss: 'twin', bossName: 'The Twins', bossHits: 170, spawnRolls: 2, maxOnScreen: 30, speed: 1.2, gunsatChance: 0.05, gunFire: [3.5, 5], shotSpeed: 4.5, powerupEvery: 15,
-    backgroundAPI: { date: '2022-07-20' }, /* Jupiter in infrared from Webb */
+    skyId: 15,
     music: music.twins,
   },
   ],

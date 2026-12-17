@@ -1,0 +1,85 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>STARHALT · Flight Deck</title>
+<style>
+@font-face{font-family:star;src:url(../assets/fonts/StarhaltSans-Bold.woff2)}
+*{box-sizing:border-box}body{background:#040916;color:#f4faff;margin:0;text-align:center;font:15px system-ui}main{max-width:540px;padding:22px 18px;margin:auto}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font:21px star;letter-spacing:2px}small,label{font:11px monospace;letter-spacing:2px;color:#85edff}canvas{display:block;width:100%;height:auto;aspect-ratio:960/620}h1{font:clamp(22px,6vw,32px) star;margin:0}p{color:#abbdd5;margin:6px 0 18px}a,button,select{font:inherit;color:inherit;background:#101b31;border:1px solid #293c5b;border-radius:12px;padding:12px;cursor:pointer;text-decoration:none}button{padding:5px;width:16%;aspect-ratio:1}button img{width:100%;height:100%;object-fit:contain}button[aria-pressed=true]{background:#134057;border-color:#7efaff;box-shadow:0 0 18px #36cfff40}label{display:block;text-align:left;margin:22px 0 8px}select{width:100%;font-size:16px}section{margin:16px 0}a{flex:1;font-weight:650}a:first-child{background:#88f5ff;color:#051629}footer a{background:none!important;color:#adcee7!important;font-size:14px;border:none;text-decoration:underline}footer{padding:10px}#info{font-size:13px}
+[hidden]{display:none!important}button:disabled{cursor:default;position:relative}button:disabled img{filter:brightness(.16) grayscale(1)}button:disabled:after{content:"";position:absolute;left:50%;top:50%;width:15px;height:18px;transform:translate(-50%,-50%);background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath d='M4 9V6a4 4 0 018 0v3' stroke='%23c8d6ed' fill='none' stroke-width='2'/%3E%3Crect x='1' y='8' width='14' height='11' rx='2' fill='%23c8d6ed'/%3E%3C/svg%3E")}#mode{aspect-ratio:auto;width:auto;padding:10px 15px;font-size:14px}#next{margin:20px auto 8px;font-size:14px;line-height:1.5}#campaign small{letter-spacing:1px}footer{display:flex;gap:6px}footer a{padding:4px}
+.wins a{padding:13px 2px;font-size:14px;white-space:nowrap}</style><link rel="stylesheet" href="route.css">
+<main><header>STARHALT<button id=mode>Flight Lab</button></header>
+<canvas width=960 height=620></canvas><h1></h1><p id=perk></p><nav></nav>
+<div id=campaign><p id=next></p><small id=count></small><section><a href="/space-game/beta/index.html?debug&full&campaign">Play campaign</a><button id="mapBtn">World map</button></section><p id=info2>Each world equips its own ship. Progress saves in this browser.</p></div>
+<div id=lab hidden><label for=loadout>ARTIFACT VAULT · TEST LOADOUT</label>
+<select id=loadout><option selected>No artifact</option><option>Halo · Left shield pickup</option><option>Pulse · Rapid fire</option><option>Prism · Spread shot</option><option>Aegis · Right shield pickup</option><option>Supernova · Rapid spread</option><option>Sentinel · Shield pickup + rapid fire</option></select>
+<section><a id=world>Fly world</a><a id=boss>Fight boss</a></section><section><a id=mission>Test mission</a></section>
+<p id=info>Choose the test level on the title screen. Fly into a shield pickup for up to 3 hits in 15 seconds.</p>
+<section><a id=warp>Test upgrade</a><a href='#' id=impact>Shield hit</a></section><label>CELEBRATION PREVIEW</label><section class="wins"><a href="#" id="level">Level clear</a><a href="#" id="bossWin">Boss win</a><a href="#" id="final">Finale</a></section><section><a id="loss" href="#">Life lost</a><a id="lastLife" href="#">Final life</a></section><footer><a href="/space-game/beta/index.html">Play standard beta</a> </footer></div></main>
+<dialog id=route aria-label="World map"><header>WORLD MAP<button id=closeMap>Close</button></header>
+<div id=chart><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none"><defs><path pathLength="100" id="course" d="M16 24Q30 9 48 20T83 28Q104 51 77 76Q59 86 43 71T12 78"/></defs><use href="#course" stroke="#95b3dc" stroke-width=".46" stroke-dasharray="1 1.45"/><use id="line" href="#course" stroke="#76efff" stroke-width=".85"/></svg><img id=fleet alt="Current ship"></div>
+<small id=total></small><div id=vault></div><div id=chartDetail></div><button id=routeAction></button></dialog>
+<script type=module src="route.js"></script>
+<script type=module>
+import {atlas} from './atlas.js'
+import {playImpact} from '/space-game/beta/scripts/impact.js'
+import {wreck,shimmer,launchSpiral,drawSpiral,bubble,engines,collision,bursts} from './plasma.js'
+const find=s=>document.querySelector(s),c=find('canvas').getContext('2d'),v=find('select'),ships=[],stars=Array.from({length:220},()=>[Math.random()*960,Math.random()*620,1+Math.random()*2])
+let preview=null
+let mark=1,start=-5000,testing=false,earned=1
+function refresh(){
+ try{earned=Math.max(1,Math.min(6,Number(JSON.parse(localStorage.getItem('starhalt-campaign-v6'))?.world)||1))}catch{}
+ find('#campaign').hidden=testing;find('#lab').hidden=!testing
+ find('#mode').textContent=testing?'Campaign':'Flight Lab'
+ find('#count').textContent=earned+' / 6 SHIPS UNLOCKED'
+ find('#next').textContent=earned===6?'All six ships unlocked.':'Defeat '+['The Storm','The Comet','The Twins','The Ring Guardian','The Swarm Queen'][earned-1]+' in World '+earned+' to unlock Mark '+['II','III','IV','V','VI'][earned-1]+'.'
+ ships.forEach((img,j)=>{img.parentNode.disabled=!testing&&j>=earned;img.alt='Mark '+(j+1)+(img.parentNode.disabled?' locked':'')})
+ pick(earned)
+}
+find('#mode').onclick=()=>{testing=!testing;refresh()}
+window.addEventListener('pageshow',refresh)
+for(let i=1;i<=6;i++){
+ let b=document.createElement('button'),img=new Image();img.src='../assets/images/art/ships/mk'+i+'.png';img.alt='Mark '+i;b.append(img);find('nav').append(b);ships.push(img);b.onclick=()=>pick(i)
+}
+function pick(i){
+ preview=null
+ mark=i;ships.forEach((s,j)=>s.parentNode.setAttribute('aria-pressed',j===i-1))
+ find('h1').textContent=['Near Earth','Asteroid Belt','Gas Giants','Ice Rings','The Nebula','The Black Hole'][i-1]
+ find('#perk').textContent='Mark '+['I','II','III','IV','V','VI'][i-1]+'  ·  '+['Single cannon','Twin cannons','Triple shot','Faster triple shot','Heavy triple shot','Full power'][i-1]
+ let base='/space-game/beta/index.html?debug&full&relic='+v.selectedIndex+'&level='
+ const a=atlas[i-1]
+ find('#mission').href=base+a.level;find('#mission').textContent='Level '+a.level+' · '+a.mission
+ find('#perk').textContent+=' · '+a.ability
+ find('#world').href=base+(5*i-4);find('#boss').href=base+5*i
+ find('#warp').href=base+Math.max(6,5*i-4)+'&arrival';find('#warp').textContent='Test upgrade '+['II','II','III','IV','V','VI'][i-1]
+}
+v.onchange=()=>pick(mark);refresh()
+find('#impact').onclick=e=>{e.preventDefault();start=performance.now();collision(480,289,{x:640,y:129},true,'metal')}
+for(const [id,kind] of [['level','level'],['bossWin','boss'],['final','final']]){
+ find('#'+id).onclick=e=>{
+  e.preventDefault()
+  const rect=c.canvas.getBoundingClientRect()
+  if(rect.top<0)c.canvas.scrollIntoView({block:'start',behavior:'instant'})
+  launchSpiral(480,289+Math.sin(performance.now()/550)*5,mark,kind)
+ }
+}
+for(const id of ['loss','lastLife'])find('#'+id).onclick=e=>{
+ e.preventDefault()
+ if(c.canvas.getBoundingClientRect().top<0)c.canvas.scrollIntoView({block:'start',behavior:'instant'})
+ preview={start:performance.now(),final:id==='lastLife'}
+ playImpact(preview.final)
+}
+function frame(t){
+ let z=0,y=289+Math.sin(t/550)*5
+ c.clearRect(0,0,960,620)
+ let g=c.createRadialGradient(480,y,0,480,y,310);g.addColorStop(0,'#194178');g.addColorStop(1,'#040916');c.fillStyle=g;c.fillRect(0,0,960,620)
+ for(let [x,a,r] of stars){let b=(a+t*r*.018)%620;c.strokeStyle='#b2eaff99';c.lineWidth=r*.55;c.beginPath();c.moveTo(x,b);c.lineTo(x+z*(x-480)*.45,b+z*(b-y)*.45+r);c.stroke()}
+ let img=ships[mark-1],h=334,w=h*img.naturalWidth/img.naturalHeight
+ if(testing)drawSpiral(c)
+ const age=preview?(t-preview.start)/1000:10
+ if(preview&&age<(preview.final?1.38:.70)){
+   wreck(c,{x:480,y:289,w,h,img,mark,final:preview.final},age)
+ }else if(preview?.final&&age<2.35){
+   c.fillStyle='#ffac97';c.textAlign='center';c.font='64px star';c.fillText('GAME OVER',480,310)
+ }else if(w){
+ if(preview&&!preview.final)shimmer(c,480,y,h,age-.70,mark)
+ engines(c,480,y,w,h,mark,0,z);c.drawImage(img,480-w/2,y-h/2,w,h);if(testing&&t-start<900)bubble(c,480,y,227)}
+ if(testing)bursts(c,480,y,227,true);requestAnimationFrame(frame)
+}requestAnimationFrame(frame)
+</script></html>

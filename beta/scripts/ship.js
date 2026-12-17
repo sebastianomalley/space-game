@@ -43,3 +43,5 @@ export function shotPattern() {
   }
   return shots;
 }
+
+export function shieldRadius(){const {w,h}=shipSize();return Math.max(w,h)*.62}

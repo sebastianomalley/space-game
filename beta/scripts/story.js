@@ -1,3 +1,4 @@
+import {showGalleryReward} from './galleryReward.js'
 // The story: an opening, a short briefing before each world, and an ending.
 // Shown as pages over the game (which pauses its spawning); tap or press
 // space to move on. Pages wait for the player, except the short ship-upgrade
@@ -10,7 +11,8 @@ import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { worlds } from './levels/index.js?v=202612140703';
 import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612140703';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140703';
+import {jump} from '/space-game/beta/plasma.js';
+import { shipSize, MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { arrival } from './sfx.js?v=202612140703';
 
@@ -37,7 +39,7 @@ export const briefing = (world) => {
   return { kind: 'world', world, title: w.name, text: w.briefing };
 };
 // The short moment after a boss: the new ship, big, with what it gained.
-export const upgradePage = (mark) => ({ kind: 'upgrade', mark, auto: 3.6 });
+export const upgradePage = (mark) => ({ kind: 'upgrade', mark });
 
 // Show pages one after another, then call done().
 export function showStory(pages, done) {
@@ -45,13 +47,19 @@ export function showStory(pages, done) {
   onShow(pages[0]);
 }
 function onShow(page) {
-  if (page && page.kind === 'world') arrival();
+  if(page?.kind==='gallery')showGalleryReward(page.level,()=>advanceStory(true))
+  if (page && ['world','warp'].includes(page.kind)) arrival();
 }
 
-export function advanceStory() {
+export function upgradeSequence(mark){
+ return [upgradePage(mark),{kind:'warp',mark}];
+}
+export function advanceStory(rewardDone=false) {
   const s = G.storyActive;
   if (!s) return false;
-  if (performance.now() - s.shownAt < (s.pages[s.i].kind === 'world' ? 900 : 400)) return true; // Ignore a double tap.
+  if(s.pages[s.i].kind==='gallery'&&!rewardDone)return true;
+  if (!rewardDone&&performance.now() - s.shownAt < (s.pages[s.i].kind === 'world' ? 900 : 400)) return true; // Ignore a double tap.
+  if(s.pages[s.i].kind==='warp')return true;
   s.i++;
   s.shownAt = performance.now();
   if (s.i >= s.pages.length) {
@@ -210,12 +218,12 @@ function drawUpgrade(page, age, W, H) {
   ctx.textAlign = 'center';
   const ta = Math.min(1, Math.max(0, (age - 0.5) / 0.5));
   ctx.globalAlpha = ta;
-  fitTitle('SHIP UPGRADED', W * 0.9, Math.min(72, W / 10));
+  fitTitle('SHIP UNLOCKED', W * 0.9, Math.min(72, W / 10));
   const g = ctx.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, '#ffe27a'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#ffb347');
   ctx.shadowColor = 'rgba(255, 170, 40, 0.8)'; ctx.shadowBlur = 20;
   ctx.fillStyle = g;
-  ctx.fillText('SHIP UPGRADED', W / 2, H * 0.66);
+  ctx.fillText('SHIP UNLOCKED', W / 2, H * 0.66);
   ctx.shadowBlur = 0;
   fitTitle(`STARHALT ${MARK_NAMES[page.mark]}`, W * 0.85, Math.min(44, W / 16));
   ctx.fillStyle = '#ffffff';
@@ -223,6 +231,12 @@ function drawUpgrade(page, age, W, H) {
   ctx.font = `${Math.min(32, W / 24)}px sans-serif`;
   ctx.fillStyle = 'rgba(255, 225, 160, 0.95)';
   ctx.fillText(MARK_PERKS[page.mark], W / 2, H * 0.66 + 108);
+  ctx.fillStyle='#aeedff';
+  const destination=briefing(page.mark);
+  fitTitle(destination.title,W*.86,36);
+  ctx.fillText(destination.title,W/2,H*.85);
+  fitTitle('TAP TO CONTINUE',W*.82,35);
+  ctx.fillStyle='#fff';ctx.fillText('TAP TO CONTINUE',W/2,H*.93);
   ctx.restore();
 }
 
@@ -232,9 +246,18 @@ export function drawStory() {
   const page = s.pages[s.i];
   const age = (performance.now() - s.shownAt) / 1000;
   const W = canvas.width, H = canvas.height;
+  if(page.kind==='gallery')return;
   if (page.kind === 'upgrade') {
     drawUpgrade(page, age, W, H);
-    if (age > page.auto) advanceStory(); // Plays by itself.
+    return;
+  }
+  if(page.kind==='warp'){
+    const t=Math.min(1,age/2.65);
+    jump(ctx,W,H,shipImages[page.mark-1],page.mark,shipSize(page.mark).h,t);
+    if(t>=1){
+      G.storyActive=null;G.shipEnterAt=0;G.targetX=G.prevShipX=W/2;G.targetY=H*.55;G.shipTilt=0;
+      s.done?.();
+    }
     return;
   }
   // Every other page waits for the player to tap or press a key.

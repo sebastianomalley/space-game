@@ -1,7 +1,9 @@
+import {MARK_NAMES} from './ship.js?v=202612140703'
+import {beginMission} from './missions.js'
 // Starting each level: background, boss, music and the "Level N" banner.
 import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
-import { preloadVictoryVideo } from './screens.js?v=202612140703';
+import { preloadVictorySky } from './screens.js?v=202612140703';
 import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612140703';
 import { spawnBossAsteroid } from './boss.js?v=202612140703';
 import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612140703';
@@ -22,6 +24,8 @@ import { saveLevelReached } from './progress.js?v=202612140703';
 export async function loadLevel(level) {
   const settings = levelConfig(level);
   G.currentLevel = level;
+  G.engineDamage=null;
+  beginMission(level,MODE.kind==='endless');
   G.targetAsteroids = settings.goal ? (settings.goal.destroy || 0) : 1; // Boss levels: the boss.
   G.surviveLeft = settings.goal && settings.goal.survive ? settings.goal.survive : 0;
   G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
@@ -51,7 +55,7 @@ export async function loadLevel(level) {
     }, 2500);
   }
 
-  G.shipMark = Math.max(G.shipMark || 1, settings.world || 1); // Each world's ship.
+  G.shipMark = MODE.fixed || settings.world || 1; // Each world's ship.
   G.levelHitFree = true; // Bonus if you clear it without getting hit.
   G.levelLivesStart = G.lives; // For the level's medal.
   if (MODE.kind === 'story') saveLevelReached(level);   // Opens it in LEVEL SELECT.
@@ -60,9 +64,9 @@ export async function loadLevel(level) {
   // The level's photo first, so the board appears all at once: the photo,
   // then the banner, then the asteroids. (Usually already downloaded, since
   // the next level's is fetched while you play; never waits more than 5 s.)
-  if (settings.backgroundAPI) {
+  if (settings.skyId) {
     await Promise.race([
-      fetchImage(levelBackgroundDate(level - 1), backgroundImage, 'background'),
+      fetchImage(levelBackgroundDate(settings.skyId - 1), backgroundImage, 'background'),
       new Promise((resolve) => setTimeout(resolve, 5000)),
     ]);
   }
@@ -76,12 +80,12 @@ export async function loadLevel(level) {
     if (level === 2) {
       let seen = true;
       try { seen = !!localStorage.getItem('starhalt-tip-photo'); localStorage.setItem('starhalt-tip-photo', '1'); } catch (e) { /* fine */ }
-      if (!seen) G.tip = { text: "TIP: PAUSE TO CHANGE THIS LEVEL'S PHOTO", until: performance.now() + 6000 };
+      if (!seen) G.tip = { text: "BEAT THE STORM TO UNLOCK 5 SKIES", until: performance.now() + 6000 };
     }
     const chime = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
-    if (chime) { chime.currentTime = 0; chime.play(); }
+    if (chime) { chime.volume=.23;chime.currentTime=0;chime.play(); }
   }
-  showLevelBanner(level);
+  if(!G.storyActive)showLevelBanner(level);
   // Start downloading the next level's background now.
   if (levels[level]) resolveBackground(levelBackgroundDate(level));
 
@@ -89,7 +93,7 @@ export async function loadLevel(level) {
   if (settings.boss) {
     G.rocketHealth = maxRocketHealth; // Full health for every boss.
     spawnBossAsteroid();
-    if (isFinalLevel(level)) preloadVictoryVideo(); // Get the celebration video ready.
+    if (isFinalLevel(level)) preloadVictorySky(); // Get the victory sky ready.
 
     // Ensure bossLightningReady is false, initially.
     G.bossLightningReady = false;
@@ -106,8 +110,10 @@ export async function loadLevel(level) {
 
 // The banner: level number, then the goal or the boss's name.
 export function showLevelBanner(level) {
+  if(MODE.fixed&&MODE.kind!=='endless')G.tip={text:MARK_NAMES[G.shipMark]+' EQUIPPED',until:performance.now()+2200};
   const settings = levelConfig(level);
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
+  if(G.mission){showLevelText(G.mission.mission,G.mission.goal,165);return}
   // Bosses are announced by name, not as a numbered level.
   if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`

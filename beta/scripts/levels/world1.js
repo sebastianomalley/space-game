@@ -8,27 +8,27 @@ export default {
   levels: [
   { // Level 1
     goal: { destroy: 8 }, spawnRolls: 2, junkChance: 0.05, powerupEvery: 25,
-    backgroundAPI: { date: '2009-02-22' }, /* Orion Nebula: the Hubble view (NASA, ESA: free to use) */
+    skyId: 1,
     music: music.w1,
   },
   { // Level 2
     goal: { destroy: 10 }, spawnRolls: 2, satelliteChance: 0.12, junkChance: 0.08, powerupEvery: 25,
-    backgroundAPI: { date: '2022-02-06' }, /* Blue Marble Earth */
+    skyId: 2,
     music: music.w1,
   },
   { // Level 3
     goal: { destroy: 12 }, spawnRolls: 3, satelliteChance: 0.16, junkChance: 0.08, powerupEvery: 22,
-    backgroundAPI: { date: '2022-02-27' }, /* Earthrise */
+    skyId: 3,
     music: music.w1,
   },
   { // Level 4
     goal: { survive: 40 }, spawnRolls: 3, satelliteChance: 0.18, junkChance: 0.1, powerupEvery: 20,
-    backgroundAPI: { date: '2024-09-13' }, /* Aurora and the Space Station */
+    skyId: 4,
     music: music.w1,
   },
   { // Level 5
     boss: 'lightning', bossName: 'The Storm', bossHits: 90, spawnRolls: 3, maxOnScreen: 30, satelliteChance: 0.18, powerupEvery: 18,
-    backgroundAPI: { date: '2022-11-23' }, /* Earthset from Orion */
+    skyId: 5,
     music: music.storm,
   },
   ],

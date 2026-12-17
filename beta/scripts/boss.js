@@ -1,7 +1,10 @@
+import {charge} from './signatures.js'
+import {slotOpen} from '/space-game/beta/collection.js'
+import {collision} from '/space-game/beta/plasma.js';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
 import { G } from './state.js?v=202612140703';
-import { stopGameMusic } from './audio.js?v=202612140703';
+import { showGalleryReward } from './galleryReward.js';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { freezeDuration, targetRadius } from './config.js?v=202612140703';
 import { createExplosion } from './effects.js?v=202612140703';
@@ -17,10 +20,10 @@ import { backgroundImage } from './images.js?v=202612140703';
 import { art, bossImages } from './art.js?v=202612140703';
 import { spawnDroneAt } from './asteroids.js?v=202612140703';
 import { addScore } from './progress.js?v=202612140703';
-import { saveScore, saveWorldReached, awardMedal, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612140703';
+import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
 import { finishSingle } from './runs.js?v=202612140703';
-import { ENDING, briefing, showStory, upgradePage } from './story.js?v=202612140703';
+import { briefing, showStory, upgradeSequence } from './story.js?v=202612140703';
 import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612140703';
 import { chime, fadeMusic } from './sfx.js?v=202612140703';
 import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612140703';
@@ -144,6 +147,7 @@ export function damageBoss(amount, target) {
     createExplosion(b.x, b.y, b.radius, 40);
     if (alive().length) {
       // One twin down: the other gets angry.
+      bossExplosionSound.volume = 0.6;
       bossExplosionSound.currentTime = 0;
       bossExplosionSound.play().catch(() => {});
       showLevelText('ONE DOWN!', 'The other twin is angry');
@@ -160,26 +164,11 @@ function bossDefeated() {
   const boss = G.bossAsteroid;
   boss.isDestroyed = true;
   boss.bodies.forEach((b) => createExplosion(b.x, b.y, b.radius, 50));
-  for (let i = 0; i < 30; i++) {
-    createExplosion(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 20 + 10, Math.random() * 15 + 10, 20);
-  }
-
-  // Play the explosion sound effect and fade it out.
+  boss.bodies.forEach(b=>collision(b.x,b.y,b,false,'boss'));
+  // The mastered tail decays naturally before the upgrade.
   bossExplosionSound.volume = 1;
   bossExplosionSound.currentTime = 0;
   bossExplosionSound.play().catch((err) => console.error('Error playing boss explosion sound:', err));
-  const fadeStep = bossExplosionSound.volume / 30;
-  const fadeOutInterval = setInterval(() => {
-    if (bossExplosionSound.volume > 0) {
-      bossExplosionSound.volume = Math.max(0, bossExplosionSound.volume - fadeStep);
-    } else {
-      clearInterval(fadeOutInterval);
-      bossExplosionSound.pause();
-      bossExplosionSound.currentTime = 0;
-      bossExplosionSound.volume = 1;
-    }
-  }, 100);
-
   G.bossProjectiles = [];
   G.enemyShots = [];
 
@@ -192,27 +181,37 @@ function bossDefeated() {
 
   // The medal for this boss (by the health you have left).
   const got = awardMedal(G.currentLevel);
+  const rewards=got.galleryUnlocked?[{kind:'gallery',level:G.currentLevel}]:[];
 
   // One level from LEVEL SELECT: the celebration, then the medal card.
   if (MODE.kind === 'single') {
     startCelebration(levelConfig(G.currentLevel).bossName, bonus, true);
-    setTimeout(() => playSting(music.win), 350);
-    finishSingle(G.currentLevel, CELEBRATION_MS);
+    setTimeout(() => playSting(music.win), 900);
+    if(rewards.length)setTimeout(()=>{
+      G.celebration=null;
+      showStory(rewards,()=>finishSingle(got.level));
+    },CELEBRATION_MS);
+    else finishSingle(G.currentLevel, CELEBRATION_MS);
     return;
   }
 
   if (isFinalLevel(G.currentLevel)) {
-    // The last boss: the celebration, then the ending, then the victory screen.
-    saveGameBeaten();   // Opens hard mode (full game).
+    // Record the win before the cinematic so closing the app cannot lose it.
+    const first = !gameBeaten();
+    saveGameBeaten();
     G.finalNewBest = saveScore();
     startCelebration(levelConfig(G.currentLevel).bossName, bonus, true);
-    setTimeout(() => playSting(music.win), 350);
+    setTimeout(() => playSting(music.win), 900);
     setTimeout(() => {
       G.celebration = null;
       G.asteroids = [];
-      showStory(ENDING, () => {
-        if (G.gameMusic) stopGameMusic();
-        displayVictoryScreen();
+      const highlights = [];
+      if (first && gameBeaten()) highlights.push('HARD MODE UNLOCKED');
+      if (levelReached() >= 30) highlights.push('REPLAY ALL 30 LEVELS');
+      if (got.galleryUnlocked) highlights.push('SPACE GALLERY  ·  LEVELS 26–30');
+      displayVictoryScreen({
+        recap: !first, highlights,
+        onContinue: got.galleryUnlocked ? done => showGalleryReward(30, done) : null
       });
     }, CELEBRATION_MS);
     return;
@@ -227,7 +226,7 @@ function bossDefeated() {
   const next = G.currentLevel + 1;
   saveWorldReached(levelConfig(next).world);
   startCelebration(levelConfig(G.currentLevel).bossName, bonus);
-  setTimeout(() => playSting(music.win), 350);
+  setTimeout(() => playSting(music.win), 900);
   const later = (ms, fn) => setTimeout(() => { if (!G.isGameOver) fn(); }, ms);
   later(CELEBRATION_MS, () => {
     G.celebration = null;
@@ -235,10 +234,13 @@ function bossDefeated() {
     clearStage(false);
     // The new world's photo loads in behind the upgrade screen.
     fetchImage(levelBackgroundDate(next - 1), backgroundImage, 'background');
-    G.shipMark = levelConfig(next).world;
+    // Return to campaign upgrades on reaching a world the player hasn't beaten.
+    if(!MODE.hard&&!slotOpen(next))MODE.fixed=0
+    G.shipMark = MODE.fixed || levelConfig(next).world;
     chime('life');
     switchLevelMusic(next);
-    showStory([upgradePage(G.shipMark), briefing(levelConfig(next).world)], () => {
+    const departure=MODE.fixed ? [briefing(levelConfig(next).world),{kind:'warp',mark:G.shipMark}] : upgradeSequence(G.shipMark);
+    showStory([...rewards,...departure], () => {
       const m = G.gameMusic;
       if (m && m.paused) m.play().catch(() => {});   // Inside the tap, so phones allow it.
       fadeMusic(m, 1, 300);
@@ -385,6 +387,24 @@ function drawCometBody(b, boss) {
   const warn = boss.mode === 'windup';
   drawGlow(ctx, glowSprite(warn ? '255, 70, 70' : '150, 215, 255', 0.7), b.x, b.y, b.radius * (2.1 + Math.sin(Date.now() / 140) * 0.12));
   if (!artBody(b, bossImages.comet, 1.05, Date.now() / 5000)) sphere(b, 'comet', '#ffffff', '#9fd8ff', '#2a5ca8');
+  if(boss.kind==='comet'){
+    ctx.save();ctx.translate(b.x,b.y)
+    const r=b.radius,t=performance.now()/1000
+    ctx.rotate(Date.now()/5000)
+    ctx.scale(r,r);ctx.lineJoin='round';ctx.lineCap='round'
+    const light=warn?'#ff6638':'#52e1ff'
+    for(let i=0;i<7;i++){
+      ctx.rotate(2*Math.PI/7)
+      ctx.beginPath();ctx.moveTo(.09,0);ctx.lineTo(.32,.08);ctx.lineTo(.46,-.07);ctx.lineTo(.59,.01);ctx.lineTo(.72+.1*Math.sin(i*17),-.13)
+      ctx.lineWidth=.078;ctx.strokeStyle='#051329';ctx.stroke()
+      ctx.lineWidth=.035;ctx.strokeStyle=light;ctx.stroke()
+      ctx.lineWidth=.011;ctx.strokeStyle='white';ctx.stroke()
+    }
+    const core=ctx.createRadialGradient(0,0,.02,0,0,.38+.05*Math.sin(t*4))
+    core.addColorStop(0,'#fff');core.addColorStop(.35,light);core.addColorStop(1,light+'00')
+    ctx.fillStyle=core;ctx.fillRect(-.5,-.5,1,1)
+    ctx.restore()
+  }
   if (warn) aimMarker(boss, b);
 }
 
@@ -602,13 +622,13 @@ export function updateBossProjectiles(deltaTime) {
     }
 
     // Check collision with the rocket.
-    const hit = projectile.path.some((point) => {
+    const hit = projectile.path.find((point) => {
         const distance = Math.hypot(point.x - G.targetX, point.y - G.targetY);
         return distance < targetRadius;
     });
 
       if (hit && !projectile.hitRocket) { // Avoid multiple hits.
-        freezeRocket(freezeDuration); // Freeze the rocket.
+        freezeRocket(freezeDuration,hit); // Freeze the rocket.
         projectile.hitRocket = true; // Mark projectile as having hit.
     }
 
@@ -837,7 +857,7 @@ function updateRingGuardian(boss, dt) {
     if (!s.alive) continue;
     const p = shardPos(boss, s, b);
     if (boss.contactCooldown <= 0 && Math.hypot(G.targetX - p.x, G.targetY - p.y) < 24 + targetRadius) {
-      boss.contactCooldown = 0.6; hurtRocket(12); break;
+      boss.contactCooldown = 0.6; hurtRocket(12,p); break;
     }
   }
 }
@@ -880,7 +900,7 @@ export function updateBossAsteroid(deltaTime) {
   for (const b of alive()) {
     if (boss.contactCooldown <= 0 && Math.hypot(G.targetX - b.x, G.targetY - b.y) < b.radius + targetRadius) {
       boss.contactCooldown = 0.5;
-      hurtRocket(30);
+      hurtRocket(30,b);
       if (G.isGameOver) return;
     }
   }
@@ -901,7 +921,7 @@ export function updateBossAsteroid(deltaTime) {
     const hit = alive().find((b) => Math.hypot(b.x - laser.x, b.y - laser.y) < b.radius);
     if (!hit || boss.isDestroyed) return true;
     createExplosion(laser.x, laser.y, hit.radius / 3, 8, 14); // Small burst per hit.
-    damageBoss(laser.dmg || 1, hit);
+    charge(laser,true);damageBoss(laser.dmg || 1, hit);
     return false; // Remove the laser.
   });
 }

@@ -1,3 +1,5 @@
+import {slotOpen} from '/space-game/beta/collection.js'
+import { MODE } from './mode.js?v=202612140703'
 // Score, high score and saved progress (which world you've reached).
 import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
@@ -7,7 +9,7 @@ import { isBossLevel } from './levels/index.js?v=202612140703';
 import { maxRocketHealth } from './config.js?v=202612140703';
 
 // Saved under the game's old name on purpose, so players keep their progress.
-const KEY = 'defender-progress';
+const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
 
 function read() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -18,7 +20,7 @@ function write(p) {
 
 // (The free version never continues past its last free world.)
 export const savedWorld = () => Math.max(1, Math.min(fullGame() ? 6 : LAST_FREE_WORLD, read().world || 1));
-export const highScore = () => Math.max(read().highScore || 0, bestScore());
+export const highScore = () => Math.max(MODE.hard ? records(MODE.fixed||0).hard : read().highScore || 0, bestScore());
 
 // Reaching a new world unlocks it for "Continue".
 export function saveWorldReached(world) {
@@ -63,9 +65,15 @@ export function levelMedal(level) {
 
 // Save the medal; returns { medal, better } (better: a new best for that level).
 export function awardMedal(level) {
+  const firstSky=level%5===0&&!slotOpen(level,read())
+  const before=challenges()
+  logClear(level)
   const medal = levelMedal(level);
   const better = saveMedal(level, medal);
-  G.lastMedal = { level, medal, better };
+  const earned=challenges().filter((a,i)=>a[2]===a[3]&&before[i][2]<a[3]).map(a=>a[0])
+  if(firstSky)earned.push('Gallery · Levels '+(level-4)+'–'+level+' unlocked')
+  G.lastMedal = { level, medal, better, earned, galleryUnlocked:firstSky&&slotOpen(level,read()) };
+  if(earned.length)G.artifactToast={text:earned.join(' · '),until:performance.now()+3800}
   return G.lastMedal;
 }
 
@@ -74,18 +82,24 @@ export const gameBeaten = () => !!read().beaten;
 export function saveGameBeaten() { const p = read(); if (!p.beaten) { p.beaten = true; write(p); } }
 
 // Endless mode's best run.
-export const endlessBest = () => read().endless || { wave: 0, score: 0 };
-export function saveEndless(wave, score) {
-  const p = read(), b = p.endless || { wave: 0, score: 0 };
-  const better = score > b.score || (score === b.score && wave > b.wave);
-  if (better) { p.endless = { wave: Math.max(wave, b.wave), score }; write(p); }
-  else if (wave > b.wave) { p.endless = { wave, score: b.score }; write(p); }
-  return better;
+export const endlessBest = () => records(MODE.fixed||equipped()||1).endless
+export function saveEndless(wave,score){
+  const p=read(),m=MODE.fixed||1,b=endlessBest()
+  p.wavesByShip??={}
+  p.wavesByShip[m]={wave:Math.max(wave,b.wave),score:Math.max(score,b.score)}
+  write(p)
+  return score>b.score||(score===b.score&&wave>b.wave)
 }
 
 // Keep the best score.
 export function saveScore() {
   const p = read();
+  if(MODE.hard){
+    p.hardScores??={}
+    const key=MODE.fixed||0
+    if(G.score<=(p.hardScores[key]||0))return false
+    p.hardScores[key]=G.score;write(p);return true
+  }
   if ((G.score || 0) > (p.highScore || 0)) { p.highScore = G.score; write(p); return true; }
   return false;
 }
@@ -108,9 +122,72 @@ export function drawPopups(dt) {
     p.t -= dt / 60;
     p.y -= 0.8 * dt;
     ctx.globalAlpha = Math.max(0, p.t);
-    ctx.fillStyle = '#ffe680';
+    ctx.shadowColor='#e9ac4d';ctx.shadowBlur=6;ctx.fillStyle='#fff8e3';
+    ctx.lineWidth=4;ctx.strokeStyle='#100c18';ctx.strokeText(p.text,p.x,p.y);
     ctx.fillText(p.text, p.x, p.y);
     return p.t > 0;
   });
   ctx.restore();
+}
+
+export function saveArtifact(world){
+  const p=read();p.artifacts=p.artifacts||{}
+  if(p.artifacts[world])return false
+  p.artifacts[world]=true;write(p);return true
+}
+
+export function routeWorld(){
+ const p=new URLSearchParams(location.search), w=Number(p.get('world'))
+ return p.has('campaign')&&Number.isInteger(w)&&w>=1&&w<=savedWorld()?w:0
+}
+
+export const collectedArtifacts=()=>read().artifacts||{}
+export const knowsFlight=()=>!!read().flightGuide
+export function finishGuide(){const p=read();p.flightGuide=true;write(p)}
+
+// Cleared worlds and alternate modes can use the hangar choice.
+export function equipped(){
+  const n=read().equipped
+  return Number.isInteger(n)&&n>0&&n<=savedWorld()?n:0
+}
+export function equip(n){
+  if(!Number.isInteger(n)||n<0||n>savedWorld())return false
+  const p=read();p.equipped=n;write(p)
+  return equipped()===n
+}
+export function lockLoadout(first=0){
+  const replay=first>0&&slotOpen(first,read())
+  MODE.fixed=MODE.kind==='story'&&!MODE.hard&&!replay?0:equipped()
+  if(MODE.kind==='endless'&&!MODE.fixed)MODE.fixed=1
+}
+export function records(mark){
+  const p=read(), log=p.flightLog?.[mark]||{}
+  return {levels:log.levels||{},replays:log.replays||{},endless:p.wavesByShip?.[mark]||{wave:0,score:0},hard:p.hardScores?.[mark]||0}
+}
+function milestones(p){
+  const log=p.flightLog||{}
+  const gold=Array.from({length:6},(_,i)=>Array.from({length:5},(_,j)=>p.medals?.[i*5+j+1]===3).filter(Boolean).length)
+  const counts=Array.from({length:6},(_,i)=>Object.keys(log[i+1]?.levels||{}).length)
+  return [
+    ['Against the odds','Clear Levels 11–15 with Mark I',[11,12,13,14,15].filter(n=>log[1]?.levels?.[n]).length,5],
+    ['Untouchable','Beat a boss without losing hull health',Number(!!p.cleanBoss),1],
+    ['Gold standard','Earn gold on all five levels of one world',Math.max(...gold),5],
+    ['Fleet mastery','Clear all 30 levels with each ship, including replays',counts.filter(n=>n===30).length,6]
+  ]
+}
+export const challenges=()=>milestones(read())
+function logClear(level){
+  const p=read(),m=G.shipMark
+  if(MODE.kind==='story'){
+    if(level%5===1)G.cleanStart=level
+    if(G.lives<G.levelLivesStart)G.cleanStart=0
+    if(level%5===0&&G.cleanStart===level-4)p.flawlessWorld=true
+    if(level===30&&MODE.hard)p.hardFinish=true
+  }
+  p.flightLog??={}
+  const log=p.flightLog[m]??={levels:{},replays:{}}
+  log.levels[level]=true
+  if(MODE.kind==='single')log.replays[level]=Math.max(log.replays[level]||0,G.score||0)
+  if(isBossLevel(level)&&G.rocketHealth===maxRocketHealth&&G.levelHitFree)p.cleanBoss=true
+  write(p)
 }

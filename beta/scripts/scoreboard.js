@@ -1,3 +1,4 @@
+import { MODE } from './mode.js?v=202612140703'
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
@@ -5,18 +6,20 @@ import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 
 // Saved under the game's old name on purpose, so players keep their scores.
-const KEY = 'defender-top';
+const campaign = new URLSearchParams(location.search).has('campaign');
+const KEY = campaign ? 'starhalt-campaign-top' : 'defender-top';
+const scoreKey=()=>MODE.hard?KEY+'-hard-'+(MODE.fixed||0):KEY
 const LAST = 'defender-initials';
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SIZE = 5;
 
 function load() {
   let list = [];
-  try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { list = []; }
-  if (!list.length) {
+  try { list = JSON.parse(localStorage.getItem(scoreKey())) || []; } catch (e) { list = []; }
+  if (!list.length && !MODE.hard) {
     // Carry over a best score saved before the board existed.
     try {
-      const old = (JSON.parse(localStorage.getItem('defender-progress')) || {}).highScore;
+      const old = (JSON.parse(localStorage.getItem(campaign?'starhalt-campaign-v6':'defender-progress')) || {}).highScore;
       if (old > 0) { list = [{ i: '---', s: old }]; save(list); }   // Saved once, so it can't be copied again.
     } catch (e) { /* nothing saved */ }
   }
@@ -24,7 +27,7 @@ function load() {
   list = list.filter((e) => e.i !== '---' || !list.some((o) => o !== e && o.i !== '---' && o.s === e.s));
   return list.sort((a, b) => b.s - a.s).slice(0, SIZE);
 }
-function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* private mode */ } }
+function save(list) { try { localStorage.setItem(scoreKey(), JSON.stringify(list)); } catch (e) { /* private mode */ } }
 
 export const topScores = () => load();
 export const bestScore = () => (load()[0] || { s: 0 }).s;

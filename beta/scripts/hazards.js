@@ -130,13 +130,23 @@ function updateGravity(dt, settings) {
     ctx.beginPath(); ctx.arc(w.x, w.y, 40, 0, Math.PI * 2); ctx.fill();
     drawFx(ctx, fxImages.vortex, w.x, w.y, 380, w.t * 0.9, 0.95);
     drawFx(ctx, fxImages.vortex, w.x, w.y, 300, w.t * 1.7 + 1, 0.45);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.beginPath(); ctx.arc(w.x, w.y, 30, 0, Math.PI * 2); ctx.fill();
-  } else {
-    drawGlow(ctx, glowSprite('150, 60, 255', 0.6), w.x, w.y, 150, 0.8);
-    ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(w.x, w.y, 44, 0, Math.PI * 2); ctx.fill();
   }
+  ctx.save();ctx.translate(w.x,w.y)
+  const depth=ctx.createRadialGradient(0,0,9,0,0,65)
+  for(const [at,col] of [[0,'#010109'],[.32,'#13072b'],[.55,'#56216d'],[.63,'#ffa364'],[.68,'#70245cbb'],[1,'#33146600']])depth.addColorStop(at,col)
+  ctx.fillStyle=depth;ctx.fillRect(-66,-66,132,132)
+  ctx.lineCap='round'
+  for(let j=0;j<12;j++){
+    ctx.beginPath()
+    for(let i=0;i<=40;i++){
+      const f=i/40,r=11+f*f*49,a=j*2.4+w.t*(1.1+.12*(j%3))-f*4.7
+      ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r*.92)
+    }
+    ctx.lineWidth=1+j%3;ctx.strokeStyle=['#ffb561ad','#c98bff88','#ffe5bb8a'][j%3];ctx.stroke()
+  }
+  const throat=ctx.createRadialGradient(0,0,10,0,0,30)
+  throat.addColorStop(0,'#02010a');throat.addColorStop(1,'#11072900')
+  ctx.fillStyle=throat;ctx.fillRect(-30,-30,60,60);ctx.restore()
 
   // Pull the ship (stronger when close), and nudge everything else.
   const dx = w.x - G.targetX, dy = w.y - G.targetY, d = Math.hypot(dx, dy) || 1;
@@ -148,7 +158,7 @@ function updateGravity(dt, settings) {
     if (ad < 40) { a.isDestroyed = true; } // Swallowed.
   });
   if (d < 40 + 18 && !G.levelAdvancing && performance.now() >= (G.safeUntil || 0)) {
-    hurtRocket(25);
+    hurtRocket(25,w);
     // Flung back out, with a moment before it can hurt again.
     G.safeUntil = performance.now() + 1200;
     G.targetX -= (dx / d) * 160; G.targetY -= (dy / d) * 160;
@@ -203,7 +213,7 @@ export function explodeMine(m) {
     }
   });
   if (caught) addScore(caught * 30, m.x, m.y);
-  if (Math.hypot(G.targetX - m.x, G.targetY - m.y) < R && !G.isGameOver && performance.now() >= (G.safeUntil || 0)) hurtRocket(25);
+  if (Math.hypot(G.targetX - m.x, G.targetY - m.y) < R && !G.isGameOver && performance.now() >= (G.safeUntil || 0)) hurtRocket(25,m);
   G.shake = Math.max(G.shake || 0, 10); // The screen jolts.
 }
 

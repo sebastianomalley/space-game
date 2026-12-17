@@ -1,3 +1,4 @@
+import {charge,release,activate} from './signatures.js'
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
@@ -17,9 +18,14 @@ import { destroySound, hitSound, laserSound } from './sounds.js?v=202612140703';
 /**
  * Fire the player's weapon (laser).
  */
+export function useAbility(x,y){
+ if(G.mission?.world===5)return false
+ return activate(()=>release(laserSpeed,LASER_DAMAGE[shipMark()],checkLaserHit),x,y)
+}
 export function fireWeapon() {
+  if(G.mission?.world===5)return
   // Prevent firing if the game is over, the victory screen is active, or the title screen is being displayed.
-  if (G.gameOverFlag || !G.gameStarted || G.isGameOver) {
+  if (G.wreck || G.gameOverFlag || !G.gameStarted || G.isGameOver) {
     return;
   }
   // Hold fire through the boss celebration and the between-world screens.
@@ -40,6 +46,7 @@ export function fireWeapon() {
   // Spread Shot power-up). Angled shots fan out to the sides.
   const { h } = shipSize();
   const color = LASER_COLORS[shipMark()];
+
   shotPattern().forEach((shot) => {
     const { dx, a } = shot;
     G.laserPositions.push({
@@ -60,6 +67,11 @@ export function fireWeapon() {
 // Update the positions and states of all lasers.
 export function updateLasers(deltaTime) {
   G.laserPositions = G.laserPositions.filter((laser) => {
+    if(laser.target&&!laser.target.isDestroyed&&laser.target.alive!==false){
+      const dx=laser.target.x-laser.x,dy=laser.target.y-laser.y
+      const v=Math.min(laserSpeed,Math.hypot(dx,dy)/Math.max(.01,deltaTime))
+      const angle=Math.atan2(dy,dx);laser.vx=v*Math.cos(angle);laser.vy=v*Math.sin(angle)
+    }
     laser.x += (laser.vx || 0) * deltaTime;
     laser.y += (laser.vy === undefined ? -laserSpeed : laser.vy) * deltaTime;
     let hit = false;
@@ -70,7 +82,7 @@ export function updateLasers(deltaTime) {
       }
     });
 
-    if (hit || laser.y <= 0 || laser.x < -20 || laser.x > canvas.width + 20) return false; // Remove laser if off-screen or hit.
+    if (hit || laser.y <= 0 || laser.y>canvas.height+30 || laser.x < -20 || laser.x > canvas.width + 20) return false; // Remove laser if off-screen or hit.
     drawLaser(laser);
     return true;
   });
@@ -85,7 +97,7 @@ export function drawLaser(laser) {
   ctx.moveTo(laser.x, laser.y);
   ctx.lineTo(laser.x + vx * k, laser.y + vy * k);
   ctx.strokeStyle = laser.color || 'lime';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = laser.special?10:3;
   ctx.stroke();
 }
 
@@ -95,11 +107,11 @@ export function checkLaserHit(laser, asteroid) {
 
   if (hit) {
     // Asteroid, satellite, comet or shard (bosses are handled in boss.js).
-    asteroid.hits++;
+    asteroid.hits+=laser.power||1;
     asteroid.hitFlashTime = 10; // Flash effect on hit.
 
     if (asteroid.hits >= (asteroid.maxHits || 5)) {
-      asteroid.isDestroyed = true;
+      charge(laser);asteroid.isDestroyed = true;
       G.asteroidsDestroyed++; // Increment destroyed count.
       addScore(POINTS[asteroid.kind || 'rock'] || 10, asteroid.x, asteroid.y);
       maybeDrop(asteroid); // Sometimes leaves a power-up behind.
@@ -116,7 +128,8 @@ export function checkLaserHit(laser, asteroid) {
 
       // Play destroy sound.
       destroySound.currentTime = 0;
-      destroySound.play().catch((err) => console.error("Error playing destroy sound:", err));
+      if(!G.mission && !G.bossAsteroid && G.targetAsteroids>0 && G.asteroidsDestroyed>=G.targetAsteroids)return true;
+      destroySound.play().catch((err) => console.error("Error playing destroy sound:", err));return true;
     }
 
     // Play hit sound.

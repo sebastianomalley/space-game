@@ -103,7 +103,10 @@ export function drawContain(img) {
 // drifts slowly (mostly up and down, a little sideways), with a faint layer of
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
+import {sky} from './sky.js';
 const dust = [];
+import {atmosphere} from './weather.js'
+let weatherTime=0
 export function drawBackground() {
   const now = performance.now();
   const dt = bgLast ? Math.min(100, now - bgLast) : 16;
@@ -111,6 +114,7 @@ export function drawBackground() {
   const speed = G.bgSpeed === undefined ? 1 : G.bgSpeed;
   bgPhase += (dt / 1000) * speed;
 
+  let visibility=()=>1;
   const img = G.bgImg || backgroundImage;
   if ((G.bgImg || G.imagesLoaded.background) && img.naturalWidth) {
     const W = canvas.width, H = canvas.height;
@@ -120,20 +124,28 @@ export function drawBackground() {
     const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
     const y = -ey / 2 + Math.sin(bgPhase * 2 * Math.PI / 80) * ey * 0.45;
     ctx.drawImage(img, x, y, w, h);
+    if(!G.paused)weatherTime+=dt/1000
+    atmosphere(ctx,img,x,y,w,h,weatherTime)
+    visibility=sky(img,x,y,w,h);
+    ctx.save()
+    const shade=ctx.createLinearGradient(0,0,0,H)
+    for(const [stop,a] of [[0,.76],[.12,.36],[.32,.13],[.65,.05],[1,.18]])shade.addColorStop(stop,'rgba(0,3,12,'+a+')')
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);ctx.restore()
   }
 
   // Star dust.
   if (!dust.length) {
     for (let i = 0; i < 70; i++) dust.push({ x: Math.random(), y: Math.random(), z: Math.random() });
   }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.save();ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
   const f = (dt / 16.7) * speed;
   dust.forEach((d) => {
     d.y += (0.0006 + d.z * 0.0016) * f;
     if (d.y > 1) { d.y -= 1; d.x = Math.random(); }
     const size = 1 + d.z * 2;
+    ctx.globalAlpha=visibility(d.x*canvas.width,d.y*canvas.height);
     ctx.fillRect(d.x * canvas.width, d.y * canvas.height, size, size);
-  });
+  });ctx.restore();
 }
 
 // ===========================

@@ -7,27 +7,25 @@ import { fullGame } from './edition.js?v=202612140703';
 import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140703';
 import { backgroundImage } from './images.js?v=202612140703';
 
-// Where the gallery lives: next to the game (same site, so both share the
-// saved level photos). Opened from anywhere else: the live gallery.
-const GALLERY = location.pathname.includes('/space-game/')
-  ? `${location.origin}/apod-viewer/`
-  : 'https://sebastianomalley.github.io/apod-viewer/';
-
+const GALLERY = '/space-game/beta/gallery/index.html';
+let returnToReward = null
 let frame = null, fromPause = false;
 
-export function openGallery(level = 0, pauseMenu = false) {
+export function openGallery(level = 0, pauseMenu = false, onReturn = null) {
   if (frame) return;
   fromPause = pauseMenu;
+  returnToReward=onReturn;
   G.galleryOpen = true;
   frame = document.createElement('iframe');
-  frame.title = 'Photo gallery';
+  frame.title = 'Space Gallery';
   // (full=1: every level can take a photo; otherwise the free levels only.)
-  frame.src = `${GALLERY}?embed=1${level ? `&level=${level}` : ''}${fullGame() ? '&full=1' : ''}`;
+  frame.src = `${GALLERY}?embed=1${onReturn?"&reward":""}${new URLSearchParams(location.search).has("campaign")?"&campaign":""}${level ? `&level=${level}` : ''}${fullGame() ? '&full=1' : ''}`;
   Object.assign(frame.style, {
     position: 'fixed', inset: '0', width: '100%', height: '100%', border: '0',
     zIndex: '1000', background: '#000',
   });
   document.body.appendChild(frame);
+  if(onReturn)frame.focus();
 }
 
 export function closeGallery() {
@@ -36,6 +34,7 @@ export function closeGallery() {
   frame = null;
   G.galleryOpen = false;
   try { window.focus(); } catch (e) { /* fine */ }
+  const resume=returnToReward;returnToReward=null;resume?.()
 }
 
 window.addEventListener('message', (e) => {
