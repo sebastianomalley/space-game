@@ -9,6 +9,7 @@ import {
 } from './economy.js';
 import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS } from './daily.js';
 import { has } from './economy.js';
+import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
 const CSS = `
 .store{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:radial-gradient(circle at 50% 0,#12224a,#030714 60%);color:#eaf6ff;font:15px system-ui,sans-serif;overscroll-behavior:contain}
@@ -84,7 +85,11 @@ function looksTab() {
     return `<div class="st-row"><div class="st-ico"><span class="st-swatch" style="background:linear-gradient(135deg,${s.engine},${s.laser})"></span></div><div class="st-txt"><b>${s.name}</b><small>${s.season ? 'Season 1 premium reward' : 'Engine flames and laser color'}</small></div>
       <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="style:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : s.season ? `<button class="alt" disabled>SEASON ${s.tier}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
   };
-  return '<div class="st-h">SHIP SKINS</div>' + SKINS.map(skinRow).join('') + '<div class="st-h">ENGINE & LASER STYLES</div>' + STYLES.map(styleRow).join('');
+  // New painted backgrounds (coming soon until the art is added: see packs.js).
+  const skyRow = (s) => `<div class="st-row"><div class="st-ico">🌌</div><div class="st-txt"><b>${s.name}</b><small>${s.note}</small></div>
+    <div class="st-buy"><button class="alt" disabled>${s.ready ? '◆ ' + s.cost : 'COMING SOON'}</button></div></div>`;
+  return '<div class="st-h">SHIP SKINS</div>' + SKINS.map(skinRow).join('') + '<div class="st-h">ENGINE & LASER STYLES</div>' + STYLES.map(styleRow).join('') +
+    '<div class="st-h">SKY PACKS · NEW BACKGROUNDS</div>' + SKY_PACKS.map(skyRow).join('');
 }
 
 function offersTab() {
@@ -95,7 +100,9 @@ function offersTab() {
     return `<div class="st-row${p.best && !own ? ' best' : ''}"><div class="st-ico">${icon}</div><div class="st-txt"><b>${p.name}${p.best && !own ? '<span class="st-flag">BEST VALUE</span>' : ''}</b><small>${p.note}</small></div><div class="st-buy">${btn}</div></div>`;
   };
   const once = PRODUCTS.filter((p) => !p.crystals), packs = PRODUCTS.filter((p) => p.crystals);
-  return '<div class="st-h">OFFERS</div>' + once.map(row).join('') + '<div class="st-h">CRYSTALS</div>' + packs.map(row).join('') +
+  const worldRow = (w) => `<div class="st-row"><div class="st-ico">🪐</div><div class="st-txt"><b>${w.name}</b><small>${w.note}</small></div>
+    <div class="st-buy"><button class="alt" disabled>${w.ready ? w.price : 'COMING SOON'}</button></div></div>`;
+  return '<div class="st-h">OFFERS</div>' + once.map(row).join('') + '<div class="st-h">WORLD PACKS</div>' + WORLD_PACKS.map(worldRow).join('') + '<div class="st-h">CRYSTALS</div>' + packs.map(row).join('') +
     `<div class="st-foot"><button data-restore>Restore Purchases</button></div>
      <p class="st-note">Purchases are one-time unless marked as Crystals. Crystals buy skins, styles and instant upgrades. Nothing in the Store is needed to finish the game.</p>`;
 }
