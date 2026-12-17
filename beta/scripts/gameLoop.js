@@ -78,13 +78,34 @@ function drawTip() {
   if (!t || G.paused || G.celebration || G.storyActive) return;
   const left = t.until - performance.now();
   if (left <= 0) { G.tip = null; return; }
-  const size = Math.round(Math.min(28, canvas.width / 28));
+  // A small glass capsule (like the score box) that rises in and fades out.
+  const now = performance.now();
+  t.shownAt ??= now;
+  const enter = Math.min(1, (now - t.shownAt) / 220), ease = 1 - (1 - enter) ** 3;
+  const W = canvas.width, size = Math.round(Math.min(26, W / 30));
   ctx.save();
-  ctx.globalAlpha = Math.min(1, left / 600);
-  ctx.font='bold '+size+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle'
-  const y=canvas.height-155
-  ctx.fillStyle='#05091bea';ctx.fillRect(0,y-size,canvas.width,2*size)
-  ctx.fillStyle='#a5edff';ctx.fillText(t.text,canvas.width/2,y,canvas.width*.94)
+  ctx.globalAlpha = Math.min(1, left / 500) * ease;
+  ctx.font = `${size}px "Starhalt Bold", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.letterSpacing = Math.round(size * 0.06) + 'px';
+  const text = t.text.toUpperCase();
+  const tw = Math.min(ctx.measureText(text).width, W * 0.8);
+  const w = Math.round(tw + size * 3.4), h = Math.round(size * 2.1);
+  // Sits above the ability badge in the bottom corner.
+  const badge = 2 * Math.round(Math.max(40, Math.min(58, W * 0.062))) + 30;
+  const x = Math.round(W / 2 - w / 2), y = Math.round(canvas.height - badge - h - 26 + (1 - ease) * 14);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
+  const fill = ctx.createLinearGradient(0, y, 0, y + h);
+  fill.addColorStop(0, 'rgba(18, 36, 68, 0.92)'); fill.addColorStop(1, 'rgba(5, 10, 28, 0.92)');
+  ctx.fillStyle = fill; ctx.shadowColor = 'rgba(111, 220, 255, 0.45)'; ctx.shadowBlur = 16; ctx.fill();
+  ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(111, 220, 255, 0.75)'; ctx.stroke();
+  // Little diamond accents at each end.
+  ctx.fillStyle = '#ffd66e';
+  for (const ex of [x + h * 0.6, x + w - h * 0.6]) {
+    ctx.save(); ctx.translate(ex, y + h / 2); ctx.rotate(Math.PI / 4); ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore();
+  }
+  ctx.fillStyle = '#e6f8ff';
+  ctx.fillText(text, Math.round(W / 2), y + h / 2 + 1, W * 0.8);
   ctx.restore();
 }
 

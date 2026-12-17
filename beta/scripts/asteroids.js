@@ -375,6 +375,9 @@ export function drawAsteroid(asteroid) {
 
     // Rotate the canvas by the asteroid's current rotation angle.
     ctx.rotate(asteroid.rotation);
+    // Shrinks as the black hole pulls it in.
+    const sink = asteroid.sink ?? 1;
+    if (sink < 1) ctx.scale(sink, sink);
 
     // Draw the asteroid image centered at (0, 0) after rotation.
     ctx.drawImage(
@@ -384,6 +387,17 @@ export function drawAsteroid(asteroid) {
       asteroid.width,
       asteroid.height
     );
+
+    // Just hit: the object itself flashes red and glows (no circle).
+    if (asteroid.hitFlashTime > 0) {
+      const k = Math.min(1, asteroid.hitFlashTime / 10);
+      const red = redCopy(asteroid.image);
+      if (red) {
+        ctx.globalAlpha = 0.85 * k;
+        ctx.shadowColor = 'rgba(255, 40, 20, 0.9)'; ctx.shadowBlur = 22 * k;
+        ctx.drawImage(red, -asteroid.radius, -asteroid.radius, asteroid.width, asteroid.height);
+      }
+    }
 
     ctx.restore(); // Restore the canvas to its original state.
 
@@ -400,16 +414,26 @@ export function drawAsteroid(asteroid) {
     }
   }
 
-  // Apply a red glow effect if hit.
-  if (asteroid.hitFlashTime > 0) {
-    ctx.beginPath();
-    ctx.arc(asteroid.x, asteroid.y, asteroid.radius, 0, Math.PI * 2);
-    const glowIntensity = Math.min(255, 200 + asteroid.hitFlashTime * 5);
-    ctx.fillStyle = `rgba(${glowIntensity}, 0, 0, 0.4)`; // Semi-transparent red glow.
-    ctx.fill();
-    ctx.closePath();
-    asteroid.hitFlashTime = Math.max(0, asteroid.hitFlashTime - 1); // Decrement safely.
+  if (asteroid.hitFlashTime > 0) asteroid.hitFlashTime = Math.max(0, asteroid.hitFlashTime - 1);
+}
+
+// A red-hot copy of an object's picture (same shape and detail), made once per picture.
+const redCopies = new WeakMap();
+function redCopy(img) {
+  if (!img || !(img.naturalWidth || img.width)) return null;
+  let red = redCopies.get(img);
+  if (!red) {
+    red = document.createElement('canvas');
+    red.width = img.naturalWidth || img.width; red.height = img.naturalHeight || img.height;
+    const r = red.getContext('2d');
+    r.drawImage(img, 0, 0);
+    r.globalCompositeOperation = 'source-atop';
+    const g = r.createRadialGradient(red.width / 2, red.height / 2, 0, red.width / 2, red.height / 2, Math.max(red.width, red.height) * 0.6);
+    g.addColorStop(0, 'rgba(255, 190, 150, 0.75)'); g.addColorStop(0.5, 'rgba(255, 60, 30, 0.8)'); g.addColorStop(1, 'rgba(190, 10, 10, 0.85)');
+    r.fillStyle = g; r.fillRect(0, 0, red.width, red.height);
+    redCopies.set(img, red);
   }
+  return red;
 }
 
 // ===========================
@@ -422,7 +446,8 @@ export function checkTargetCollision() {
   if (!G.shield && performance.now() < (G.safeUntil || 0)) return; // Just lost a life (or the shield just broke).
   for (const asteroid of G.asteroids) {
     if (asteroid.isDestroyed) continue;
-    if (Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < (G.shield ? asteroid.radius + shieldRadius() : asteroid.radius*.85 + targetRadius)) {
+    const ar = asteroid.radius * (asteroid.sink ?? 1);
+    if (Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < (G.shield ? ar + shieldRadius() : ar*.85 + targetRadius)) {
       asteroid.isDestroyed = true; // Destroy the asteroid after collision.
       if(G.shield || isBossLevel(G.currentLevel)) createExplosion(asteroid.x, asteroid.y, asteroid.radius, 15, 25);
       if (asteroid.kind === 'mine') explodeMine(asteroid);

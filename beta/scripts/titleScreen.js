@@ -329,7 +329,10 @@ function promptY() {
 // (Drawn on a small side canvas so the light only lands on the letters.)
 const wordCanvas = document.createElement('canvas');
 export function drawShinyWord(label, y, size, hue, index, alpha) {
-  const W = canvas.width, cx = W / 2, H = Math.ceil(size * 2);
+  // Snapped to whole pixels, with a crisp dark outline and drop shadow
+  // (the old soft colored halo made the words look out of focus).
+  size = Math.round(size); y = Math.round(y);
+  const W = canvas.width, cx = Math.round(W / 2), H = size * 2;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = `${size}px "Arcade", monospace`;
@@ -337,11 +340,9 @@ export function drawShinyWord(label, y, size, hue, index, alpha) {
   const d = Math.max(2, Math.round(size / 8));
   ctx.fillStyle = '#000';
   ctx.fillText(label, cx + d, y + d);
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = `hsl(${(hue + 60) % 360}, 100%, 60%)`;
-  [[size * 0.5, 0.08], [size * 0.3, 0.14], [size * 0.15, 0.25]].forEach(([lw, a]) => {
-    ctx.globalAlpha = alpha * a; ctx.lineWidth = lw; ctx.strokeText(label, cx, y);
-  });
+  ctx.lineJoin = 'miter'; ctx.lineWidth = Math.max(2, Math.round(size / 6));
+  ctx.strokeStyle = '#07041a';
+  ctx.strokeText(label, cx, y);
   ctx.restore();
   if (wordCanvas.width !== W || wordCanvas.height !== H) { wordCanvas.width = W; wordCanvas.height = H; }
   const c = wordCanvas.getContext('2d');
@@ -367,7 +368,8 @@ export function drawShinyWord(label, y, size, hue, index, alpha) {
   c.fillRect(0, 0, W, H);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.drawImage(wordCanvas, 0, Math.round(y - H / 2));
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(wordCanvas, 0, y - H / 2);
   ctx.restore();
 }
 

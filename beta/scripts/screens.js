@@ -387,19 +387,23 @@ function drawVictoryLap(lt, W, H) {
   }
 }
 function victoryTitle(text,y,size,alpha,time,score=false){
+  // Big chrome lettering: white at the top fading into color, a thick dark
+  // outline and a colored glow so it reads over the bright Earth.
   const W=canvas.width;
   ctx.save();ctx.globalAlpha*=alpha;
   ctx.translate(W/2,y+size*.18*(1-alpha));
   ctx.font=size+'px "Starhalt Bold",sans-serif';
+  ctx.letterSpacing=Math.round(size*.06)+'px';
   const scale=Math.min(1,W*.92/ctx.measureText(text).width);
   ctx.scale(scale,scale);
   const span=ctx.measureText(text).width/2;
-  const g=ctx.createLinearGradient(-span,0,span,0);
-  const colors=score?['#ffbe54','#fff7ae','#fffde6','#ffca62']:['#66efff','#75afff','#c9a4ff','#ff8dd7','#ffb489','#ffed83'];
+  const g=ctx.createLinearGradient(0,-size*.42,0,size*.4);
+  const colors=score?['#fffdf0','#ffe9a0','#ffc24f','#ff9a3a']:['#ffffff','#d9fbff','#79e2ff','#5d8dff'];
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
-  ctx.lineJoin='round';ctx.shadowColor='#9964ff99';ctx.shadowBlur=size*.27;
-  ctx.strokeStyle='#090e2a';ctx.lineWidth=size*.13;ctx.strokeText(text,0,size*.045);
+  ctx.lineJoin='round';ctx.shadowColor=score?'#ff9a3acc':'#38c8ffcc';ctx.shadowBlur=size*.45;
+  ctx.strokeStyle='#040823';ctx.lineWidth=size*.16;ctx.strokeText(text,0,size*.03);
   ctx.shadowBlur=0;ctx.fillStyle=g;ctx.fillText(text,0,0);
+  ctx.lineWidth=Math.max(1,size*.025);ctx.strokeStyle='#ffffff80';ctx.strokeText(text,0,0);
   const x=span*(-1.3+2.6*ease(time,.3,2.4));
   const shine=ctx.createLinearGradient(x-span*.21,0,x+span*.21,-size*.6);
   shine.addColorStop(0,'#ffffff00');shine.addColorStop(.5,'#ffffffce');shine.addColorStop(1,'#ffffff00');
@@ -407,11 +411,12 @@ function victoryTitle(text,y,size,alpha,time,score=false){
   ctx.restore();
 }
 function victoryLabel(text,y,alpha){
-  const W=canvas.width,H=canvas.height,sz=Math.min(W*.035,H*.034,32);
+  const W=canvas.width,H=canvas.height,sz=Math.min(W*.04,H*.036,34);
   ctx.save();ctx.globalAlpha*=alpha;ctx.font=sz+'px "Starhalt Bold",sans-serif';
   ctx.letterSpacing=sz*.15+'px';
   const half=ctx.measureText(text).width/2;
-  ctx.translate(W/2,y);ctx.fillStyle='#acf4ff';ctx.fillText(text,0,0);
+  ctx.translate(W/2,y);ctx.lineJoin='round';ctx.lineWidth=sz*.22;ctx.strokeStyle='#030820d9';ctx.strokeText(text,0,0);
+  ctx.fillStyle='#dff9ff';ctx.shadowColor='#5fe3ff';ctx.shadowBlur=sz*.5;ctx.fillText(text,0,0);ctx.shadowBlur=0;
   for(const side of [-1,1]){
     ctx.save();ctx.scale(side,1);ctx.translate(half+sz*.8,0);
     const line=ctx.createLinearGradient(0,0,sz*3,0);
@@ -462,18 +467,26 @@ function drawVictoryText(t) {
   const W=canvas.width,H=canvas.height;
   ctx.save();
   ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.globalAlpha=1;
   const intro=fadeIn(t,6,.8)*(1-fadeIn(t,9.35,.65));
   const awards=fadeIn(t,10.15,.65)*(1-fadeIn(t,15.3,.7));
+  // A soft dark band across the top behind the words, so they stand out.
+  const words=Math.max(intro,awards,t>=SCORE_START?fadeIn(t,SCORE_START,.6):0);
+  if(words>0){
+    const shade=ctx.createLinearGradient(0,0,0,H*.48);
+    shade.addColorStop(0,'rgba(1,4,18,'+(.72*words)+')');shade.addColorStop(.6,'rgba(1,4,18,'+(.38*words)+')');shade.addColorStop(1,'rgba(1,4,18,0)');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H*.48);
+  }
   if(t>=LAP_START)drawVictoryLap(t-LAP_START,W,H);
   if(intro>0){
     const size=Math.min(W*.047,H*.047);
 
-    victoryTitle('CONGRATULATIONS',H*.116,Math.min(W*.075,H*.095),intro,t-6);
+    victoryTitle('CONGRATULATIONS',H*.12,Math.min(W*.085,H*.1),intro,t-6);
     victoryAccent('YOU SAVED EARTH',.208,t-6.55,intro);
   }
   if(awards>0){
     victoryLabel('CAMPAIGN COMPLETE',H*.088,awards);
-    victoryTitle('WELCOME HOME',H*.18,Math.min(W*.082,H*.087),awards,t-10.15);
+    victoryTitle('WELCOME HOME',H*.185,Math.min(W*.095,H*.1),awards,t-10.15);
     if(finale.highlights?.includes('HARD MODE UNLOCKED'))
       victoryAccent('HARD MODE UNLOCKED',.292,t-11,awards,true);
   }

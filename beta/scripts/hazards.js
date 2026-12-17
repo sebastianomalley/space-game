@@ -152,10 +152,26 @@ function updateGravity(dt, settings) {
   const dx = w.x - G.targetX, dy = w.y - G.targetY, d = Math.hypot(dx, dy) || 1;
   const pull = Math.min(2, 900 / d) * 0.35 * dt;
   if (!G.isGameOver && !G.levelAdvancing) { G.targetX += (dx / d) * pull; G.targetY += (dy / d) * pull; }
+  // Everything near it gets pulled in, spiraling: faster the closer it
+  // gets, and smaller as it falls toward the center.
   G.asteroids.forEach((a) => {
     const ax = w.x - a.x, ay = w.y - a.y, ad = Math.hypot(ax, ay) || 1;
-    if (ad < 380) { a.vx = (a.vx || 0) + (ax / ad) * 0.04 * dt; }
-    if (ad < 40) { a.isDestroyed = true; } // Swallowed.
+    if (ad < 430) {
+      const pull = Math.min(1.4, 30 / ad) * 0.2 * dt;
+      a.gx = (a.gx || 0) + (ax / ad) * pull - (ay / ad) * pull * 0.4;
+      a.gy = (a.gy || 0) + (ay / ad) * pull + (ax / ad) * pull * 0.4;
+    }
+    if (a.gx || a.gy) {
+      const drag = Math.pow(0.985, dt);
+      a.gx *= drag; a.gy *= drag;
+      a.x += a.gx * dt; a.y += a.gy * dt;
+    }
+    a.sink = Math.max(0.12, Math.min(1, (ad - 36) / 170));
+    if (a.sink < 1) a.rotation = (a.rotation || 0) + 0.12 * (1 - a.sink) * dt;
+    if (ad < 40 && !a.isDestroyed) {   // Swallowed: a little flash at the core.
+      a.isDestroyed = true;
+      drawGlow(ctx, glowSprite('255, 190, 120', 0.9), w.x, w.y, 60, 0.8);
+    }
   });
   if (d < 40 + 18 && !G.levelAdvancing && performance.now() >= (G.safeUntil || 0)) {
     hurtRocket(25,w);

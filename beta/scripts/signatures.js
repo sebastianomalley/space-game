@@ -11,9 +11,15 @@ export function charge(laser,boss=false){
  }
  G.charge=Math.min(20,Math.round((G.charge||0)*20)+1)/20
 }
+// The ability badge, bottom right: a round charge dial with the ability's
+// icon, and its name and status beside it. Tapping anywhere on it works.
+function dial(){
+ const R=Math.round(Math.max(40,Math.min(58,canvas.width*.062)))
+ return {R,cx:canvas.width-R-26,cy:canvas.height-R-30}
+}
 function button(){
- const w=Math.min(285,canvas.width*.35),h=Math.max(74,46*(G.viewScale||1))
- return {w,h,x:canvas.width-w-24,y:canvas.height-h-32}
+ const {R,cx,cy}=dial(),w=R*2+Math.min(250,canvas.width*.3)
+ return {w,h:R*2+8,x:cx+R-w,y:cy-R-4}
 }
 export function activate(releaseNow,x,y){
  const b=button()
@@ -120,30 +126,74 @@ function paint(a,dt,W,H){
  c.restore()
  if(f>=1)G.special=null
 }
+const tau=2*Math.PI
+// Simple icons for the six abilities (drawn in a 2x2 box around 0,0).
+function icon(k,color){
+ c.save();c.strokeStyle=color;c.fillStyle=color;c.lineWidth=.13;c.lineCap='round';c.lineJoin='round'
+ if(k===1){c.beginPath();c.moveTo(.18,-.95);c.lineTo(-.42,.08);c.lineTo(.02,.08);c.lineTo(-.2,.95);c.lineTo(.46,-.16);c.lineTo(.02,-.16);c.closePath();c.fill()}
+ else if(k===2){for(const x of [-.34,.34]){c.beginPath();c.moveTo(x,.8);c.lineTo(x,-.8);c.stroke();c.beginPath();c.moveTo(x-.2,-.52);c.lineTo(x,-.86);c.lineTo(x+.2,-.52);c.stroke()}}
+ else if(k===3){for(let i=-2;i<=2;i++){const a=i*.36;c.beginPath();c.moveTo(Math.sin(a)*.2,.65-Math.cos(a)*.2);c.lineTo(Math.sin(a)*.9,.65-Math.cos(a)*1.45);c.stroke()}c.beginPath();c.arc(0,.65,.2,0,tau);c.fill()}
+ else if(k===4){for(let i=0;i<3;i++){c.save();c.rotate(i*Math.PI/3);c.beginPath();c.moveTo(0,-.9);c.lineTo(0,.9);c.moveTo(-.22,-.62);c.lineTo(0,-.42);c.lineTo(.22,-.62);c.moveTo(-.22,.62);c.lineTo(0,.42);c.lineTo(.22,.62);c.stroke();c.restore()}}
+ else if(k===5){const p=[[-.75,.55],[-.2,-.15],[.15,.4],[.72,-.6]];c.beginPath();p.forEach(q=>c.lineTo(...q));c.stroke();for(const q of p){c.beginPath();c.arc(q[0],q[1],.17,0,tau);c.fill()}}
+ else{c.beginPath();c.arc(0,0,.3,0,tau);c.fill();for(const r of [.58,.86]){c.globalAlpha*=.8;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}}
+ c.restore()
+}
+let readySince=0
 export function signatureHUD(dt){
  if(G.storyActive||G.celebration||G.wreck||G.levelAdvancing)return
  const def=atlas[G.shipMark-1],W=canvas.width,H=canvas.height
  if(!def)return
- if(G.mission?.world===5){
-  const {w,h,x,y}=button()
-  c.save();c.fillStyle='#051429d9';c.beginPath();c.roundRect(x,y,w,h,15);c.fill()
-  c.textAlign='center';c.textBaseline='middle';c.font='bold 22px sans-serif';c.fillStyle='#ffdb9a'
-  c.fillText('LASERS JAMMED',x+w/2,y+h*.31,w-14)
-  c.fillStyle='#e4fcff';c.fillText(G.mission.field?.active?(G.mission.score>=10?'Escort boost':'Escorts online'):'Call escorts',x+w/2,y+h*.7,w-14);c.restore()
-  return
- }
- if(G.special)paint(G.special,dt,W,H)
+ const jammed=G.mission?.world===5
+ if(G.special&&!jammed)paint(G.special,dt,W,H)
+ const {R,cx,cy}=dial(),now=performance.now()
+ const ready=!jammed&&G.charge>=1,charge=jammed?0:(G.charge||0)
+ if(ready&&!readySince)readySince=now
+ if(!ready)readySince=0
+ const age=ready?(now-readySince)/1000:0,col=jammed?'#ffcf7a':def.color
  c.save()
- const {w,h,x,y}=button(),ready=G.charge>=1
- c.globalAlpha=ready?1:.68
- c.fillStyle=ready?'#102a40':'#030b20dd'
- c.beginPath();c.roundRect(x,y,w,h,16);c.fill()
- if(ready){c.strokeStyle=def.color;c.lineWidth=3;c.stroke()}
- c.textAlign='center';c.textBaseline='middle'
- c.font='bold 24px sans-serif';c.fillStyle=ready?def.color:'#e3ecfa'
- c.fillText(def.ability,x+w/2,y+h*.29,w-14)
- c.font='bold 22px sans-serif'
- c.fillText(ready?(G.touchMode?'TAP ANYWHERE':'USE · SHIFT'):(G.chill>0?'SLOW · '+G.chill.toFixed(1)+'s':Math.round((G.charge||0)*20)+' / 20'),x+w/2,y+h*.66,w-12)
- if(!ready){c.fillStyle='#344156';c.fillRect(x+12,y+h-10,w-24,4);c.fillStyle=def.color;c.fillRect(x+12,y+h-10,(w-24)*(G.charge||0),4)}
+ // Name and status, right-aligned beside the dial.
+ c.textAlign='right';c.textBaseline='middle'
+ const tx=cx-R-14,name=Math.round(Math.min(24,W/30)),small=Math.round(name*.78)
+ c.font=name+'px "Starhalt Bold",sans-serif';c.lineJoin='round'
+ const title=jammed?'LASERS JAMMED':def.ability.toUpperCase()
+ const status=jammed?(G.mission.field?.active?(G.mission.score>=10?'ESCORT BOOST':'ESCORTS ONLINE'):'CALL ESCORTS')
+  :ready?(G.touchMode?'READY · TAP':'READY · SHIFT')
+  :G.chill>0?'SLOW · '+G.chill.toFixed(1)+'s':Math.round(charge*20)+' / 20'
+ c.lineWidth=5;c.strokeStyle='#020617d0'
+ c.strokeText(title,tx,cy-small*.62);c.fillStyle=ready||jammed?col:'#dce8f7';c.fillText(title,tx,cy-small*.62)
+ c.font=small+'px "Starhalt Bold",sans-serif'
+ c.strokeText(status,tx,cy+name*.62);c.fillStyle=ready?'#ffffff':'#9fb3cc';c.fillText(status,tx,cy+name*.62)
+ // The dial.
+ c.translate(cx,cy)
+ if(ready){
+  const pulse=.5+.5*Math.sin(age*4.5)
+  c.shadowColor=col;c.shadowBlur=18+16*pulse
+  // A ring that ripples out every second or so.
+  const f=(age%1.3)/1.3
+  c.save();c.globalAlpha=(1-f)*.7;c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.arc(0,0,R+4+f*R*.55,0,tau);c.stroke();c.restore()
+ }
+ const disc=c.createRadialGradient(0,-R*.3,R*.1,0,0,R)
+ disc.addColorStop(0,ready?'#1c3a5c':'#13213a');disc.addColorStop(1,'#050b1c')
+ c.beginPath();c.arc(0,0,R,0,tau);c.fillStyle=disc;c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.shadowBlur=0
+ // 20 charge ticks around the edge.
+ const filled=Math.round(charge*20)
+ c.lineCap='round';c.lineWidth=Math.max(3,R*.1)
+ for(let i=0;i<20;i++){
+  const a0=-Math.PI/2+i*tau/20+.05,a1=a0+tau/20-.1
+  c.strokeStyle=i<filled?col:'#2b3a55'
+  c.beginPath();c.arc(0,0,R-R*.12,a0,a1);c.stroke()
+ }
+ if(ready){   // A bright spark running around the full ring.
+  const a=-Math.PI/2+age*3.2
+  c.strokeStyle='#ffffff';c.globalAlpha=.85;c.lineWidth=Math.max(3,R*.1)
+  c.beginPath();c.arc(0,0,R-R*.12,a,a+.5);c.stroke();c.globalAlpha=1
+ }
+ c.beginPath();c.arc(0,0,R,0,tau);c.lineWidth=2;c.strokeStyle=ready?col:'#3c5276';c.stroke()
+ // The icon (a little pop the moment it becomes ready).
+ const pop=ready?1+.25*Math.max(0,1-age*3)+.04*Math.sin(age*4.5):1
+ c.save();c.scale(R*.42*pop,R*.42*pop)
+ if(jammed){c.strokeStyle='#ffcf7a';c.lineWidth=.14;c.beginPath();c.arc(0,0,.7,0,tau);c.moveTo(-.5,.5);c.lineTo(.5,-.5);c.stroke()}
+ else{c.globalAlpha=ready?1:.45+.4*charge;if(ready){c.shadowColor=col;c.shadowBlur=12};icon(def.world||G.shipMark,ready?'#ffffff':col)}
+ c.restore()
  c.restore()
 }

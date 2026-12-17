@@ -22,31 +22,77 @@ function label(text,x,y,size,color='#fff'){
  c.save();c.font=size+'px "Starhalt",sans-serif';c.textAlign='center';c.textBaseline='middle'
  c.lineWidth=5;c.strokeStyle='#030818';c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y);c.restore()
 }
-function gem(x,y,r,col,t=0){
+// World 4 pickup: a small cluster of ice crystals, catching the light.
+function path(pts){c.beginPath();for(const q of pts)c.lineTo(...q);c.closePath()}
+function iceCrystal(x,y,t,seed=0){
+ const r=30
  c.save();c.translate(x,y)
- const warm=col==='#ffda76',dark=warm?'#972346':'#17258c',mid=warm?'#ff762c':'#118ed4'
- const soft=c.createRadialGradient(0,0,0,0,0,r*1.9)
- soft.addColorStop(0,col+'aa');soft.addColorStop(.6,col+'42');soft.addColorStop(1,col+'00')
- c.fillStyle=soft;c.fillRect(-2*r,-2*r,4*r,4*r)
- c.rotate(.12*Math.sin(2.6*t));c.scale(r,r)
- const phase=Math.sin(t*2.5),w=.79+.1*Math.cos(t*2.5)
- const pts=[[0,-1],[w*.78,-.55],[w,.13],[0,1],[-w,.13],[-w*.78,-.55]]
- function facet(p,color){
-  c.beginPath();for(const q of p)c.lineTo(...q);c.closePath();c.fillStyle=color;c.fill()
+ const g=c.createRadialGradient(0,0,0,0,0,r*1.9)
+ g.addColorStop(0,'#bff8ff70');g.addColorStop(.5,'#6fe6ff30');g.addColorStop(1,'#6fe6ff00')
+ c.fillStyle=g;c.fillRect(-r*1.9,-r*1.9,r*3.8,r*3.8)
+ c.rotate(.14*Math.sin(t*1.3+seed));c.translate(0,r*.55)
+ // Three ice prisms growing from one point: two short ones fanned out, a tall one in front.
+ for(const [a,L,W] of [[-.55,.95,.2],[.5,.85,.19],[.06,1.4,.27]]){
+  c.save();c.rotate(a);c.scale(r,r)
+  const lit=c.createLinearGradient(-W,0,0,0);lit.addColorStop(0,'#ffffff');lit.addColorStop(1,'#a6f0ff')
+  path([[0,0],[-W,-W*.4],[-W,-L+W],[0,-L]]);c.fillStyle=lit;c.fill()
+  const shade=c.createLinearGradient(0,0,W,0);shade.addColorStop(0,'#62d4f7');shade.addColorStop(1,'#2a7fc4')
+  path([[0,0],[W,-W*.4],[W,-L+W],[0,-L]]);c.fillStyle=shade;c.fill()
+  path([[0,0],[-W,-W*.4],[-W,-L+W],[0,-L],[W,-L+W],[W,-W*.4]])
+  c.lineWidth=.045;c.strokeStyle='#f0feff';c.stroke()
+  c.beginPath();c.moveTo(0,-L);c.lineTo(0,0);c.lineWidth=.03;c.strokeStyle='#ffffffc0';c.stroke()
+  c.restore()
  }
- const center=[phase*.25,-.06]
- facet(pts,dark)
- for(let i=0;i<6;i++)facet([center,pts[i],pts[(i+1)%6]],['#fff',col,mid,dark,mid,col][i])
- facet([pts[0],pts[1],center],warm?'#fff2ba':'#aeffff')
- facet([pts[4],[0,1],center],warm?'#ffb643':'#52e9ff')
- facet([[0,-.61],[.36,-.18],[phase*.1,.55],[-.36,-.18]],'#ffffff7a')
- c.beginPath();for(const q of pts)c.lineTo(...q);c.closePath();c.strokeStyle='#f6ffff';c.lineWidth=.04;c.stroke()
- for(let i=0;i<3;i++){
-  const a=t*2.1+i*tau/3
-  const size=.07+.15*Math.pow(.5+.5*Math.cos(a*3.7),4)
-  c.save();c.translate(Math.cos(a)*1.13,Math.sin(a)*.96)
-  facet([[0,-size*1.6],[size*.24,-size*.22],[size,0],[size*.24,size*.22],[0,size*1.6],[-size*.24,size*.22],[-size,0],[-size*.24,-size*.22]],'#fff');c.restore()
+ const k=Math.pow(.5+.5*Math.sin(t*3.1+seed),3),s=4+10*k
+ c.translate(r*.12,-r*1.38);c.globalAlpha=.4+.6*k;c.fillStyle='#fff'
+ path([[0,-s],[s*.18,-s*.18],[s,0],[s*.18,s*.18],[0,s],[-s*.18,s*.18],[-s,0],[-s*.18,-s*.18]]);c.fill()
+ c.restore()
+}
+// World 6 pickup: a signal beacon, pinging, with two little orbit rings.
+function beacon(x,y,t,size=1){
+ c.save();c.translate(x,y);c.scale(size,size)
+ c.lineWidth=2
+ for(let i=0;i<2;i++){
+  const f=(t*.85+i*.5)%1
+  c.globalAlpha=(1-f)*.75;c.strokeStyle='#ffd877'
+  c.beginPath();c.arc(0,0,13+f*30,0,tau);c.stroke()
  }
+ c.globalAlpha=1
+ const glow=c.createRadialGradient(0,0,0,0,0,30)
+ glow.addColorStop(0,'#fff6d6');glow.addColorStop(.25,'#ffc85acc');glow.addColorStop(1,'#ff9a2c00')
+ c.fillStyle=glow;c.fillRect(-30,-30,60,60)
+ for(const k of [0,1]){
+  c.save();c.rotate(k?1.15-t*1.2:-.5+t*.9);c.scale(1,.36)
+  c.lineWidth=2.6;c.strokeStyle=k?'#ffeab0':'#ff9d45'
+  c.beginPath();c.arc(0,0,19,0,tau);c.stroke();c.restore()
+ }
+ const pulse=.5+.5*Math.sin(t*5)
+ circle(0,0,6.5+1.5*pulse,'#fffdf2')
+ c.globalAlpha=.55+.45*pulse;c.fillStyle='#fff'
+ c.fillRect(-15,-1,30,2);c.fillRect(-1,-15,2,30)
+ c.restore()
+}
+// World 3 threat: an incoming missile headed for the station, with red
+// target brackets so you know to shoot it.
+function threat(o,tx,ty){
+ const ang=Math.atan2(ty-o.y,tx-o.x),blink=Math.floor(o.t*6)%2
+ c.save();c.translate(o.x,o.y)
+ c.save();c.rotate(o.t*1.4);c.strokeStyle='#ff5148';c.lineWidth=3;c.lineCap='round'
+ c.globalAlpha=.55+.35*Math.sin(o.t*7)
+ const b=32+3*Math.sin(o.t*7)
+ for(let i=0;i<4;i++){c.rotate(tau/4);c.beginPath();c.moveTo(b,-b*.42);c.lineTo(b,-b);c.lineTo(b*.42,-b);c.stroke()}
+ c.restore()
+ c.rotate(ang)
+ const fl=14+6*Math.sin(o.t*40)
+ const flame=c.createLinearGradient(-18,0,-18-fl*2,0)
+ flame.addColorStop(0,'#fff3c4');flame.addColorStop(.35,'#ff9a2e');flame.addColorStop(1,'#ff3a1400')
+ c.fillStyle=flame;c.beginPath();c.moveTo(-16,-5);c.lineTo(-18-fl*2,0);c.lineTo(-16,5);c.closePath();c.fill()
+ c.fillStyle='#7a1c1c';path([[-16,-5],[-24,-13],[-9,-5]]);c.fill();path([[-16,5],[-24,13],[-9,5]]);c.fill()
+ const body=c.createLinearGradient(0,-6,0,6);body.addColorStop(0,'#f4f6fb');body.addColorStop(.5,'#aab3c4');body.addColorStop(1,'#59627a')
+ c.fillStyle=body;c.beginPath();c.roundRect(-17,-6,28,12,3);c.fill()
+ c.fillStyle='#ff3b30';c.beginPath();c.moveTo(11,-6);c.quadraticCurveTo(24,-4,27,0);c.quadraticCurveTo(24,4,11,6);c.closePath();c.fill()
+ c.fillStyle='#ffffff99';c.fillRect(-12,-4,18,2)
+ if(blink){c.shadowColor='#ff2020';c.shadowBlur=12;circle(-4,0,2.6,'#ff5050')}
  c.restore()
 }
 function feedback(m,dt){
@@ -66,7 +112,8 @@ crew.src='/space-game/assets/images/art/crew.png'
 let sprite
 function pickup(m,o){
  const {x,y}=o
- if(m.world!==1){gem(x,y,43,m.color,o.t);return}
+ if(m.world===4){iceCrystal(x,y,o.t,o.seed);return}
+ if(m.world!==1){beacon(x,y,o.t);return}
  if(!sprite&&crew.naturalWidth){
   sprite=document.createElement('canvas')
   sprite.width=sprite.height=256
@@ -297,18 +344,18 @@ export function runMission(dt){
     if(o.y>H+32)o.done=true
    }else if(k===3){
     const f=o.t/4.8;o.x=o.x0*(1-f)+W*.5*f;o.y=top+span*f
-    circle(o.x,o.y,36,'#ff392b','#fff',3)
-    label('!',o.x,o.y,40)
+    threat(o,W*.5,floor)
     const ix=G.laserPositions.findIndex(l=>Math.hypot(l.x-o.x,l.y-o.y)<55)
     if(dt&&ix>=0){G.laserPositions.splice(ix,1);pass(m,o)}
     else if(f>=1){o.done=true;m.integrity--;if(m.integrity<=0){reset(m,'Station lost · Retry');break}}
    }else{
-    const center=G.well||{x:W/2,y:H*.4},f=Math.min(1,o.t/5.6)
-    const a=o.angle+f*1.5
-    o.x=center.x*f+(1-f)*W*(.5+.39*Math.cos(a));o.y=center.y*f+(1-f)*(top+span*(.5+.41*Math.sin(a)))
-    gem(o.x,o.y,43,m.color,o.t)
-    if(dt&&f<.95&&dist(o.x,o.y)<98)pass(m,o)
-    if(f>=.95)o.done=true
+    // Falling in: slow at first, faster and smaller near the black hole.
+    const center=G.well||{x:W/2,y:H*.4},f=Math.min(1,o.t/5.6),e=Math.pow(f,2.2)
+    const a=o.angle+e*3.2
+    o.x=center.x*e+(1-e)*W*(.5+.39*Math.cos(a));o.y=center.y*e+(1-e)*(top+span*(.5+.41*Math.sin(a)))
+    beacon(o.x,o.y,o.t,Math.max(.15,1-.85*e))
+    if(dt&&e<.9&&dist(o.x,o.y)<98)pass(m,o)
+    if(e>=.97)o.done=true
    }
   }
   m.objects=m.objects.filter(o=>!o.done)
@@ -327,12 +374,12 @@ export function missionHUD(){
  c.save()
  if(m.world===5){
   const inside=m.field?.active,color=inside?'#84ffcb':'#ffda91',n=Math.ceil(Math.max(0,m.total-m.score))
-  c.fillStyle='#030d1dd9';c.beginPath();c.roundRect(W*.05,79,W*.9,59,19);c.fill()
-  label((inside?'Escort ':'Hold ')+n+'s',W*.24,110,Math.min(34,W/28),color)
-  label(inside?'SHIELDS ON':'JOIN SHIELD',W*.74,110,Math.min(32,W/32),color)
+  const size=Math.min(34,W/30)
+  label(inside?'Shield on':'Join shield',W*.24,110,size,color)
+  label('Escort: '+n,W*.75,110,size,color)
   c.restore();return
  }
- const right=m.world===4?Math.ceil(m.remaining)+'s':m.world===3?'Hull '+m.integrity+'/3':m.mission
+ const right=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull '+m.integrity+'/3':m.mission
  const size=Math.min(34,W/30)
  label(m.unit+' '+Math.floor(m.score)+'/'+m.total,W*.24,110,size,m.flash?'white':m.color)
  label(right,W*.75,110,Math.min(size,W*.43/(right.length*.75)),m.field?.active?'#70ffad':m.color)
