@@ -33,7 +33,7 @@ import { music } from './levels/music.js?v=202612140703';
 import { resetHazards } from './hazards.js?v=202612140703';
 import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612140703';
 
-const TOP = 140; // Bosses stay below the health bar...
+const TOP = 182; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
 
 // ===========================
@@ -44,9 +44,10 @@ export function drawBossHealthBar() {
 
   const maxBarWidth = canvas.width * 0.5; // 50% of canvas width.
   const barHeight = 30; // Height of the health bar.
-  const extraLivesHeight = 70; // Adjust this to match the height of extra lives display.
-  const margin = 20; // Space between extra lives and the health bar.
-  const labelMargin = 25; // Space between the label and the health bar.
+  // Below the top row (score, lives, goal): the boss's name, then its bar.
+  const extraLivesHeight = 112;
+  const margin = 20;
+  const labelMargin = 14;
 
   // Calculate position for the health bar.
   const x = (canvas.width - maxBarWidth) / 2; // Center the bar horizontally.
@@ -64,7 +65,7 @@ export function drawBossHealthBar() {
   gradient.addColorStop(0, "orange");
   gradient.addColorStop(0.5, "gold");
   gradient.addColorStop(1, "red");
-  ctx.font = '60px "Starhalt Bold", sans-serif';
+  ctx.font = '48px "Starhalt Bold", sans-serif';
   ctx.fillStyle = gradient;
   ctx.textAlign = 'center';
   ctx.fillText(G.bossAsteroid.name || "Boss", canvas.width / 2, y - labelMargin);

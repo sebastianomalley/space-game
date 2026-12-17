@@ -7,7 +7,7 @@ import {canvas,ctx as c} from './canvas.js?v=202612140703'
 import {chime} from './sfx.js?v=202612140703'
 import {addScore,saveArtifact} from './progress.js?v=202612140703'
 import {notePoints} from './economy.js'
-import {drawCounterPair} from './hud.js?v=202612140703'
+import {drawGoal} from './hud.js?v=202612140703'
 const tau=2*Math.PI
 export function beginMission(level,endless){
  const def=atlas.find(a=>a.level===level)
@@ -428,12 +428,12 @@ export function runMission(dt){
    if(first)G.artifactToast={text:m.artifact+' recovered',until:performance.now()+3500}
  }
 }
-// Mission counters: the same big lettering as the other levels, with where
-// you stand (the count you're working toward, or the time you need) at the right.
+// Mission goal, top right: the count you're working toward (or the escort
+// time), plus a small line for what can make you fail (hull, time left).
 export function missionHUD(){
  const m=G.mission,n=Math.floor(m.score)+'/'+m.total
- if(m.world===5){drawCounterPair(m.field?.active?'Shields up':'Join shield','Escort: '+Math.ceil(Math.max(0,m.total-m.score)),!!m.flash);return}
- // (No mission name at the left: the banner already said it.)
- const left=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull: '+m.integrity+'/3':''
- drawCounterPair(left,m.unit+': '+n,!!m.flash)
+ if(m.world===5){drawGoal('Escort: '+Math.ceil(Math.max(0,m.total-m.score)),'',!!m.flash);return}
+ const sub=m.world===4?'TIME '+Math.ceil(m.remaining):m.world===3?'HULL '+m.integrity+'/3':''
+ const warn=(m.world===4&&m.remaining<=10)||(m.world===3&&m.integrity<=1)
+ drawGoal(m.unit+': '+n,sub,!!m.flash,warn)
 }

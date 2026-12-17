@@ -224,7 +224,7 @@ export function updatePosition(deltaTime) {
 export function shipBounds() {
   const half = shipSize().h / 2;
   if (isBossLevel(G.currentLevel)) {
-    return { top: 120 + half + 10, bottom: canvas.height - 130 - half - 10 };
+    return { top: 168 + half + 10, bottom: canvas.height - 130 - half - 10 };   // (Below the boss's health bar.)
   }
   return { top: 150 + targetRadius, bottom: canvas.height - targetRadius };
 }
