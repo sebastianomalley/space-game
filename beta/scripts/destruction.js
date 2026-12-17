@@ -1,5 +1,5 @@
 import {G} from './state.js?v=202612140703'
-import {canvas,ctx} from './canvas.js?v=202612140703'
+import {canvas,ctx,pixelScale} from './canvas.js?v=202612140703'
 import {shipImage,shipMark,shipSize} from './ship.js?v=202612140703'
 import {playImpact} from './impact.js'
 import {wreck} from '/space-game/beta/plasma.js'
@@ -17,7 +17,8 @@ export function drawLoss(dt,finish){
  const d=G.wreck
  if(!d.frame){
   d.frame=document.createElement('canvas')
-  d.frame.width=canvas.width;d.frame.height=canvas.height
+  // Copy the screen at full sharpness (it's drawn back at game size).
+  d.frame.width=Math.round(canvas.width*pixelScale());d.frame.height=Math.round(canvas.height*pixelScale())
   d.frame.getContext('2d').drawImage(canvas,0,0)
   canvas.style.transform='';G.shake=0;G.hurtFlash=0
  }else{

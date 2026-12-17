@@ -15,7 +15,7 @@ import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612140703';
 import { arcadeText } from './titleScreen.js?v=202612140703';
 import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612140703';
 import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612140703';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140703';
+import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612140703';
 import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612140703';
 import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612140703';
 import { loadLevel } from './levels.js?v=202612140703';
@@ -144,6 +144,7 @@ function frame(timestamp) {
     G.lastTime = timestamp;
   }
 
+  if (!G.paused) watchFrameRate(timestamp);
   let deltaTime = (timestamp - G.lastTime) / 16.67; // Convert to approximate frames at 60fps.
   G.lastTime = timestamp;
 

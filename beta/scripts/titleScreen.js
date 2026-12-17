@@ -3,7 +3,7 @@ import {galleryBadge,placeGalaxy} from './galleryBadge.js'
 import { testLevel, APP_STORE_URL } from './edition.js?v=202612140703';
 import { showPitch } from './pitch.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612140703';
+import { canvas, ctx, fitFont, pixelScale } from './canvas.js?v=202612140703';
 import { drawCover } from './effects.js?v=202612140703';
 import { highScore, savedWorld, routeWorld } from './progress.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
@@ -344,8 +344,10 @@ export function drawShinyWord(label, y, size, hue, index, alpha) {
   ctx.strokeStyle = '#07041a';
   ctx.strokeText(label, cx, y);
   ctx.restore();
-  if (wordCanvas.width !== W || wordCanvas.height !== H) { wordCanvas.width = W; wordCanvas.height = H; }
+  const k = pixelScale();   // Drawn at screen sharpness.
+  if (wordCanvas.width !== Math.round(W * k) || wordCanvas.height !== Math.round(H * k)) { wordCanvas.width = Math.round(W * k); wordCanvas.height = Math.round(H * k); }
   const c = wordCanvas.getContext('2d');
+  c.setTransform(k, 0, 0, k, 0, 0);
   c.clearRect(0, 0, W, H);
   c.globalCompositeOperation = 'source-over';
   c.font = `${size}px "Arcade", monospace`;
@@ -369,7 +371,7 @@ export function drawShinyWord(label, y, size, hue, index, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(wordCanvas, 0, y - H / 2);
+  ctx.drawImage(wordCanvas, 0, y - H / 2, W, H);
   ctx.restore();
 }
 
@@ -380,8 +382,9 @@ export function burstMenu(i, done) {
   if (!it || G.menuBurst) return false;
   const parts = [];
   if (wordCanvas.width && it.y !== undefined) {
-    const H = wordCanvas.height, W = wordCanvas.width;
     const ms = G.menuMs || Math.round(Math.min(22, canvas.width / 30) * 1.25);
+    const W = canvas.width, H = Math.round(ms) * 2;   // Game-pixel size for the sparks.
+    wordCanvas.width = W; wordCanvas.height = H;
     // Draw the word once more, plain rainbow, and turn its pixels into sparks.
     const c = wordCanvas.getContext('2d');
     c.globalCompositeOperation = 'source-over';

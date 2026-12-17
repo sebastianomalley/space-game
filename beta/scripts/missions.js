@@ -375,7 +375,7 @@ export function missionHUD(){
  if(m.world===5){
   const inside=m.field?.active,color=inside?'#84ffcb':'#ffda91',n=Math.ceil(Math.max(0,m.total-m.score))
   const size=Math.min(34,W/30)
-  label(inside?'Shield on':'Join shield',W*.24,110,size,color)
+  label(inside?'Shields up':'Join shield',W*.24,110,size,color)
   label('Escort: '+n,W*.75,110,size,color)
   c.restore();return
  }

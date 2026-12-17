@@ -51,6 +51,65 @@ import { G } from './state.js?v=202612140703';
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.
 
+// ---------------------------------------------------------------------------
+// Sharp drawing. All the game's code works in "game pixels" (canvas.width and
+// canvas.height, as before), but the canvas's real pixel grid matches the
+// screen (iPhones and Macs have 2-3 screen pixels per point), so the same
+// pictures, text and shapes come out crisp instead of stretched. Nothing
+// moves or changes size. Add ?sharp=0 to the address to turn it off.
+// If a device can't keep up (frames getting slow), it steps the detail down
+// a little on its own.
+// ---------------------------------------------------------------------------
+const SHARP = new URLSearchParams(location.search).get('sharp') !== '0';
+const MAX_PIXELS = 4.2e6;   // Cap on real pixels (e.g. a big Retina window).
+let gameW = canvas.width, gameH = canvas.height, sharp = 1, quality = 1;
+export const pixelScale = () => sharp;
+const realWidth = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+const realHeight = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'height');
+const proto2d = CanvasRenderingContext2D.prototype;
+const rawSetTransform = proto2d.setTransform, rawGetTransform = proto2d.getTransform;
+function applySharp() {
+  let k = 1;
+  if (SHARP && gameW && window.innerWidth) {
+    k = (window.innerWidth * (window.devicePixelRatio || 1)) / gameW;
+    k = Math.min(k, 3, Math.sqrt(MAX_PIXELS / Math.max(1, gameW * gameH))) * quality;
+    k = Math.max(1, k);
+  }
+  sharp = k;
+  realWidth.set.call(canvas, Math.round(gameW * k));
+  realHeight.set.call(canvas, Math.round(gameH * k));
+  rawSetTransform.call(ctx, k, 0, 0, k, 0, 0);
+}
+Object.defineProperty(canvas, 'width', { configurable: true, get: () => gameW, set: (v) => { gameW = Math.round(+v) || 0; applySharp(); } });
+Object.defineProperty(canvas, 'height', { configurable: true, get: () => gameH, set: (v) => { gameH = Math.round(+v) || 0; applySharp(); } });
+// Code that resets or reads the drawing position keeps working in game pixels.
+ctx.setTransform = function (a, b, c, d, e, f) {
+  if (a && typeof a === 'object') ({ a, b, c, d, e, f } = a);
+  return rawSetTransform.call(this, a * sharp, b * sharp, c * sharp, d * sharp, e * sharp, f * sharp);
+};
+ctx.resetTransform = function () { return rawSetTransform.call(this, sharp, 0, 0, sharp, 0, 0); };
+ctx.getTransform = function () {
+  const m = rawGetTransform.call(this);
+  return new DOMMatrix([m.a / sharp, m.b / sharp, m.c / sharp, m.d / sharp, m.e / sharp, m.f / sharp]);
+};
+// Glows and shadows are measured in real pixels, so scale them to match.
+for (const name of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+  const real = Object.getOwnPropertyDescriptor(proto2d, name);
+  Object.defineProperty(ctx, name, { configurable: true, get() { return real.get.call(this) / sharp; }, set(v) { real.set.call(this, v * sharp); } });
+}
+// Called every frame during play: if frames are consistently slow, use a
+// little less detail (never less than before this change).
+let frameTimes = [], lastFrameAt = 0;
+export function watchFrameRate(now) {
+  if (sharp <= 1) return;
+  if (lastFrameAt) { const d = now - lastFrameAt; if (d > 0 && d < 100) frameTimes.push(d); }
+  lastFrameAt = now;
+  if (frameTimes.length < 120) return;
+  const sorted = frameTimes.sort((a, b) => a - b), middle = sorted[sorted.length >> 1];
+  frameTimes = [];
+  if (middle > 24) { quality *= 0.8; applySharp(); }
+}
+
 // Narrow screens (phones) draw the game at this width or wider and shrink it
 // to fit, so text, ship and asteroids keep their proportions. Desktop windows
 // wider than this are unchanged.
