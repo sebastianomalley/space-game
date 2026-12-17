@@ -128,6 +128,12 @@ function paintCountersNarrow(c) {
 // Two counters across the top, in the same big gradient lettering on every
 // level: what's going on at the left, where you stand at the right.
 // (Missions use this too, so every level reads the same way.)
+// The cyan-magenta-yellow sweep across just this text (for a centered counter).
+function sweep(c, text, W) {
+  const w = c.measureText(text).width, g = c.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0);
+  g.addColorStop(0, 'cyan'); g.addColorStop(0.5, 'magenta'); g.addColorStop(1, 'yellow');
+  return g;
+}
 export function drawCounterPair(left, right, flash = false) {
   const c = ctx, W = canvas.width;
   c.save();
@@ -139,12 +145,15 @@ export function drawCounterPair(left, right, flash = false) {
     const edge = 24, room = W / 2 - edge - 16;
     const fit = (text) => { c.font = '52px "Starhalt", sans-serif'; const w = c.measureText(text).width; if (w > room) c.font = (52 * room / w).toFixed(1) + 'px "Starhalt", sans-serif'; };
     c.fillStyle = g;
+    // Only one counter (e.g. Survive): centered, above the score box.
+    if (!left) { c.font = '52px "Starhalt", sans-serif'; c.textAlign = 'center'; c.fillStyle = flash ? '#ffffff' : sweep(c, right, W); c.fillText(right, W / 2, 118, W - edge * 2); c.restore(); return; }
     fit(left); c.textAlign = 'left'; c.fillText(left, edge, 118);
     fit(right); c.textAlign = 'right'; if (flash) c.fillStyle = '#ffffff'; c.fillText(right, W - edge, 118);
   } else {
     const y = canvas.height * 0.07, room = W * 0.46;
     const fit = (text) => { c.font = '80px "Starhalt Bold", sans-serif'; const w = c.measureText(text).width; if (w > room) c.font = (80 * room / w).toFixed(1) + 'px "Starhalt Bold", sans-serif'; };
     c.fillStyle = g; c.textAlign = 'center';
+    if (!left) { c.font = '80px "Starhalt Bold", sans-serif'; c.fillStyle = flash ? '#ffffff' : sweep(c, right, W); c.fillText(right, W / 2, y); c.restore(); return; }
     fit(left); c.fillText(left, W / 2 - W * 0.25, y);
     if (flash) c.fillStyle = '#ffffff';
     fit(right); c.fillText(right, W / 2 + W * 0.25, y);
