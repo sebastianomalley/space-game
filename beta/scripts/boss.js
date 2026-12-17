@@ -15,7 +15,7 @@ import { displayVictoryScreen } from './screens.js?v=202612140703';
 import { bossExplosionSound } from './sounds.js?v=202612140703';
 import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612140703';
 import { levelConfig, isFinalLevel } from './levels/index.js?v=202612140703';
-import { showLevelText } from './hud.js?v=202612140703';
+import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612140703';
 import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612140703';
 import { backgroundImage } from './images.js?v=202612140703';
@@ -41,47 +41,26 @@ const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
 // ===========================
 export function drawBossHealthBar() {
   if (!G.bossAsteroid) return; // Add this check to prevent errors if bossAsteroid is null.
-
-  const maxBarWidth = canvas.width * 0.5; // 50% of canvas width.
-  const barHeight = 30; // Height of the health bar.
-  // Below the top row (score, lives, goal): the boss's name, then its bar.
-  const extraLivesHeight = 112;
-  const margin = 20;
-  const labelMargin = 14;
-
-  // Calculate position for the health bar.
-  const x = (canvas.width - maxBarWidth) / 2; // Center the bar horizontally.
-  const y = extraLivesHeight + margin; // Place it below the extra lives with extra spacing.
-
-  const healthRatio = G.bossAsteroid.currentHits / G.bossAsteroid.hitsRequired;
-
-  // Interpolate colors based on healthRatio (green → yellow → red).
-  const r = Math.min(255, Math.max(0, Math.floor(510 * healthRatio))); // Red increases with healthRatio.
-  const g = Math.min(255, Math.max(0, Math.floor(510 * (1 - healthRatio)))); // Green decreases with healthRatio.
-  const barColor = `rgb(${r}, ${g}, 0)`; // Smooth gradient from green to yellow to red.
-
-  // Label above the health bar.
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, "orange");
-  gradient.addColorStop(0.5, "gold");
-  gradient.addColorStop(1, "red");
-  ctx.font = '48px "Starhalt Bold", sans-serif';
-  ctx.fillStyle = gradient;
-  ctx.textAlign = 'center';
-  ctx.fillText(G.bossAsteroid.name || "Boss", canvas.width / 2, y - labelMargin);
-
-  // Draw background (gray bar).
-  ctx.fillStyle = 'gray';
-  ctx.fillRect(x, y, maxBarWidth, barHeight);
-
-  // Draw foreground (dynamic color bar based on remaining health).
-  ctx.fillStyle = barColor;
-  ctx.fillRect(x, y, maxBarWidth * (1 - healthRatio), barHeight);
-
-  // Add a border for better visibility.
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, maxBarWidth, barHeight);
+  // Below the top row (score, goal): the boss's name, then its bar, in the
+  // same capsule as your ship's bar at the bottom, in the boss's warm colors.
+  const narrow = canvas.width < 1000;
+  const m = meterSize(), y = narrow ? 118 : 132;
+  const left = 1 - G.bossAsteroid.currentHits / G.bossAsteroid.hitsRequired;
+  drawMeter(canvas.width / 2, y, m.w, m.h, left, ['#ffd166', '#ff3b5c'], '255, 170, 90', left <= 0.2);
+  ctx.save();
+  const name = (G.bossAsteroid.name || 'Boss').toUpperCase();
+  let px = narrow ? 30 : 40;
+  ctx.font = `${px}px "Starhalt Bold", sans-serif`;
+  ctx.letterSpacing = '3px';
+  const tw = ctx.measureText(name).width;
+  if (tw > m.w) { px = Math.floor(px * m.w / tw); ctx.font = `${px}px "Starhalt Bold", sans-serif`; }
+  const w2 = Math.min(tw, m.w) / 2;
+  const g = ctx.createLinearGradient(canvas.width / 2 - w2, 0, canvas.width / 2 + w2, 0);
+  g.addColorStop(0, '#ffd166'); g.addColorStop(1, '#ff6a3d');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(255, 140, 60, 0.6)'; ctx.shadowBlur = 14;
+  ctx.fillStyle = g; ctx.fillText(name, canvas.width / 2, y - (narrow ? 12 : 14));
+  ctx.restore();
 }
 
 // ===========================

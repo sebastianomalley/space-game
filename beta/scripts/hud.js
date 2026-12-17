@@ -21,41 +21,57 @@ import { rushClock } from './runs.js?v=202612140703';
  * Draw the rocket's health bar on the canvas.
  */
 export function drawRocketHealthBar() {
-  const barWidth = canvas.width * 0.5; // 50% of canvas width.
-  const barHeight = 30; // Height of the health bar.
-  const barY = canvas.height - barHeight - 100; // Move the bar up by increasing the offset.
-  const textY = canvas.height - 40; // Keep the text near the bottom.
+  // Your ship's bar, bottom center: the same capsule as the boss's bar, in
+  // the score's cyan, with the ship's name under it. It turns amber, then
+  // red, as the hull weakens, and pulses when nearly gone.
+  const ratio = Math.max(0, Math.min(1, G.rocketHealth / maxRocketHealth));
+  const narrow = canvas.width < 1000;
+  const m = meterSize(), y = canvas.height - (narrow ? 118 : 132);
+  const c = ratio > 0.5 ? ['#6fdcff', '#c77dff'] : ratio > 0.25 ? ['#ffd166', '#ff9f43'] : ['#ff7a59', '#ff3b5c'];
+  drawMeter(canvas.width / 2, y, m.w, m.h, ratio, c, '111, 220, 255', ratio <= 0.25);
+  ctx.save();
+  ctx.font = `${narrow ? 34 : 46}px "Starhalt Bold", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const tw = ctx.measureText('STARHALT').width;
+  const g = ctx.createLinearGradient(canvas.width / 2 - tw / 2, 0, canvas.width / 2 + tw / 2, 0);
+  g.addColorStop(0, '#6fdcff'); g.addColorStop(1, '#c77dff');
+  ctx.shadowColor = 'rgba(111, 220, 255, 0.55)'; ctx.shadowBlur = 14;
+  ctx.fillStyle = g; ctx.fillText('STARHALT', canvas.width / 2, y + m.h + (narrow ? 10 : 12));
+  ctx.restore();
+}
 
-  // Calculate health percentage.
-  const healthRatio = G.rocketHealth / maxRocketHealth;
+// The two bars on a boss fight (the boss's and yours) share one look: a
+// dark glass capsule with a thin glowing rim, like the score box, a
+// gradient fill, and faint marks every tenth.
+export function meterSize() {
+  const narrow = canvas.width < 1000;
+  return { w: narrow ? canvas.width * 0.56 : Math.min(canvas.width * 0.4, 760), h: narrow ? 16 : 20 };
+}
 
-  // Interpolate colors (green → yellow → red) based on health.
-  const r = Math.min(255, Math.max(0, Math.floor(510 * (1 - healthRatio))));
-  const g = Math.min(255, Math.max(0, Math.floor(510 * healthRatio)));
-  const barColor = `rgb(${r}, ${g}, 0)`;
-
-  // Draw the background (gray bar).
-  ctx.fillStyle = 'gray';
-  ctx.fillRect((canvas.width - barWidth) / 2, barY, barWidth, barHeight);
-
-  // Draw the foreground (dynamic color bar based on health).
-  ctx.fillStyle = barColor;
-  ctx.fillRect((canvas.width - barWidth) / 2, barY, barWidth * healthRatio, barHeight);
-
-  // Add a border for visibility.
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2;
-  ctx.strokeRect((canvas.width - barWidth) / 2, barY, barWidth, barHeight);
-
-  // "STARHALT" label below the bar (your ship's hull).
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, "#001f3f"); // Deep Space Blue.
-  gradient.addColorStop(0.5, "#00aced"); // Light Astral Blue.
-  gradient.addColorStop(1, "#FF4136"); // Mars Red.
-  ctx.font = '60px "Starhalt Bold", sans-serif';
-  ctx.fillStyle = gradient;
-  ctx.textAlign = 'center';
-  ctx.fillText('STARHALT', canvas.width / 2, textY);
+export function drawMeter(cx, y, w, h, ratio, colors, rim, pulse = false) {
+  const x = cx - w / 2, r = h / 2;
+  ratio = Math.max(0, Math.min(1, ratio));
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x - 4, y - 4, w + 8, h + 8, r + 4);
+  ctx.fillStyle = 'rgba(6, 10, 30, 0.6)'; ctx.fill();
+  const a = pulse ? 0.55 + 0.45 * Math.sin(performance.now() / 120) : 0.7;
+  ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${rim}, ${a})`; ctx.stroke();
+  if (ratio > 0) {
+    const fw = Math.max(h, w * ratio);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, colors[0]); g.addColorStop(1, colors[1]);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
+    ctx.shadowColor = colors[1]; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.roundRect(x, y, fw, h, r); ctx.fillStyle = g; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';   // (A glassy shine on top.)
+    ctx.fillRect(x, y + 2, fw, Math.max(2, h * 0.28));
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(6, 10, 30, 0.55)';         // (Tenths.)
+  for (let i = 1; i < 10; i++) ctx.fillRect(Math.round(x + w * i / 10) - 1, y + 3, 2, h - 6);
+  ctx.restore();
 }
 
 /**
