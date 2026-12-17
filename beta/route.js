@@ -1,5 +1,6 @@
 import {slotOpen} from './collection.js'
 import {atlas} from './atlas.js'
+import {loadPlanet} from './planets.js'
 const $=s=>document.querySelector(s)
 const positions=[[16,24],[48,20],[83,28],[77,76],[43,71],[12,78]]
 const roman=['I','II','III','IV','V','VI']
@@ -8,9 +9,54 @@ const medals=['#39435e','#ee975f','#dee6f3','#ffda66']
 const nodes=atlas.map((d,i)=>{
  const btn=document.createElement('button')
  btn.className='planet';btn.style.cssText='--accent:'+d.color+';left:'+positions[i][0]+'%;top:'+positions[i][1]+'%'
- btn.innerHTML='<img alt="" src="/space-game/beta/artwork/'+(5*i+1)+'.webp"><span>'+d.name+'</span><b></b>'
+ btn.innerHTML='<img alt=""><span>'+d.name+'</span><b></b><i class="lock" aria-label="Locked"><svg viewBox="0 0 16 20"><path d="M4 9V6a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="1.5" y="8.5" width="13" height="10.5" rx="2.2" fill="currentColor"/></svg></i>'
+ loadPlanet(i).then(t=>{if(t)btn.querySelector('img').src=t.open.toDataURL()})
  btn.onclick=()=>select(i);$('#chart').appendChild(btn);return btn
 })
+// Where each planet sits along the drawn course (as a share of its length).
+const course=document.getElementById('course')
+let marks=null
+function courseMarks(){
+ if(marks)return marks
+ const total=course.getTotalLength()
+ marks=positions.map(([x,y])=>{
+  let best=0,dist=Infinity
+  for(let s=0;s<=400;s++){const q=course.getPointAtLength(total*s/400),d=Math.hypot(q.x-x,q.y-y);if(d<dist){dist=d;best=s/400}}
+  return best
+ })
+ return marks
+}
+// Put the ship at a point along the course, nose pointing along it.
+function shipAt(share,flying){
+ const total=course.getTotalLength(),a=course.getPointAtLength(total*share),b=course.getPointAtLength(Math.min(total,total*share+.6))
+ const ship=$('#fleet')
+ ship.style.left=a.x+'%';ship.style.top=a.y+'%'
+ // On the course while flying; parked beside the planet otherwise.
+ ship.style.transform=flying?'translate(-50%,-50%) rotate('+(Math.atan2((b.y-a.y)/1.58,b.x-a.x)*180/Math.PI+90)+'deg)':''
+}
+const lineTo=share=>$('#line').style.strokeDasharray=(share*100)+' 100'
+const SEEN='starhalt-map-seen'
+function seenWorld(){try{return Number(localStorage.getItem(SEEN))||1}catch{return 99}}
+function markSeen(n){try{localStorage.setItem(SEEN,n)}catch{}}
+// A newly opened world: the ship flies the course to it, then it lights up.
+function arrive(n){
+ const m=courseMarks(),from=m[n-2],to=m[n-1],node=nodes[n-1],start=performance.now(),dur=1900
+ const ease=f=>f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2
+ function step(now){
+  const f=Math.min(1,(now-start-350)/dur)
+  if(f<0){requestAnimationFrame(step);return}
+  const at=from+(to-from)*ease(f)
+  shipAt(at,f<1);lineTo(at)
+  if(f<1){requestAnimationFrame(step);return}
+  node.classList.remove('locked');node.classList.add('unlocking')
+  node.querySelector('b').textContent=''
+  const note=document.createElement('div');note.className='unlock-note';note.style.cssText='--accent:'+atlas[n-1].color+';left:'+Math.min(74,Math.max(26,positions[n-1][0]))+'%;top:'+positions[n-1][1]+'%'
+  note.textContent='World '+n+' unlocked';$('#chart').appendChild(note)
+  setTimeout(()=>{node.classList.remove('unlocking');note.remove()},2600)
+  select(n-1)
+ }
+ requestAnimationFrame(step)
+}
 function select(i){
  selected=i
  const d=atlas[i],open=i<save.world
@@ -29,18 +75,22 @@ function select(i){
 export function showRoute(){
  try{save=JSON.parse(localStorage.getItem('starhalt-campaign-v6'))||{}}catch{save={}}
  save.world=Math.min(6,Math.max(1,Number(save.world)||1))
+ const arriving=save.world>1&&save.world>seenWorld()&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const shown=arriving?save.world-1:save.world
  $('#fleet').src='/space-game/assets/images/art/ships/mk'+save.world+'.png'
- $('#fleet').style.left=positions[save.world-1][0]+'%';$('#fleet').style.top=positions[save.world-1][1]+'%'
- $('#line').style.strokeDasharray=((save.world-1)*20)+' 100'
+ $('#fleet').style.left=positions[shown-1][0]+'%';$('#fleet').style.top=positions[shown-1][1]+'%';$('#fleet').style.transform=''
  nodes.forEach((n,i)=>{
-  n.classList.toggle('locked',i>=save.world)
-  n.querySelector('b').textContent=save.medals?.[(i+1)*5]?'✓':i>=save.world?'›':''
+  n.classList.toggle('locked',i>=shown)
+  n.querySelector('b').textContent=save.medals?.[(i+1)*5]?'✓':''
  })
  $('#vault').innerHTML=atlas.map((d,i)=>'<button style="--accent:'+d.color+'" aria-label="'+d.artifact+'" class="'+(save.artifacts?.[i+1]?'found':'')+'">'+['✧','✥','ϟ','❖','✺','◉'][i]+'</button>').join('')
  $('#vault').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>select(i))
  $('#total').textContent=atlas.filter(d=>save.artifacts?.[d.world]).length+' / 6 ARTIFACTS'
- select(save.world-1)
+ select(shown-1)
  $('#route').showModal();$('#route').scrollTop=0
+ lineTo(courseMarks()[shown-1])
+ markSeen(save.world)
+ if(arriving)arrive(save.world)
 }
 $('#routeAction').onclick=()=>{if(selected<save.world)location.href='/space-game/beta/index.html?debug&full&campaign&world='+(selected+1)}
 $('#closeMap').onclick=()=>$('#route').close()

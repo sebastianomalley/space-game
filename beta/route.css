@@ -5,13 +5,18 @@
 #route header{font:18px star}#route header button{font:14px system-ui}
 #chart{position:relative;width:100%;aspect-ratio:1.58;margin:10px 0 36px}
 #chart svg{width:100%;height:100%;overflow:visible}
-#chart .planet{position:absolute;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;padding:0;background:#091128;border:1px solid #63748b;border-radius:50%}
-.planet img{border-radius:50%;width:100%;height:100%;object-fit:cover}
-.planet.locked img{opacity:.49;filter:saturate(.65)}
+#chart .planet{position:absolute;transform:translate(-50%,-50%);width:19%;aspect-ratio:1;padding:0;background:#091128;border:0;border-radius:50%;box-shadow:0 0 22px -4px var(--accent),0 0 0 1px #ffffff14}
+.planet img{border-radius:50%;width:100%;height:100%;object-fit:cover;display:block;transition:filter .9s}
+#chart .planet:not(.locked) img{animation:planet-glow 5s ease-in-out infinite}
+@keyframes planet-glow{50%{filter:brightness(1.14) saturate(1.1)}}
+#chart .planet.locked{box-shadow:0 0 0 1px #8a9bb533}
+.planet.locked img{filter:grayscale(.85) brightness(.6)}
 .planet span{position:absolute;top:112%;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 clamp(10px,3vw,13px) system-ui;text-shadow:0 1px 4px #000}
 #chart .planet[aria-pressed=true]{border:2px solid var(--accent);box-shadow:0 0 0 5px #ffffff18,0 0 24px var(--accent)}
 .planet b{position:absolute;right:-3px;bottom:-3px;color:#baffed;font:700 17px system-ui}
 #fleet{width:7%;position:absolute;transform:translate(75%,-105%) rotate(30deg);filter:drop-shadow(0 2px 6px cyan);z-index:2;pointer-events:none}
+#fleet:not([style*=rotate]){animation:fleet-bob 2.4s ease-in-out infinite}
+@keyframes fleet-bob{50%{margin-top:-4px}}
 #vault{display:flex;gap:6px;margin:8px 0 15px}
 #vault button{flex:1;padding:6px 0;color:#63718c;font:24px system-ui}
 #vault .found{color:var(--accent);border-color:var(--accent);text-shadow:0 0 10px var(--accent)}
@@ -21,3 +26,17 @@
 .marks{display:flex;gap:9px;margin-bottom:8px}.marks span{padding:5px 10px;border-bottom:3px solid;font:14px monospace;background:#050b17}
 #route #routeAction{display:block;width:100%;font:600 16px system-ui;background:#8aeeff;color:#071022;margin:14px 0;padding:13px}
 #routeAction:disabled{opacity:.64;cursor:default}#routeAction:disabled:after{display:none}
+
+/* A world opening up: the planet pops and flashes, a ring of light spreads out. */
+#chart .planet.unlocking{animation:planet-open 1.2s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes planet-open{0%{transform:translate(-50%,-50%) scale(1)}30%{transform:translate(-50%,-50%) scale(1.3);filter:brightness(1.9)}100%{transform:translate(-50%,-50%) scale(1)}}
+#chart .planet.unlocking::before,#chart .planet.unlocking::after{content:"";position:absolute;inset:-6%;border-radius:50%;border:3px solid var(--accent);pointer-events:none;animation:planet-ring 1.3s ease-out forwards}
+#chart .planet.unlocking::after{animation-delay:.25s;border-width:2px;opacity:0}
+@keyframes planet-ring{0%{transform:scale(.85);opacity:1}100%{transform:scale(2.3);opacity:0}}
+.unlock-note{position:absolute;transform:translate(-50%,-260%);padding:5px 12px;border-radius:999px;background:#071226ee;border:1px solid var(--accent);color:#fff;font:700 12px system-ui;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 16px -2px var(--accent);pointer-events:none;z-index:3;animation:note-in 2.6s ease-out forwards}
+@keyframes note-in{0%{opacity:0;margin-top:8px}12%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
+/* Worlds not reached yet: a lock in the middle (it fades away as a world opens). */
+.planet .lock{position:absolute;left:50%;top:50%;width:30%;transform:translate(-50%,-50%);color:#d7e2f3;filter:drop-shadow(0 1px 3px #000c);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none}
+.planet .lock svg{display:block;width:100%}
+.planet.locked .lock{opacity:.92}
+.planet.unlocking .lock{opacity:0;transform:translate(-50%,-80%) scale(1.4)}
