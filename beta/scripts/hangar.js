@@ -20,7 +20,7 @@ function guide(box,done){
   const cards=[
     ['Fly your ship',G.touchMode?'Drag from the middle to steer. Lift and retouch to recenter. Your ship fires automatically. Dodge debris and collect shield pickups.':'Steer with the arrow keys. Hold Space to fire. Dodge debris and collect shield pickups.',1],
     ['Charge your ability','Earn 20 marks by destroying targets or hitting a boss. Boss hits count once per second. Keep your charge across levels. '+(G.touchMode?'Tap anywhere when ready, or tap with a second finger as you steer.':'Press Shift when ready.'),1],
-    ['Earn your next ship','Rescue four astronauts on Level 3 to earn the Crew beacon. Beat The Storm on Level 5 to unlock Mark II. See all six ships in Ship Hangar.',2]
+    ['Earn your next ship','Rescue six astronauts on Level 3 to earn the Crew beacon. Beat The Storm on Level 5 to unlock Mark II. See all six ships in Ship Hangar.',2]
   ]
   function step(i){
     const [name,description,mark]=cards[i]

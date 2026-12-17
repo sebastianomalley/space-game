@@ -1,5 +1,5 @@
 export const atlas=[
- ['Near Earth','The Storm','Arc strike','Arc beams strike up to three threats and cut through incoming fire.','Earth’s auroras glow when charged particles excite gases in the atmosphere.',3,'Orbital rescue','Rescue 4 astronauts','Crew beacon',4,'Rescued'],
+ ['Near Earth','The Storm','Arc strike','Arc beams strike up to three threats and cut through incoming fire.','Earth’s auroras glow when charged particles excite gases in the atmosphere.',3,'Orbital rescue','Rescue 6 astronauts','Crew beacon',6,'Rescued'],
  ['Asteroid Belt','The Comet','Twin surge','Two heavy beams sweep up the flight path.','Most main-belt asteroids orbit between Mars and Jupiter.',7,'Meteor corridor','5 green gates · Dodge lava','Iron compass',5,'Gates'],
  ['Gas Giants','The Twins','Plasma burst','Nine plasma bolts fan out from the nose.','Jupiter rotates once in about ten hours.',12,'Station defense','Shoot 6 red threats before they hit','Storm coil',6,'Intercepted'],
  ['Ice Rings','The Ring Guardian','Freeze pulse','Incoming debris and enemy shots slow for four seconds.','Saturn’s rings are mostly made of water ice.',17,'Crystal harvest','Collect 7 crystals in 35 seconds','Ice prism',7,'Crystals'],

@@ -284,7 +284,7 @@ function frame(timestamp) {
       if (G.waveTimer <= 0) { spawnIceWave(); G.waveTimer = settings.waveEvery * (0.85 + Math.random() * 0.3); }
     }
     // A zoomed-in (narrower) screen gets fewer new asteroids, so it's just as crowded as before.
-    const baseChance=(G.mission?.world===2?.006:G.mission?.world===3?.008:G.mission?.world===5?.006:G.mission?.012:.02)*Math.min(1,canvas.width/1000)
+    const baseChance=(G.mission?.world===1?.015:G.mission?.world===2?.006:G.mission?.world===3?.008:G.mission?.world===5?.006:G.mission?.012:.02)*Math.min(1,canvas.width/1000)
     // Keep 60 Hz pacing on ProMotion displays as well.
     const spawnChance=1-Math.pow(1-baseChance,deltaTime);
     for (let roll = 0; roll < (settings.spawnRolls || 2); roll++) {

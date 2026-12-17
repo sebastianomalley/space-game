@@ -155,7 +155,12 @@ function station(x,y){
 }
 function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
- o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score;addScore(m.world===1?150:75,o.x,o.y)   // Astronauts are worth more.
+ o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score
+ if(m.world!==1){addScore(75,o.x,o.y);return}
+ // Astronauts: +150, and +50 more for each one rescued in a row (up to +400).
+ m.streak=(m.streak||0)+1
+ addScore(Math.min(400,150+50*(m.streak-1)),o.x,o.y)
+ if(m.streak>=2)G.popups.push({x:o.x,y:o.y-46,text:'STREAK ×'+m.streak,t:1.3,size:26,color:'#9dfff0',glow:'#2fd6ff'})
 }
 // World 1: shooting an astronaut. They're lost: a flash, then they tumble
 // off into space and fade away (nothing graphic). 250 points off and no
@@ -164,7 +169,7 @@ function crewHit(m,o,shot){
  if(o.lost)return
  const away=Math.atan2(o.y-(shot?.y??o.y+1),o.x-(shot?.x??o.x))||-Math.PI/2
  Object.assign(o,{lost:true,lostT:0,vx:Math.cos(away)*140+(Math.random()-.5)*80,vy:Math.sin(away)*140-60,spin:(Math.random()<.5?-1:1)*(5+Math.random()*3)})
- m.crewHits=(m.crewHits||0)+1
+ m.crewHits=(m.crewHits||0)+1;m.streak=0
  G.score=Math.max(0,(G.score||0)-250);notePoints(-250)
  G.popups.push({x:o.x,y:o.y-50,text:'CREW LOST  -250',t:1.6,size:32,color:'#ff7a7a',glow:'#ff2a2a'})
  chime('shieldBreak')
@@ -335,7 +340,7 @@ export function runMission(dt){
     if(k===1){
      o.origin??=o.x
      const phase=o.seed*2.37
-     o.x=Math.max(55,Math.min(W-55,o.origin+Math.min(48,W*.065)*(Math.sin(o.t*.92+phase)-Math.sin(phase))))
+     o.x=Math.max(55,Math.min(W-55,o.origin+Math.min(72,W*.095)*(Math.sin(o.t*.92+phase)-Math.sin(phase))))
     }
     pickup(m,o)
     if(k===1){
@@ -343,7 +348,11 @@ export function runMission(dt){
      if(shot>=0){const l=G.laserPositions.splice(shot,1)[0];crewHit(m,o,l);continue}
     }
     if(dt&&dist(o.x,o.y)<99)pass(m,o)
-    if(o.y>H+45)o.done=true
+    if(o.y>H+45){
+     o.done=true
+     // An astronaut that drifts away is lost too: no points, the streak ends.
+     if(k===1&&!o.lost){m.crewMissed=(m.crewMissed||0)+1;m.streak=0;G.popups.push({x:o.x,y:H-150,text:'MISSED',t:1.2,size:26,color:'#b9c6da',glow:'#5b6b88'})}
+    }
    }else if(k===2){
     o.y=-30+(floor+30)*o.t/4.1
     const half=Math.max(98,W*.145)
@@ -395,7 +404,7 @@ export function runMission(dt){
  if(m.score>=m.total&&!G.levelDone){
    G.levelDone=true
    // Every astronaut rescued without hitting any: a bonus.
-   if(m.world===1&&!m.crewHits){addScore(500);G.popups.push({x:canvas.width/2,y:canvas.height*.7,text:'CAREFUL PILOT  +500',t:2.6,size:38,color:'#b6fff6',glow:'#3fd8ff'})}
+   if(m.world===1&&!m.crewHits&&!m.crewMissed){addScore(750);G.popups.push({x:canvas.width/2,y:canvas.height*.7,text:'CAREFUL PILOT  +750',t:2.6,size:38,color:'#b6fff6',glow:'#3fd8ff'})}
    const first=saveArtifact(m.world)
    if(first)G.artifactToast={text:m.artifact+' recovered',until:performance.now()+3500}
  }
