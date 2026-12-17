@@ -18,8 +18,7 @@
 #fleet:not([style*=rotate]){animation:fleet-bob 2.4s ease-in-out infinite}
 @keyframes fleet-bob{50%{margin-top:-4px}}
 #vault{display:flex;gap:6px;margin:8px 0 15px}
-#vault button{flex:1;padding:6px 0;color:#63718c;font:24px system-ui}
-#vault .found{color:var(--accent);border-color:var(--accent);text-shadow:0 0 10px var(--accent)}
+
 #chartDetail{padding:15px 16px;border:1px solid #263753;border-top:2px solid var(--accent);background:#0e1629;border-radius:14px}
 #chartDetail small,#chartDetail strong,.treasure{color:var(--accent)}
 #chartDetail h2{font:22px star;margin:6px 0}#chartDetail p{font:14px/1.35 system-ui;margin:3px 0 12px;color:#c4d1e6}
@@ -40,3 +39,14 @@
 .planet .lock svg{display:block;width:100%}
 .planet.locked .lock{opacity:.92}
 .planet.unlocking .lock{opacity:0;transform:translate(-50%,-80%) scale(1.4)}
+/* Artifacts row: a display, not buttons. Earned ones glow in their world's color. */
+#vault span{flex:1;display:flex;justify-content:center;align-items:center;padding:8px 0;border:1px dashed #2c3b57;border-radius:12px;color:#4a5a78;background:#0a1226}
+#vault span.found{color:var(--accent);border:1px solid var(--accent);background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),#0a1226 70%);box-shadow:0 0 14px -4px var(--accent)}
+#vault .relic{width:26px;height:26px}
+#vault span.found .relic{filter:drop-shadow(0 0 5px var(--accent))}
+.treasure{display:flex;align-items:center;gap:12px;margin-top:4px;padding:10px 12px;border:1px dashed #33466a;border-radius:12px;color:#8fa1bf!important}
+.treasure .relic{width:34px;height:34px;flex:none;opacity:.55}
+.treasure b{display:block;font:700 15px system-ui;color:var(--accent)}
+.treasure span{font:13px system-ui;color:#aebdd6}
+.treasure.found{border-style:solid;border-color:var(--accent);color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.treasure.found .relic{opacity:1;filter:drop-shadow(0 0 6px var(--accent))}

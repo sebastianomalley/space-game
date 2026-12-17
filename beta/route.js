@@ -35,6 +35,22 @@ function shipAt(share,flying){
  ship.style.transform=flying?'translate(-50%,-50%) rotate('+(Math.atan2((b.y-a.y)/1.58,b.x-a.x)*180/Math.PI+90)+'deg)':''
 }
 const lineTo=share=>$('#line').style.strokeDasharray=(share*100)+' 100'
+// A small picture for each world's artifact (24x24, drawn in the world's color).
+const relicArt=[
+ // Crew beacon: a signal mast sending out waves.
+ '<path d="M12 21V10M8.5 21h7M12 10l-2.6 4M12 10l2.6 4"/><circle cx="12" cy="8" r="1.8" fill="currentColor"/><path d="M8.2 4.6a5.4 5.4 0 000 6.8M15.8 4.6a5.4 5.4 0 010 6.8M5.6 2.6a8.8 8.8 0 000 10.8M18.4 2.6a8.8 8.8 0 010 10.8"/>',
+ // Iron compass.
+ '<circle cx="12" cy="12" r="9"/><path d="M12 4.6l2.4 7.4H9.6z" fill="currentColor"/><path d="M12 19.4L9.6 12h4.8z"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
+ // Storm coil: a spring with a spark.
+ '<path d="M6 6.5c0-1.6 12-1.6 12 0s-12 1.6-12 3.2 12 1.6 12 3.2-12 1.6-12 3.2 12 1.6 12 3.2"/><path d="M13.5 1.5l-3 4.2h3l-2.5 4" stroke-width="1.6"/>',
+ // Ice prism: a faceted crystal.
+ '<path d="M12 2l5 5.5-5 14.5-5-14.5z"/><path d="M7 7.5h10M12 2v20M9.5 7.5L12 22l2.5-14.5"/>',
+ // Stellar seed: a newborn star inside its cloud.
+ '<path d="M12 6.5l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="currentColor"/><circle cx="12" cy="12" r="9" stroke-dasharray="2.2 2.6"/>',
+ // Horizon core: a dark core inside a glowing ring.
+ '<ellipse cx="12" cy="12" rx="10" ry="3.6"/><circle cx="12" cy="12" r="4.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="#060a19"/>'
+]
+const relic=(i,cls='')=>'<svg class="relic '+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+relicArt[i]+'</svg>'
 const SEEN='starhalt-map-seen'
 function seenWorld(){try{return Number(localStorage.getItem(SEEN))||1}catch{return 99}}
 function markSeen(n){try{localStorage.setItem(SEEN,n)}catch{}}
@@ -68,7 +84,7 @@ function select(i){
   const id=i*5+j+1,v=save.medals?.[id]||0
   return '<span title="Level '+id+' · '+['Unplayed','Bronze','Silver','Gold'][v]+'" style="border-color:'+medals[v]+'">'+id+'</span>'
  }).join('')
- $('#chartDetail').innerHTML='<small>WORLD 0'+(i+1)+' &nbsp; / &nbsp; '+(open?save.medals?.[5*i+5]?'CLEARED':'OPEN':'LOCKED')+'</small><h2>'+d.name+'</h2><p>'+d.fact+'</p><div class="marks">'+marks+'</div><p>Boss · '+d.boss+'</p><strong>Level '+d.level+' · '+d.mission+'</strong><p>'+d.goal+'</p><strong>Mark '+roman[mark-1]+' · '+craft.ability+'</strong><p>'+craft.detail+' Earn 20 marks. Each destroyed target or second of boss hits counts once. Tap anywhere or press Shift. The scout mission jams lasers and stores your charge.</p><div class="treasure">'+(save.artifacts?.[i+1]?'◆ '+d.artifact+' recovered':'◇ Earn the '+d.artifact+' on Level '+d.level)+'</div>'
+ $('#chartDetail').innerHTML='<small>WORLD 0'+(i+1)+' &nbsp; / &nbsp; '+(open?save.medals?.[5*i+5]?'CLEARED':'OPEN':'LOCKED')+'</small><h2>'+d.name+'</h2><p>'+d.fact+'</p><div class="marks">'+marks+'</div><p>Boss · '+d.boss+'</p><strong>Level '+d.level+' · '+d.mission+'</strong><p>'+d.goal+'</p><strong>Mark '+roman[mark-1]+' · '+craft.ability+'</strong><p>'+craft.detail+' Earn 20 marks. Each destroyed target or second of boss hits counts once. Tap anywhere or press Shift. The scout mission jams lasers and stores your charge.</p><div class="treasure'+(save.artifacts?.[i+1]?' found':'')+'">'+relic(i)+'<span><b>'+d.artifact+'</b>'+(save.artifacts?.[i+1]?'Recovered':'Earn it on Level '+d.level+' · '+d.mission)+'</span></div>'
  $('#routeAction').textContent=open?'Fly World '+(i+1)+' · Mark '+roman[mark-1]:'Defeat '+atlas[i-1].boss+' to unlock'
  $('#routeAction').disabled=!open
 }
@@ -83,8 +99,8 @@ export function showRoute(){
   n.classList.toggle('locked',i>=shown)
   n.querySelector('b').textContent=save.medals?.[(i+1)*5]?'✓':''
  })
- $('#vault').innerHTML=atlas.map((d,i)=>'<button style="--accent:'+d.color+'" aria-label="'+d.artifact+'" class="'+(save.artifacts?.[i+1]?'found':'')+'">'+['✧','✥','ϟ','❖','✺','◉'][i]+'</button>').join('')
- $('#vault').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>select(i))
+ // Artifacts collected so far (just a display: tap a world to see its card).
+ $('#vault').innerHTML=atlas.map((d,i)=>{const got=save.artifacts?.[i+1];return '<span style="--accent:'+d.color+'" class="'+(got?'found':'')+'" title="'+d.artifact+(got?' · recovered':' · not found yet')+'">'+relic(i)+'</span>'}).join('')
  $('#total').textContent=atlas.filter(d=>save.artifacts?.[d.world]).length+' / 6 ARTIFACTS'
  select(shown-1)
  $('#route').showModal();$('#route').scrollTop=0
