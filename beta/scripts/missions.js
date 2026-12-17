@@ -156,14 +156,29 @@ function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
  o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score;addScore(m.world===1?150:75,o.x,o.y)   // Astronauts are worth more.
 }
-// World 1: shooting an astronaut. The shot stops on them (they're not hurt
-// for good), with a red flash and 100 points off; the first time, a warning.
-function crewHit(m,o){
- if(o.hurt>0)return
- o.hurt=.45;m.crewHits=(m.crewHits||0)+1
- G.score=Math.max(0,(G.score||0)-100);notePoints(-100)
- G.popups.push({x:o.x,y:o.y-50,text:'-100',t:1.2,color:'#ff7a7a',glow:'#ff2a2a'})
- if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!  ·  -100",until:performance.now()+2800}}
+// World 1: shooting an astronaut. They're lost: a flash, then they tumble
+// off into space and fade away (nothing graphic). 250 points off, no Careful
+// Pilot bonus, and a warning the first time. New ones keep coming, so the
+// mission can still be finished.
+function crewHit(m,o,shot){
+ if(o.lost)return
+ const away=Math.atan2(o.y-(shot?.y??o.y+1),o.x-(shot?.x??o.x))||-Math.PI/2
+ Object.assign(o,{lost:true,lostT:0,vx:Math.cos(away)*140+(Math.random()-.5)*80,vy:Math.sin(away)*140-60,spin:(Math.random()<.5?-1:1)*(5+Math.random()*3)})
+ m.crewHits=(m.crewHits||0)+1
+ G.score=Math.max(0,(G.score||0)-250);notePoints(-250)
+ G.popups.push({x:o.x,y:o.y-50,text:'CREW LOST  -250',t:1.6,size:32,color:'#ff7a7a',glow:'#ff2a2a'})
+ chime('shieldBreak')
+ if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!",until:performance.now()+2800}}
+}
+function lostCrew(m,o,dt){
+ o.lostT+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt
+ const f=Math.min(1,o.lostT/1.3)
+ if(f>=1){o.done=true;return}
+ c.save();c.globalAlpha=(1-f)*(1-f)
+ c.translate(o.x,o.y);c.rotate(o.spin*o.lostT);const s=1-.55*f;c.scale(s,s);c.translate(-o.x,-o.y)
+ pickup(m,o)
+ c.restore()
+ if(o.lostT<.25){c.save();c.globalAlpha=1-o.lostT/.25;c.globalCompositeOperation='lighter';const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,'#ff8080aa');g.addColorStop(1,'#ff404000');c.fillStyle=g;c.fillRect(o.x-70,o.y-70,140,140);c.restore()}
 }
 function reset(m,msg){
  m.score=0;m.remaining=35;m.integrity=3;m.objects=[];m.wait=1
@@ -316,6 +331,7 @@ export function runMission(dt){
   for(const o of m.objects){
    o.t+=dt
    if(k===1||k===4){
+    if(o.lost){lostCrew(m,o,dt);continue}
     o.y=top+o.t*span/6
     if(k===1){
      o.origin??=o.x
@@ -324,10 +340,8 @@ export function runMission(dt){
     }
     pickup(m,o)
     if(k===1){
-     o.hurt=Math.max(0,(o.hurt||0)-dt)
-     if(o.hurt>0){c.save();c.globalAlpha=Math.min(1,o.hurt*2.2);c.globalCompositeOperation='lighter';const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,52);g.addColorStop(0,'#ff3b3bcc');g.addColorStop(1,'#ff3b3b00');c.fillStyle=g;c.fillRect(o.x-52,o.y-52,104,104);c.restore()}
      const shot=dt?G.laserPositions.findIndex(l=>!l.rocket&&Math.hypot(l.x-o.x,l.y-o.y)<40):-1
-     if(shot>=0){G.laserPositions.splice(shot,1);crewHit(m,o)}
+     if(shot>=0){const l=G.laserPositions.splice(shot,1)[0];crewHit(m,o,l);continue}
     }
     if(dt&&dist(o.x,o.y)<99)pass(m,o)
     if(o.y>H+45)o.done=true
