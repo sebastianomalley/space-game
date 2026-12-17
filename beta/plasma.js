@@ -121,7 +121,37 @@ export function jump(c,W,H,img,mark,endHeight,t){
  }
  c.restore()
  const big=Math.min(H*.26,300),h=big*(1-up)+endHeight*(.61*up+.39*down),w=h*img.naturalWidth/img.naturalHeight
- if(w){engines(c,x,y,w,h,mark,0,speed*1.8);c.drawImage(img,x-w/2,y-h/2,w,h)}
+ // The ship tips its nose forward as it punches into the jump, and levels
+ // back out as it arrives in the new level (the same foreshortening as the
+ // ending's victory lap, without the roll).
+ const tip=reduce?0:smooth(t/.3)*(1-smooth((t-.62)/.34))
+ if(w){
+  const dh=h*Math.cos(tip*.82),dw=w*(1+.22*tip)
+  engines(c,x,y,dw,dh,mark,0,speed*1.8)
+  if(tip<.01)c.drawImage(img,x-w/2,y-h/2,w,h)
+  else c.drawImage(pitched(img,tip),0,0,DECK,Math.round(DECK*Math.cos(tip*.82)),x-dw/2,y-dh/2,dw,dh)
+ }
+}
+
+// The ship drawn tipped forward by p (0 = flat, 1 = fully tipped): each row
+// of the picture is narrowed toward the nose and squeezed in height, so the
+// nose seems to drop away and the tail to come toward you.
+const DECK=640
+let deck=null
+function pitched(img,p){
+ p=Math.round(p*50)/50
+ if(!deck){deck=document.createElement('canvas');deck.width=deck.height=DECK}
+ if(deck.img===img&&deck.p===p)return deck
+ deck.img=img;deck.p=p
+ const g=deck.getContext('2d'),depth=.248*p,height=Math.round(DECK*Math.cos(p*.82)),step=2
+ g.clearRect(0,0,DECK,DECK)
+ for(let row=0;row<height;row+=step){
+  const v=row/height,scale=(1-depth+2*depth*v)/(1+depth)
+  const src=v*(1+depth)/(1-depth+2*depth*v)
+  g.drawImage(img,0,src*img.naturalHeight,img.naturalWidth,img.naturalHeight/height*step*1.3,
+   DECK/2*(1-scale),row,DECK*scale,step)
+ }
+ return deck
 }
 
 // Each clear emits from the ship's position at that instant.

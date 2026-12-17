@@ -1,6 +1,6 @@
 import {registerImpact} from './engineDamage.js'
 import {shieldRadius} from './ship.js?v=202612171200';
-import {collision} from '/space-game/beta/plasma.js';
+import {collision} from '/space-game/beta/plasma.js?v=202612171200';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
 import { G } from './state.js?v=202612171200';
 import { canvas, ctx } from './canvas.js?v=202612171200';

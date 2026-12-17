@@ -10,7 +10,7 @@
 // ?storetest in the address, purchases are simulated (no money) for testing.
 import { G } from './state.js?v=202612171200';
 import { shipImages } from './art.js?v=202612171200';
-import { setEngineColor } from '/space-game/beta/plasma.js';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612171200';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);

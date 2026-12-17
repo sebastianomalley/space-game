@@ -14,7 +14,7 @@ import { createExplosion } from './effects.js?v=202612171200';
 import { LASER_COLORS, LASER_DAMAGE, shipImage, shipMark, shipSize, shotPattern } from './ship.js?v=202612171200';
 import { art } from './art.js?v=202612171200';
 import { glowSprite, drawGlow } from './sprites.js?v=202612171200';
-import { engines } from '/space-game/beta/plasma.js';
+import { engines } from '/space-game/beta/plasma.js?v=202612171200';
 import { checkLaserHit } from './weapons.js?v=202612171200';
 import { damageBoss } from './boss.js?v=202612171200';
 import { levelConfig } from './levels/index.js?v=202612171200';

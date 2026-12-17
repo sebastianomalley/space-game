@@ -1,5 +1,5 @@
 import {shipImages,art} from './art.js?v=202612171200'
-import {bubble,engines} from '/space-game/beta/plasma.js'
+import {bubble,engines} from '/space-game/beta/plasma.js?v=202612171200'
 import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612171200'
 import {atlas} from '/space-game/beta/atlas.js'
 import {G} from './state.js?v=202612171200'

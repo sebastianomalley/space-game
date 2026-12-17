@@ -11,7 +11,7 @@ import { G } from './state.js?v=202612171200';
 import { canvas, ctx } from './canvas.js?v=202612171200';
 import { worlds } from './levels/index.js?v=202612171200';
 import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612171200';
-import {jump} from '/space-game/beta/plasma.js';
+import {jump} from '/space-game/beta/plasma.js?v=202612171200';
 import { shipSize, MARK_NAMES, MARK_PERKS } from './ship.js?v=202612171200';
 import { glowSprite, drawGlow } from './sprites.js?v=202612171200';
 import { arrival } from './sfx.js?v=202612171200';

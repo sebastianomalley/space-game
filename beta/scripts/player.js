@@ -1,5 +1,5 @@
 import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
-import {engines,bubble} from '/space-game/beta/plasma.js';
+import {engines,bubble} from '/space-game/beta/plasma.js?v=202612171200';
 import { jetFactor, jetFlames } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
 import { G } from './state.js?v=202612171200';

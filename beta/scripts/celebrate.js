@@ -2,7 +2,7 @@ import {startRepair} from './engineDamage.js'
 import { isFinalLevel } from './levels/index.js?v=202612171200';
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import {launchSpiral} from '/space-game/beta/plasma.js';
+import {launchSpiral} from '/space-game/beta/plasma.js?v=202612171200';
 import { G } from './state.js?v=202612171200';
 import { canvas, ctx } from './canvas.js?v=202612171200';
 import { glowSprite, drawGlow } from './sprites.js?v=202612171200';

@@ -6,7 +6,7 @@ import {runMission} from './missions.js'
 import {signatureHUD} from './signatures.js'
 import {drawLoss} from './destruction.js';
 import {shieldRadius} from './ship.js?v=202612171200';
-import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js';
+import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612171200';
 // The main loop that runs every frame during play.
 import { levelOpen } from './edition.js?v=202612171200';
 import { MODE } from './mode.js?v=202612171200';
