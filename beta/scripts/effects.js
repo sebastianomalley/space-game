@@ -122,14 +122,15 @@ export function drawBackground() {
     const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.15;
     const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
     const ex = w - W, ey = h - H;
-    // The picture only ever drifts down the screen (you're flying forward,
-    // never backward): each level starts lower on its picture and glides up
-    // toward the top, slowing as it arrives, then holds there. Level 29
-    // starts almost at the top, so its fiery black hole stays in view.
+    // The picture only ever slides down the screen (you're flying forward,
+    // never backward), at a slow, steady pace: each level starts at the
+    // bottom of its picture and takes about 5 minutes to reach the top,
+    // longer than any level lasts, so it never visibly stops. Level 29
+    // starts near the top, so its fiery black hole stays in view.
     if (img !== bgImageNow || G.currentLevel !== bgLevelNow) { bgImageNow = img; bgLevelNow = G.currentLevel; bgClock = 0; }
     bgClock += (dt / 1000) * speed;
-    const from = G.currentLevel === 29 ? 0.1 : 0.6;
-    const glide = 1 - Math.pow(1 - Math.min(1, bgClock / 60), 2);
+    const from = G.currentLevel === 29 ? 0.15 : 1;
+    const glide = Math.min(1, bgClock / 300);
     const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
     const y = -ey * from * (1 - glide);
     ctx.drawImage(img, x, y, w, h);
