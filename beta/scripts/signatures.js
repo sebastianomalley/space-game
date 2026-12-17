@@ -1,4 +1,5 @@
 import {atlas} from '/space-game/beta/atlas.js'
+import { chargeStep } from './economy.js';
 import {G} from './state.js?v=202612140703'
 import {ctx as c,canvas} from './canvas.js?v=202612140703'
 import {chime} from './sfx.js?v=202612140703'
@@ -9,7 +10,7 @@ export function charge(laser,boss=false){
   if(now<(G.nextBossMark||0))return
   G.nextBossMark=now+1000
  }
- G.charge=Math.min(20,Math.round((G.charge||0)*20)+1)/20
+ G.charge=Math.min(1,(G.charge||0)+chargeStep()/20)   // Charge Core upgrade charges faster.
 }
 // The ability badge, bottom right: a round charge dial with the ability's
 // icon, and its name and status beside it. Tapping anywhere on it works.

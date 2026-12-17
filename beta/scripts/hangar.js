@@ -60,7 +60,7 @@ function fleet(box,mark){
     (mark<=unlocked?'<div class="hg-choice">'+pill('equip',choice===mark?'Use default ships':'Equip '+MARK_NAMES[mark])+'</div>':'')+
     '<p role="status" class="hg-caption">'+(choice?'✓ '+MARK_NAMES[choice]+' equipped':'Default ships')+' · Replays, Hard and Endless</p>'+
     '<footer>'+pill('goals','Challenges')+pill('records','Records')+'</footer>'+
-    '<p class="hg-next">'+next+'</p><footer>'+pill('guide','How to play')+(new URLSearchParams(location.search).has('campaign')?pill('map','World map'):'')+'</footer>'
+    '<p class="hg-next">'+next+'</p><footer>'+pill('store','Upgrades & Store')+pill('guide','How to play')+(new URLSearchParams(location.search).has('campaign')?pill('map','World map'):'')+'</footer>'
   box.onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
@@ -89,6 +89,7 @@ function fleet(box,mark){
       box.querySelector('button').focus()
       return
     }
+    if(b.dataset.tab==='store'){box.close();import('./store.js').then(({openStore})=>openStore('upgrades',openHangar));return}
     if(b.dataset.tab==='close')box.close()
     if(b.dataset.tab==='guide')guide(box)
     if(b.dataset.tab==='map')location.href='/space-game/beta/deck.html#map'

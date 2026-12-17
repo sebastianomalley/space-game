@@ -37,7 +37,7 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
         <li>ENDLESS MODE WITH NO LIMIT, AND HARD MODE</li>
         <li>30 CAMPAIGN SKIES AND 12 RARE DISCOVERIES</li>
       </ul>
-      <div class="pitch-price"><b>$2.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
+      <div class="pitch-price"><b>$3.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
       ${store}
       <div class="pitch-where">FOR iPHONE, iPAD AND MAC</div>
       <button class="pitch-close" type="button">${ended ? 'CONTINUE' : 'KEEP PLAYING FREE'}</button>

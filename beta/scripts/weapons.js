@@ -1,4 +1,5 @@
 import {charge,release,activate} from './signatures.js'
+import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
@@ -46,7 +47,7 @@ export function fireWeapon() {
   // One shot per cannon: the pattern depends on the ship's Mark (and any
   // Spread Shot power-up). Angled shots fan out to the sides.
   const { h } = shipSize();
-  const color = LASER_COLORS[shipMark()];
+  const color = laserStyle() || LASER_COLORS[shipMark()];
 
   shotPattern().forEach((shot) => {
     const { dx, a } = shot;
@@ -56,7 +57,8 @@ export function fireWeapon() {
       vx: Math.sin(a) * laserSpeed,
       vy: -Math.cos(a) * laserSpeed,
       color,
-      dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1),   // The spread's extra shots hit bosses softer.
+      dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1) * powerFactor(),   // The spread's extra shots hit bosses softer.
+      power: powerFactor(),   // Laser Power upgrade.
     });
   });
   // Twin, Flame Shot and Rockets add to the volley (see boosts.js).

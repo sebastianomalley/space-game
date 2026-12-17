@@ -1,4 +1,5 @@
 import {journey} from './journey.js'
+import { bankDust } from './economy.js';
 import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission} from './missions.js'
 import {signatureHUD} from './signatures.js'
@@ -231,6 +232,7 @@ function frame(timestamp) {
       launchSpiral(G.targetX,G.targetY,G.shipMark);
       // Level clear bonus (bigger if you weren't hit).
       addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
+      bankDust();   // This level's points become Stardust.
       if (MODE.kind === 'endless') nextWave();
       else if (MODE.kind === 'single') { awardMedal(G.currentLevel); finishSingle(G.currentLevel, 900); }
       else if (!levelOpen(G.currentLevel + 1)) { awardMedal(G.currentLevel); endFreeGame(); }   // The free version ends here.
@@ -316,6 +318,7 @@ function frame(timestamp) {
   drawActivePowerups();
   signatureHUD(deltaTime/60);
   if(G.artifactToast?.until>performance.now())G.tip=G.artifactToast;
+  else if(G.dustToast?.until>performance.now()&&(!G.tip||G.tip===G.dustToast||G.tip.until<performance.now()))G.tip=G.dustToast;
   drawPopups(deltaTime);
   drawLevelOverlayText();
   drawCelebration(deltaTime);

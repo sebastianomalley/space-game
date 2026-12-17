@@ -1,6 +1,6 @@
 // Free version and full game.
 // The website is the free version: World 1 and the first level of World 2.
-// The full game (all 30 levels) is the App Store app after the $2.99 unlock.
+// The full game (all 30 levels) is the App Store app after the $3.99 unlock.
 // (Testing links with ?debug&full open everything.)
 
 export const FREE_LEVELS = 6;

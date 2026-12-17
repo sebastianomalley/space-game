@@ -1,4 +1,5 @@
 import {charge} from './signatures.js'
+import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
 import {collision} from '/space-game/beta/plasma.js';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
@@ -174,6 +175,7 @@ function bossDefeated() {
 
   const bonus = 1000 * (levelConfig(G.currentLevel).world || 1);
   addScore(bonus);
+  bankDust();
 
   // Clear the stage at once: everything left pops, and nothing new comes in.
   G.levelAdvancing = true;

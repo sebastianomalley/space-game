@@ -4,6 +4,7 @@
 // now and then from rocks, and every so often on their own.
 
 import { G } from './state.js?v=202612140703';
+import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { powerupImages } from './art.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
@@ -89,6 +90,9 @@ export function updatePowerups(dt) {
         return false;
       }
     }
+    // Tractor Beam upgrade: capsules nearby drift toward the ship.
+    const reach = magnetRange();
+    if (reach && !G.well) { const mx = G.targetX - p.x, my = G.targetY - p.y, md = Math.hypot(mx, my) || 1; if (md < reach) { const k = Math.min(1, 6 / md) * 7 * dt; p.x += mx / md * k; p.y += my / md * k; } }
     const x = p.x + Math.sin(p.t * 1.6) * 10 * scale; // Gentle sway.
     const info = POWERUPS[p.kind];
 
@@ -120,9 +124,10 @@ function collect(kind, x, y, now) {
   showLevelText((isNew ? 'NEW! ' : '') + info.label, text, isNew ? 170 : 100);
   if (BOOSTS[kind]) collectBoost(kind);
   addScore(100, x, y);
-  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS; G.shieldMax = G.shieldHits = 3; }
-  else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS;
-  else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS;
+  // (Shield Plating and Power Cells upgrades make these last longer.)
+  if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS * shieldTime(); G.shieldMax = G.shieldHits = shieldHits(); }
+  else if (kind === 'rapid') G.rapidUntil = Math.max(now, G.rapidUntil || 0) + RAPID_MS * cellsFactor();
+  else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS * cellsFactor();
   else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
   else if (kind === 'nova') nova();
 }

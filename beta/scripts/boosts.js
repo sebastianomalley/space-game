@@ -7,6 +7,7 @@
 // Each one shows up as a new kind of capsule from its world on (all of them
 // in Endless and Boss Rush), and the first time you get one it says NEW.
 import { G } from './state.js?v=202612140703';
+import { cellsFactor, laserStyle } from './economy.js';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { laserSpeed } from './config.js?v=202612140703';
 import { createExplosion } from './effects.js?v=202612140703';
@@ -106,10 +107,11 @@ export function boostIcons() {
 // ---------------------------------------------------------------------------
 export function collectBoost(kind) {
   const t = now();
-  if (kind === 'jet') G.jetUntil = Math.max(t, G.jetUntil || 0) + JET_MS;
-  else if (kind === 'rockets') { G.rocketsUntil = Math.max(t, G.rocketsUntil || 0) + ROCKET_MS; G.nextRocketAt = 0; }
-  else if (kind === 'twin') { if (!active('twinUntil')) G.twin = { x: G.targetX, y: G.targetY, side: G.targetX > canvas.width * 0.6 ? -1 : 1, fade: 0 }; G.twinUntil = Math.max(t, G.twinUntil || 0) + TWIN_MS; }
-  else if (kind === 'flame') G.flameUntil = Math.max(t, G.flameUntil || 0) + FLAME_MS;
+  const f = cellsFactor();   // Power Cells upgrade.
+  if (kind === 'jet') G.jetUntil = Math.max(t, G.jetUntil || 0) + JET_MS * f;
+  else if (kind === 'rockets') { G.rocketsUntil = Math.max(t, G.rocketsUntil || 0) + ROCKET_MS * f; G.nextRocketAt = 0; }
+  else if (kind === 'twin') { if (!active('twinUntil')) G.twin = { x: G.targetX, y: G.targetY, side: G.targetX > canvas.width * 0.6 ? -1 : 1, fade: 0 }; G.twinUntil = Math.max(t, G.twinUntil || 0) + TWIN_MS * f; }
+  else if (kind === 'flame') G.flameUntil = Math.max(t, G.flameUntil || 0) + FLAME_MS * f;
   else if (kind === 'meteor') meteorStrike();
 }
 export function resetBoosts() {
@@ -131,7 +133,7 @@ export function boostVolley() {
     shotPattern().forEach(({ dx, a, extra }) => G.laserPositions.push({
       x: G.twin.x + dx, y: G.twin.y - h / 2 + (dx ? h * 0.25 : 6),
       vx: Math.sin(a) * laserSpeed, vy: -Math.cos(a) * laserSpeed,
-      color: LASER_COLORS[mark], dmg: LASER_DAMAGE[mark] * (extra ? 0.4 : 1) * 0.8, twin: true,
+      color: laserStyle() || LASER_COLORS[mark], dmg: LASER_DAMAGE[mark] * (extra ? 0.4 : 1) * 0.8, twin: true,
     }));
   }
   // Flame Shot: every shot in this volley burns.

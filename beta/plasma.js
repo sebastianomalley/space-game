@@ -1,3 +1,6 @@
+// Engine style chosen in the Store (null = each ship's own color).
+export let engineColor=null
+export const setEngineColor=c=>{engineColor=c||null}
 const tau=2*Math.PI,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const colors=['#46dfff','#ff9326','#3c92ff','#49ffe5','#be60ff','#ffc453']
 let events=[],lastDamage=-10
@@ -11,7 +14,7 @@ export function nozzle(w,h,m,tilt,side){
  return [side*w*off*(1-a*(tilt*side>0?.5:.06)),h*end]
 }
 export function engines(c,x,y,w,h,m,tilt=0,boost=0,fault=null){
- const t=clock(),color=colors[m-1]
+ const t=clock(),color=engineColor||colors[m-1]
  for(const side of [-1,1]){
   const [ox,oy]=nozzle(w,h,m,tilt,side)
   const power=fault?.side===side?fault.scale:1

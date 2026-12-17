@@ -106,6 +106,7 @@ export function drawTitleScreen() {
     else if (world > 1) items.push({ label: 'CONTINUE', action: 'continue' });
     items.push({ label: 'START NEW GAME', action: 'new' });
     items.push({ label: 'SHIP HANGAR', action: 'hangar' });
+    items.push({ label: 'STORE', action: 'store' });   // Upgrades, looks, Crystals and offers.
     items.push({ label: 'GAME MODES', action: 'modes' });   // Level Select, Endless, Hard Mode.
     items.push({ label: 'SPACE GALLERY', action: 'photos' });   // Opens the gallery.
   }

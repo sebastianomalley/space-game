@@ -1,4 +1,5 @@
 import {slotOpen} from '/space-game/beta/collection.js'
+import { notePoints } from './economy.js';
 import { MODE } from './mode.js?v=202612140703'
 // Score, high score and saved progress (which world you've reached).
 import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612140703';
@@ -107,6 +108,7 @@ export function saveScore() {
 // Points, with a small "+50" that floats up where they were earned.
 export function addScore(points, x, y) {
   G.score = (G.score || 0) + points;
+  notePoints(points);   // Becomes Stardust when the level ends.
   if (x !== undefined && G.popups.length < 25) G.popups.push({ x, y, text: `+${points}`, t: 1 });
 }
 

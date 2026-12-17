@@ -122,6 +122,7 @@ export function chooseMenu(action,guided=false) {
   if (action === 'new' && !G.photoAsk && customPhotoCount() > 0) { G.photoAsk = true; G.menuSel = 0; return; }
   if (action === 'back') { G.photoAsk = false; MODE.hard = false; G.menuSel = 0; return; }
   if(action==='hangar'){openHangar();return}
+  if(action==='store'){import('./store.js').then(({openStore})=>openStore());return}
   if(!guided&&['new','keep','restore'].includes(action)&&offerGuide(()=>chooseMenu(action,true)))return;
   if (action === 'photos') { openGallery(); return; }   // The gallery: no burst, the menu stays.
   if (action === 'modes') { openModes(); return; }      // Level Select, Endless, Hard Mode.
