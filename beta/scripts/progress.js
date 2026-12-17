@@ -118,13 +118,13 @@ export const POINTS = { rock: 10, shard: 5, splitter: 20, ice: 20, meteor: 10, s
 export function drawPopups(dt) {
   if (!G.popups.length) return;
   ctx.save();
-  ctx.font = 'bold 30px sans-serif';
   ctx.textAlign = 'center';
   G.popups = G.popups.filter((p) => {
+    ctx.font = `bold ${p.size || 30}px sans-serif`;
     p.t -= dt / 60;
     p.y -= 0.8 * dt;
     ctx.globalAlpha = Math.max(0, p.t);
-    ctx.shadowColor='#e9ac4d';ctx.shadowBlur=6;ctx.fillStyle='#fff8e3';
+    ctx.shadowColor=p.glow||'#e9ac4d';ctx.shadowBlur=6;ctx.fillStyle=p.color||'#fff8e3';   // (Red for penalties, cyan for bonuses.)
     ctx.lineWidth=4;ctx.strokeStyle='#100c18';ctx.strokeText(p.text,p.x,p.y);
     ctx.fillText(p.text, p.x, p.y);
     return p.t > 0;

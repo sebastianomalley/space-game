@@ -6,6 +6,7 @@ import {G} from './state.js?v=202612140703'
 import {canvas,ctx as c} from './canvas.js?v=202612140703'
 import {chime} from './sfx.js?v=202612140703'
 import {addScore,saveArtifact} from './progress.js?v=202612140703'
+import {notePoints} from './economy.js'
 const tau=2*Math.PI
 export function beginMission(level,endless){
  const def=atlas.find(a=>a.level===level)
@@ -153,7 +154,16 @@ function station(x,y){
 }
 function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
- o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score;addScore(75,o.x,o.y)
+ o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score;addScore(m.world===1?150:75,o.x,o.y)   // Astronauts are worth more.
+}
+// World 1: shooting an astronaut. The shot stops on them (they're not hurt
+// for good), with a red flash and 100 points off; the first time, a warning.
+function crewHit(m,o){
+ if(o.hurt>0)return
+ o.hurt=.45;m.crewHits=(m.crewHits||0)+1
+ G.score=Math.max(0,(G.score||0)-100);notePoints(-100)
+ G.popups.push({x:o.x,y:o.y-50,text:'-100',t:1.2,color:'#ff7a7a',glow:'#ff2a2a'})
+ if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!  ·  -100",until:performance.now()+2800}}
 }
 function reset(m,msg){
  m.score=0;m.remaining=35;m.integrity=3;m.objects=[];m.wait=1
@@ -313,6 +323,12 @@ export function runMission(dt){
      o.x=Math.max(55,Math.min(W-55,o.origin+Math.min(48,W*.065)*(Math.sin(o.t*.92+phase)-Math.sin(phase))))
     }
     pickup(m,o)
+    if(k===1){
+     o.hurt=Math.max(0,(o.hurt||0)-dt)
+     if(o.hurt>0){c.save();c.globalAlpha=Math.min(1,o.hurt*2.2);c.globalCompositeOperation='lighter';const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,52);g.addColorStop(0,'#ff3b3bcc');g.addColorStop(1,'#ff3b3b00');c.fillStyle=g;c.fillRect(o.x-52,o.y-52,104,104);c.restore()}
+     const shot=dt?G.laserPositions.findIndex(l=>!l.rocket&&Math.hypot(l.x-o.x,l.y-o.y)<40):-1
+     if(shot>=0){G.laserPositions.splice(shot,1);crewHit(m,o)}
+    }
     if(dt&&dist(o.x,o.y)<99)pass(m,o)
     if(o.y>H+45)o.done=true
    }else if(k===2){
@@ -365,6 +381,8 @@ export function runMission(dt){
  feedback(m,dt)
  if(m.score>=m.total&&!G.levelDone){
    G.levelDone=true
+   // Every astronaut rescued without hitting any: a bonus.
+   if(m.world===1&&!m.crewHits){addScore(500);G.popups.push({x:canvas.width/2,y:canvas.height*.7,text:'CAREFUL PILOT  +500',t:2.6,size:38,color:'#b6fff6',glow:'#3fd8ff'})}
    const first=saveArtifact(m.world)
    if(first)G.artifactToast={text:m.artifact+' recovered',until:performance.now()+3500}
  }
