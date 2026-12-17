@@ -1,0 +1,11 @@
+{
+  "appId": "com.adigitalmediastudio.starhalt",
+  "appName": "STARHALT",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#000000",
+    "scrollEnabled": false
+  }
+}

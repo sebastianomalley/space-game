@@ -214,3 +214,9 @@ export async function watchAd() {
 export function applyStyle() { setEngineColor(equippedStyle()?.engine); }
 applyStyle();
 export const laserStyle = () => equippedStyle()?.laser || null;
+
+// The iPhone app found one-time purchases this Apple ID already owns (for
+// example after reinstalling): give them back quietly.
+window.addEventListener('starhalt-owned', (e) => {
+  for (const id of e.detail || []) { const p = product(id); if (p && p.once && !ownsProduct(p)) grant(p); }
+});

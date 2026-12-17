@@ -1,7 +1,7 @@
 import {galleryBadge,placeGalaxy} from './galleryBadge.js'
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
 import { testLevel, APP_STORE_URL } from './edition.js?v=202612140703';
-import { showPitch } from './pitch.js?v=202612140703';
+import { showPitch, isNativeApp } from './pitch.js?v=202612140703';
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx, fitFont, pixelScale } from './canvas.js?v=202612140703';
 import { drawCover } from './effects.js?v=202612140703';
@@ -209,7 +209,7 @@ function drawStoreButton(hidden) {
   ctx.font = `${big}px "Arcade", monospace`; ctx.fillStyle = '#ffffff';
   ctx.fillText('GET THE FULL GAME', canvas.width / 2, y + h * 0.37);
   ctx.font = `${small}px "Arcade", monospace`; ctx.fillStyle = '#9ff0ff';
-  ctx.fillText(APP_STORE_URL ? 'ON THE APP STORE' : 'COMING SOON TO THE APP STORE', canvas.width / 2, y + h * 0.7);
+  ctx.fillText(isNativeApp() ? 'ALL 6 WORLDS \u00b7 ONE TIME' : APP_STORE_URL ? 'ON THE APP STORE' : 'COMING SOON TO THE APP STORE', canvas.width / 2, y + h * 0.7);
   ctx.restore();
 }
 

@@ -1,15 +1,16 @@
 // The full-game page (website only): what the App Store version adds, with a
 // button to it. Opened from the title screen's FULL GAME button, and shown
-// when the free levels run out. The App Store app never shows it (Apple
-// doesn't allow pointing to other places to buy; the app has its own unlock).
+// when the free levels run out. In the App Store app the same page has an
+// in-app purchase button instead (Apple requires buying inside the app).
 import { G } from './state.js?v=202612140703';
 import { APP_STORE_URL, fullGame } from './edition.js?v=202612140703';
+import { buy, restore, product } from './economy.js';
 
 export const isNativeApp = () => {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
 };
-// Whether the website should be pitching the full game at all.
-export const showPitch = () => !isNativeApp() && !fullGame();
+// Whether to offer the full game (website: link to the App Store; app: buy it).
+export const showPitch = () => !fullGame();
 
 let box = null;
 
@@ -22,7 +23,10 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
   box.className = 'pitch';
   const ships = [1, 2, 3, 4, 5, 6].map((n) =>
     `<img src="assets/images/art/ships/mk${n}.png" alt="" class="${n === 1 ? 'mine' : 'locked'}" draggable="false">`).join('');
-  const store = APP_STORE_URL
+  const native = isNativeApp();
+  const store = native
+    ? `<button class="pitch-store" type="button" data-unlock>UNLOCK FOR ${product('starhalt.fullgame').price}</button><button class="pitch-close" type="button" data-restore style="margin-top:8px">RESTORE PURCHASE</button>`
+    : APP_STORE_URL
     ? `<a class="pitch-store" href="${APP_STORE_URL}" target="_blank" rel="noopener">GET IT ON THE APP STORE</a>`
     : `<div class="pitch-store soon">COMING SOON TO THE APP STORE</div>`;
   box.innerHTML = `
@@ -39,7 +43,7 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
       </ul>
       <div class="pitch-price"><b>$3.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
       ${store}
-      <div class="pitch-where">FOR iPHONE, iPAD AND MAC</div>
+      ${native ? '' : '<div class="pitch-where">FOR iPHONE, iPAD AND MAC</div>'}
       <button class="pitch-close" type="button">${ended ? 'CONTINUE' : 'KEEP PLAYING FREE'}</button>
     </div>`;
   const close = () => {
@@ -49,10 +53,19 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
     try { window.focus(); } catch (e) { /* fine */ }
     if (done) done();
   };
-  box.querySelector('.pitch-close').addEventListener('click', close);
+  box.querySelector('.pitch-close:not([data-restore])').addEventListener('click', close);
+  // In the app: buy (or restore) the Full Game right here.
+  const unlock = box.querySelector('[data-unlock]'), again = box.querySelector('[data-restore]');
+  if (unlock) unlock.addEventListener('click', async () => {
+    unlock.disabled = true; unlock.textContent = '…';
+    const r = await buy('starhalt.fullgame');
+    if (r.ok || fullGame()) { unlock.textContent = 'UNLOCKED! ALL 6 WORLDS OPEN'; setTimeout(close, 1200); }
+    else { unlock.disabled = false; unlock.textContent = 'UNLOCK FOR ' + product('starhalt.fullgame').price; }
+  });
+  if (again) again.addEventListener('click', async () => { again.textContent = '…'; await restore(); again.textContent = fullGame() ? 'RESTORED!' : 'NOTHING TO RESTORE'; if (fullGame()) setTimeout(close, 1000); });
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } });
   // Taps here stay here (the game listens for taps on the page).
   ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   document.body.appendChild(box);
-  box.querySelector('.pitch-close').focus({ preventScroll: true });
+  box.querySelector('.pitch-close:not([data-restore])').focus({ preventScroll: true });
 }
