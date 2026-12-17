@@ -51,6 +51,7 @@ export function openModes() {
       <div class="md-links">
         ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
         <button class="md-link" data-mode="credits" type="button">CREDITS</button>
+        <a class="md-link" href="https://sebastianomalley.github.io/space-game/privacy.html" target="_blank" rel="noopener">PRIVACY</a>
         <a class="md-link" href="${moreWorldsMail()}">WANT MORE WORLDS? TELL US</a>
       </div>
       <button class="pitch-close" type="button">BACK</button>

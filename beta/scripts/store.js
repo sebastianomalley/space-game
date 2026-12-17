@@ -104,7 +104,8 @@ function offersTab() {
     <div class="st-buy"><button class="alt" disabled>${w.ready ? w.price : 'COMING SOON'}</button></div></div>`;
   return '<div class="st-h">OFFERS</div>' + once.map(row).join('') + '<div class="st-h">WORLD PACKS</div>' + WORLD_PACKS.map(worldRow).join('') + '<div class="st-h">CRYSTALS</div>' + packs.map(row).join('') +
     `<div class="st-foot"><button data-restore>Restore Purchases</button></div>
-     <p class="st-note">Purchases are one-time unless marked as Crystals. Crystals buy skins, styles and instant upgrades. Nothing in the Store is needed to finish the game.</p>`;
+     <p class="st-note">Purchases are one-time unless marked as Crystals. Crystals buy skins, styles and instant upgrades. Nothing in the Store is needed to finish the game.</p>
+     <p class="st-note"><a href="https://sebastianomalley.github.io/space-game/privacy.html" target="_blank" rel="noopener" style="color:#7ff3ff">Privacy Policy</a> &nbsp;·&nbsp; <a href="https://sebastianomalley.github.io/space-game/support.html" target="_blank" rel="noopener" style="color:#7ff3ff">Support</a></p>`;
 }
 
 function missionsTab() {
