@@ -14,7 +14,7 @@ import { showStory } from './story.js?v=202612140703';
 import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612140703';
 import { playSting } from './levels.js?v=202612140703';
 import { music } from './levels/music.js?v=202612140703';
-import { saveRushTime, rushBest } from './progress.js?v=202612140703';
+import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612140703';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -161,7 +161,7 @@ function finishRush() {
       <h1 class="pitch-title">ALL 6 DOWN!</h1>
       <div class="lv-medal-name">TIME ${rushClock(time)}</div>
       <div class="lv-best">${better ? 'NEW BEST TIME!' : 'BEST ' + rushClock(rushBest())}</div>
-      <p style="color:#a9eeff">Score ${String(G.score || 0).padStart(6, '0')}</p>
+      <p style="color:#a9eeff">Score ${fmtScore(G.score)}</p>
       <div class="lv-btns">
         <button class="pitch-store" data-go="again">PLAY AGAIN</button>
         <button class="pitch-close" data-go="menu">MAIN MENU</button>

@@ -11,6 +11,7 @@ import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612140703';
 import { shipImage, shipSize } from './ship.js?v=202612140703';
 import { rocketHitSound } from './sounds.js?v=202612140703';
 import { MODE } from './mode.js?v=202612140703';
+import { fmtScore } from './progress.js?v=202612140703';
 import { rushClock } from './runs.js?v=202612140703';
 
 // ===========================
@@ -259,13 +260,29 @@ export function drawLevelOverlayText() {
     ctx.lineWidth = 3;
     ctx.strokeText(G.levelText, 0, 0);
     // Second line: what to do on this level, or the boss's name.
+    // Styled like the ending's labels: spaced capitals in pale cyan with a
+    // soft glow, and a thin line with a gold diamond on each side.
     if (G.levelSubText) {
-      ctx.font = '56px "Starhalt Bold", sans-serif';
-      fitTo(ctx, G.levelSubText, W * 0.85);
-      ctx.fillStyle = 'white';
-      ctx.fillText(G.levelSubText, 0, 90);
-      ctx.lineWidth = 2;
-      ctx.strokeText(G.levelSubText, 0, 90);
+      const sub = G.levelSubText.toUpperCase();
+      ctx.save();
+      ctx.font = '40px "Starhalt Bold", sans-serif';
+      ctx.letterSpacing = '4px';
+      fitTo(ctx, sub, W * 0.7);
+      const size = parseFloat(ctx.font), half = ctx.measureText(sub).width / 2, y = 84;
+      ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.2; ctx.strokeStyle = 'rgba(2, 6, 22, 0.85)';
+      ctx.strokeText(sub, 0, y);
+      ctx.shadowColor = '#3fd8ff'; ctx.shadowBlur = size * 0.5; ctx.fillStyle = '#dcfbff';
+      ctx.fillText(sub, 0, y);
+      ctx.shadowBlur = 0; ctx.letterSpacing = '0px';
+      for (const side of [-1, 1]) {
+        ctx.save(); ctx.scale(side, 1); ctx.translate(half + size * 0.7, y - size * 0.32);
+        const line = ctx.createLinearGradient(0, 0, size * 2.6, 0);
+        line.addColorStop(0, '#72e9ff'); line.addColorStop(1, '#72e9ff00');
+        ctx.fillStyle = line; ctx.fillRect(size * 0.4, -1.5, size * 2.6, 3);
+        ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd66e'; ctx.fillRect(-size * 0.13, -size * 0.13, size * 0.26, size * 0.26);
+        ctx.restore();
+      }
+      ctx.restore();
     }
     if (levelBackgroundDate(G.currentLevel-1)===G.currentLevel && !G.endless && G.currentLevel%5===1 && G.levelText==='Level '+G.currentLevel) {
       const data=atlas[(G.currentLevel-1)/5];
@@ -298,7 +315,7 @@ export function drawScore() {
   const score = G.score || 0;
   if (score !== G.scoreShown) { if (score > (G.scoreShown || 0)) G.scorePop = 1; G.scoreShown = score; }
   G.scorePop = Math.max(0, (G.scorePop || 0) - 0.06);
-  const num = String(score).padStart(6, '0');
+  const num = fmtScore(score);   // (A minus sign if below zero.)
   const boss = isBossLevel(G.currentLevel);
   const px = 26, tag = 13;
   ctx.save();

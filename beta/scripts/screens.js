@@ -15,7 +15,7 @@ import {paintEarth,preloadRoute} from './homecoming.js?v=45';
 import { fireCooldown } from './config.js?v=202612140703';
 import { shipImages } from './art.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
-import { highScore, saveScore } from './progress.js?v=202612140703';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612140703';
 import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612140703';
 
 import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612140703';
@@ -106,7 +106,7 @@ export function gameOver() {
 
   canvas.style.transform = '';
   const px = Math.min(30, canvas.width / 24);
-  const pad = (n) => String(n || 0).padStart(6, '0');
+  const pad = (n) => fmtScore(n);
 
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
@@ -349,7 +349,7 @@ function drawVictoryLap(lt, W, H) {
   const st = lt + LAP_START - SCORE_START;
   if (st < 0) return;
   const px = Math.min(28, W / 26);
-  const pad = (n) => String(Math.max(0, Math.round(n || 0))).padStart(6, '0');
+  const pad = (n) => fmtScore(n);
   const arcade = (text, yy, color, size) => {
     ctx.font = `${size}px "Arcade", monospace`;
     const d = Math.max(2, Math.round(size / 9));

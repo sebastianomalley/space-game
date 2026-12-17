@@ -203,3 +203,7 @@ export function saveRushTime(seconds) {
   if (better) { p.rushBest = Math.round(seconds * 10) / 10; write(p); }
   return better;
 }
+
+// A score as six digits; below zero (e.g. after losing an astronaut early) it
+// shows with a minus sign instead of stopping at 000000.
+export const fmtScore = (n) => { n = Math.round(n || 0); return n < 0 ? '-' + String(-n).padStart(5, '0') : String(n).padStart(6, '0'); };

@@ -158,7 +158,9 @@ function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
  o.done=true;m.score++;m.flash=.3;chime('rapid');if(m.score<=(m.best||0))return;m.best=m.score
  if(m.world!==1){addScore(75,o.x,o.y);return}
- // Astronauts: +150, and +50 more for each one rescued in a row (up to +400).
+ // Astronauts: a neon-green glow as they're beamed aboard (see savedCrew).
+ o.done=false;o.saved=true;o.savedT=0;o.sx=o.x;o.sy=o.y
+ // +150, and +50 more for each one rescued in a row (up to +400).
  m.streak=(m.streak||0)+1
  addScore(Math.min(400,150+50*(m.streak-1)),o.x,o.y)
  if(m.streak>=2)G.popups.push({x:o.x,y:o.y-46,text:'STREAK ×'+m.streak,t:1.3,size:26,color:'#9dfff0',glow:'#2fd6ff'})
@@ -171,7 +173,7 @@ function crewHit(m,o,shot){
  const away=Math.atan2(o.y-(shot?.y??o.y+1),o.x-(shot?.x??o.x))||-Math.PI/2
  Object.assign(o,{lost:true,lostT:0,vx:Math.cos(away)*140+(Math.random()-.5)*80,vy:Math.sin(away)*140-60,spin:(Math.random()<.5?-1:1)*(5+Math.random()*3)})
  m.crewHits=(m.crewHits||0)+1;m.streak=0
- G.score=Math.max(0,(G.score||0)-250);notePoints(-250)
+ G.score=(G.score||0)-250;notePoints(-250)   // Can go below zero.
  G.popups.push({x:o.x,y:o.y-50,text:'CREW LOST  -250',t:1.6,size:32,color:'#ff7a7a',glow:'#ff2a2a'})
  chime('shieldBreak')
 }
@@ -184,6 +186,21 @@ function lostCrew(m,o,dt){
  pickup(m,o)
  c.restore()
  if(o.lostT<.25){c.save();c.globalAlpha=1-o.lostT/.25;c.globalCompositeOperation='lighter';const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,70);g.addColorStop(0,'#ffffff');g.addColorStop(.35,'#ff8080aa');g.addColorStop(1,'#ff404000');c.fillStyle=g;c.fillRect(o.x-70,o.y-70,140,140);c.restore()}
+}
+// A rescued astronaut glows neon green and is pulled into the ship.
+function savedCrew(m,o,dt){
+ o.savedT+=dt
+ const f=Math.min(1,o.savedT/.45),e=f*f
+ if(f>=1){o.done=true;return}
+ o.x=o.sx+(G.targetX-o.sx)*e;o.y=o.sy+(G.targetY-o.sy)*e
+ c.save();c.globalCompositeOperation='lighter'
+ const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,70);g.addColorStop(0,'#7dffb0ee');g.addColorStop(.5,'#39ff8a66');g.addColorStop(1,'#39ff8a00')
+ c.globalAlpha=1-f*.5;c.fillStyle=g;c.fillRect(o.x-70,o.y-70,140,140);c.restore()
+ c.save();c.globalAlpha=1-f;c.translate(o.x,o.y);const s=1-.6*e;c.scale(s,s);c.translate(-o.x,-o.y)
+ pickup(m,o)
+ c.globalCompositeOperation='lighter';c.globalAlpha=(1-f)*.75;c.fillStyle='#39ff8a';c.beginPath();c.arc(o.x,o.y,34,0,tau);c.fill()
+ c.restore()
+ c.save();c.globalAlpha=1-f;c.strokeStyle='#7dffb0';c.lineWidth=3;c.beginPath();c.arc(o.x,o.y,40+f*50,0,tau);c.stroke();c.restore()
 }
 function reset(m,msg){
  m.score=0;m.remaining=35;m.integrity=3;m.objects=[];m.wait=1
@@ -337,6 +354,7 @@ export function runMission(dt){
    o.t+=dt
    if(k===1||k===4){
     if(o.lost){lostCrew(m,o,dt);continue}
+    if(o.saved){savedCrew(m,o,dt);continue}
     o.y=top+o.t*span/6
     if(k===1){
      o.origin??=o.x
@@ -415,6 +433,7 @@ export function runMission(dt){
 export function missionHUD(){
  const m=G.mission,n=Math.floor(m.score)+'/'+m.total
  if(m.world===5){drawCounterPair(m.field?.active?'Shields up':'Join shield','Escort: '+Math.ceil(Math.max(0,m.total-m.score)),!!m.flash);return}
- const left=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull: '+m.integrity+'/3':m.mission
+ // (No mission name at the left: the banner already said it.)
+ const left=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull: '+m.integrity+'/3':''
  drawCounterPair(left,m.unit+': '+n,!!m.flash)
 }
