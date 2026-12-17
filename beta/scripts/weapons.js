@@ -1,4 +1,5 @@
 import {charge,release,activate} from './signatures.js'
+import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
 import { G } from './state.js?v=202612140703';
@@ -123,6 +124,7 @@ export function checkLaserHit(laser, asteroid) {
 
     if (asteroid.hits >= (asteroid.maxHits || 5)) {
       charge(laser);asteroid.isDestroyed = true;
+      track('kill');   // Daily missions.
       G.asteroidsDestroyed++; // Increment destroyed count.
       addScore(POINTS[asteroid.kind || 'rock'] || 10, asteroid.x, asteroid.y);
       maybeDrop(asteroid); // Sometimes leaves a power-up behind.

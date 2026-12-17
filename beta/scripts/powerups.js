@@ -4,6 +4,7 @@
 // now and then from rocks, and every so often on their own.
 
 import { G } from './state.js?v=202612140703';
+import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { powerupImages } from './art.js?v=202612140703';
@@ -123,6 +124,7 @@ function collect(kind, x, y, now) {
   const isNew = BOOSTS[kind] && markSeen(kind);
   showLevelText((isNew ? 'NEW! ' : '') + info.label, text, isNew ? 170 : 100);
   if (BOOSTS[kind]) collectBoost(kind);
+  track('powerup');
   addScore(100, x, y);
   // (Shield Plating and Power Cells upgrades make these last longer.)
   if (kind === 'shield') { G.shield = true; G.shieldUntil = now + SHIELD_MS * shieldTime(); G.shieldMax = G.shieldHits = shieldHits(); }

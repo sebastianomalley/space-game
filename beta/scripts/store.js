@@ -7,6 +7,8 @@ import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
   equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, TEST_STORE,
 } from './economy.js';
+import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS } from './daily.js';
+import { has } from './economy.js';
 
 const CSS = `
 .store{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:radial-gradient(circle at 50% 0,#12224a,#030714 60%);color:#eaf6ff;font:15px system-ui,sans-serif;overscroll-behavior:contain}
@@ -38,6 +40,14 @@ const CSS = `
 .st-h{font:700 12px system-ui;letter-spacing:2px;color:#8fa6c8;margin:16px 0 8px}
 .st-swatch{width:30px;height:30px;border-radius:50%;border:2px solid #fff4}
 .st-foot{display:flex;gap:8px;margin-top:16px}.st-foot button{flex:1;padding:11px;border-radius:12px;background:#101b31;border:1px solid #2b3d5c}
+.st-bar{height:7px;border-radius:4px;background:#22314f;margin:6px 0 4px;overflow:hidden}.st-bar i{display:block;height:100%;background:linear-gradient(90deg,#7ef0ff,#c38bff);border-radius:4px}
+.st-rowlabels{display:flex;flex-direction:column;gap:0;float:left;margin:28px 6px 0 0;font:700 9px system-ui;letter-spacing:1px;color:#8fa6c8}.st-rowlabels span{height:58px;display:flex;align-items:center}
+.st-track{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px}
+.st-col{display:flex;flex-direction:column;gap:6px;align-items:center;flex:none}.st-col>b{font:700 11px system-ui;color:#5d6f8f}.st-col>b.on{color:#7ef0ff}
+.st-tier{width:64px;height:52px;border-radius:10px;background:#0d1730;border:1px solid #20314f;display:grid;place-items:center;text-align:center;padding:2px}
+.st-tier small{font:700 11px system-ui;color:#cfe0f5}.st-tier.prem{background:#1b1530;border-color:#4d3a7a}.st-tier.big{border-color:#ffcf5a}
+.st-tier.got{border-color:#7ef0ff;box-shadow:inset 0 0 12px -4px #7ef0ff}.st-tier.got small:after{content:" ✓";color:#8dffb4}
+.st-tier.lock{opacity:.55}
 .st-note{color:#8fa6c8;font-size:12px;line-height:1.4;margin-top:12px}
 .st-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:#071226f2;border:1px solid #7ef0ff;font:700 13px system-ui;z-index:61;pointer-events:none}
 `;
@@ -66,13 +76,13 @@ function looksTab() {
   const skinRow = (s) => {
     const own = owns(s.id), on = equippedSkin() === s.id, pic = skinFor(mark, s.id);
     let src = ''; try { src = pic.toDataURL ? pic.toDataURL() : pic.src; } catch (e) { src = shipImages[mark - 1].src; }
-    return `<div class="st-row"><div class="st-ico"><img alt="" src="${src}"></div><div class="st-txt"><b>${s.name}</b><small>Ship skin for all six ships</small></div>
-      <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="skin:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
+    return `<div class="st-row"><div class="st-ico"><img alt="" src="${src}"></div><div class="st-txt"><b>${s.name}</b><small>${s.season ? 'Season 1 premium reward' : 'Ship skin for all six ships'}</small></div>
+      <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="skin:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : s.season ? `<button class="alt" disabled>SEASON ${s.tier}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
   };
   const styleRow = (s) => {
     const own = owns(s.id), on = equippedStyle()?.id === s.id;
-    return `<div class="st-row"><div class="st-ico"><span class="st-swatch" style="background:linear-gradient(135deg,${s.engine},${s.laser})"></span></div><div class="st-txt"><b>${s.name}</b><small>Engine flames and laser color</small></div>
-      <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="style:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
+    return `<div class="st-row"><div class="st-ico"><span class="st-swatch" style="background:linear-gradient(135deg,${s.engine},${s.laser})"></span></div><div class="st-txt"><b>${s.name}</b><small>${s.season ? 'Season 1 premium reward' : 'Engine flames and laser color'}</small></div>
+      <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="style:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : s.season ? `<button class="alt" disabled>SEASON ${s.tier}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
   };
   return '<div class="st-h">SHIP SKINS</div>' + SKINS.map(skinRow).join('') + '<div class="st-h">ENGINE & LASER STYLES</div>' + STYLES.map(styleRow).join('');
 }
@@ -90,6 +100,27 @@ function offersTab() {
      <p class="st-note">Purchases are one-time unless marked as Crystals. Crystals buy skins, styles and instant upgrades. Nothing in the Store is needed to finish the game.</p>`;
 }
 
+function missionsTab() {
+  const d = dailies();
+  const rows = d.list.map((m) => `<div class="st-row"><div class="st-ico">${m.done ? '✓' : '◎'}</div><div class="st-txt"><b>${missionText(m)}</b>
+    <div class="st-bar"><i style="width:${Math.round(100 * m.have / m.n)}%"></i></div><small>${m.done ? 'Complete' : Math.floor(m.have).toLocaleString('en-US') + ' / ' + m.n.toLocaleString('en-US')}</small></div>
+    <div class="st-buy"><button class="${m.done ? 'own' : 'alt'}" disabled>${m.done ? '✓ +' + MISSION_DUST : '✦ ' + MISSION_DUST}</button></div></div>`).join('');
+  const s = season(), t = tierReached(), into = s.xp - t * SEASON.xpPer, prem = has('season1');
+  const cell = (tier, premium) => {
+    const r = reward(tier, premium), got = tier <= t && (!premium || prem);
+    return `<div class="st-tier${got ? ' got' : ''}${premium ? ' prem' : ''}${premium && !prem ? ' lock' : ''}${SEASON_LOOKS.some((l) => l.tier === tier) && premium ? ' big' : ''}"><small>${r.label}</small></div>`;
+  };
+  const track = Array.from({ length: SEASON.tiers }, (_, i) => i + 1).map((n) => `<div class="st-col"><b class="${n <= t ? 'on' : ''}">${n}</b>${cell(n, false)}${cell(n, true)}</div>`).join('');
+  return `<div class="st-h">DAILY MISSIONS · NEW ONES IN ${hoursLeft()}H</div>${rows}
+    <p class="st-note">Finish all three for a bonus ${ALL_DONE_CRYSTALS} Crystals. Each mission also gives Season XP.</p>
+    <div class="st-h">${SEASON.name.toUpperCase()}</div>
+    <div class="st-row"><div class="st-ico">🏆</div><div class="st-txt"><b>Tier ${t} / ${SEASON.tiers}</b><div class="st-bar"><i style="width:${t >= SEASON.tiers ? 100 : Math.round(100 * into / SEASON.xpPer)}%"></i></div><small>${t >= SEASON.tiers ? 'Season complete!' : into + ' / ' + SEASON.xpPer + ' XP to the next tier'}</small></div>
+      <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : `<button data-buy="starhalt.season1">${canBuy() ? (PRODUCTS.find((p) => p.id === 'starhalt.season1').price) : 'IN THE APP'}</button>`}</div></div>
+    <div class="st-rowlabels"><span>FREE</span><span>PREMIUM</span></div>
+    <div class="st-track">${track}</div>
+    <p class="st-note">Premium track: Crystals, big Stardust drops, and season-only looks: Aurora Trail (tier 10), Crimson Ace (tier 20) and Chrome Legend (tier 30). Rewards already reached are given the moment you get the pass.</p>`;
+}
+
 function render() {
   if (!box) return;
   const w = wallet(), keep = box.querySelector('.st-card')?.scrollTop || 0;
@@ -97,8 +128,8 @@ function render() {
     <header><h2>STORE</h2><button class="st-back" data-close>Back</button></header>
     <div class="st-purse"><span class="st-dust"><i>STARDUST</i>✦ ${fmt(w.dust)}</span><span class="st-crys"><i>CRYSTALS</i>◆ ${fmt(w.crystals)}</span></div>
     ${TEST_STORE ? '<div class="st-test">TEST STORE: purchases here are simulated. No money is charged.</div>' : ''}
-    <div class="st-tabs">${[['upgrades', 'UPGRADES'], ['looks', 'LOOKS'], ['offers', 'CRYSTALS & OFFERS']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>
-    ${tab === 'upgrades' ? upgradesTab() : tab === 'looks' ? looksTab() : offersTab()}`;
+    <div class="st-tabs">${[['upgrades', 'UPGRADES'], ['looks', 'LOOKS'], ['missions', 'MISSIONS'], ['offers', 'OFFERS']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>
+    ${tab === 'upgrades' ? upgradesTab() : tab === 'looks' ? looksTab() : tab === 'missions' ? missionsTab() : offersTab()}`;
   box.querySelector('.st-card').scrollTop = keep;
 }
 

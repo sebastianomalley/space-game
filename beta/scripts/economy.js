@@ -126,6 +126,8 @@ function recolor(img, skin) {
     if (skin === 'gold') { d[i] = Math.min(255, l * 1.2 + 40); d[i + 1] = Math.min(255, l * 0.92 + 18); d[i + 2] = l * 0.38; }
     else if (skin === 'stealth') { if (bright) { d[i] = 90; d[i + 1] = 240; d[i + 2] = 255; } else { d[i] = l * 0.3 + 8; d[i + 1] = l * 0.32 + 10; d[i + 2] = l * 0.4 + 16; } }
     else if (skin === 'neon') { d[i] = Math.min(255, b * 0.6 + l * 0.7 + 30); d[i + 1] = r * 0.25 + l * 0.2; d[i + 2] = Math.min(255, gr * 0.6 + l * 0.8 + 40); }
+    else if (skin === 'crimson') { d[i] = Math.min(255, l * 1.15 + 50); d[i + 1] = l * 0.28; d[i + 2] = l * 0.3 + 10; }
+    else if (skin === 'chrome') { const m = Math.min(255, l * 1.25 + 10); d[i] = m; d[i + 1] = Math.min(255, m + 6); d[i + 2] = Math.min(255, m + 18); }
     else if (skin === 'arctic') { d[i] = Math.min(255, l * 0.75 + 70); d[i + 1] = Math.min(255, l * 0.82 + 70); d[i + 2] = Math.min(255, l * 0.85 + 90); }
   }
   g.putImageData(px, 0, 0);

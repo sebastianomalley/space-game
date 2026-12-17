@@ -1,4 +1,5 @@
 import {atlas} from '/space-game/beta/atlas.js'
+import { track } from './daily.js';
 import { chargeStep } from './economy.js';
 import {G} from './state.js?v=202612140703'
 import {ctx as c,canvas} from './canvas.js?v=202612140703'
@@ -47,7 +48,7 @@ export function release(speed,damage,hit){
  const incoming=[...(G.enemyShots||[]),...(G.bossProjectiles||[])]
  if(!targets.length&&!boss&&!incoming.length)return
  if((k===3||k===5)&&!boss&&!targets.length)return
- G.charge=0;G.nextCharge=performance.now()+3500;chime('surge')
+ G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special')
  G.special={k,x,y,t:0,rays,color:def.color}
  const ray=(from,to)=>rays.push([from.x,from.y,to.x,to.y])
  function shot(angle,power,target){

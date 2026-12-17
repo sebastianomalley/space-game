@@ -1,4 +1,5 @@
 import {charge} from './signatures.js'
+import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
 import {collision} from '/space-game/beta/plasma.js';
@@ -176,6 +177,7 @@ function bossDefeated() {
   const bonus = 1000 * (levelConfig(G.currentLevel).world || 1);
   addScore(bonus);
   bankDust();
+  track('boss'); addXP(50);   // Daily missions and the Season Pass.
 
   // Clear the stage at once: everything left pops, and nothing new comes in.
   G.levelAdvancing = true;

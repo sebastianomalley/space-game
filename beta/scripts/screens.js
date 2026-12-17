@@ -1,4 +1,5 @@
 import {shipSize as launchSize} from './ship.js?v=202612140703';
+import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
 import { showStory } from './story.js?v=202612140703';
@@ -129,6 +130,7 @@ export function gameOver() {
       [best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, best ? '#ffe14d' : '#ff4848']];
   }
 
+  track('score', G.score);
   const dust = bankDust(false);
   if (dust) lines.push([`+${dust} STARDUST`, '#ffd66e']);
   // Drawn now and once more after this frame finishes, so nothing from the

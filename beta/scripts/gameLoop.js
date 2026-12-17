@@ -1,4 +1,5 @@
 import {journey} from './journey.js'
+import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission} from './missions.js'
@@ -233,6 +234,7 @@ function frame(timestamp) {
       // Level clear bonus (bigger if you weren't hit).
       addScore(G.levelHitFree ? 750 : 250, G.targetX, G.targetY - 80);
       bankDust();   // This level's points become Stardust.
+      track('levels'); track('score', G.score); addXP(20);   // Daily missions and the Season Pass.
       if (MODE.kind === 'endless') nextWave();
       else if (MODE.kind === 'single') { awardMedal(G.currentLevel); finishSingle(G.currentLevel, 900); }
       else if (!levelOpen(G.currentLevel + 1)) { awardMedal(G.currentLevel); endFreeGame(); }   // The free version ends here.
