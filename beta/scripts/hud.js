@@ -124,6 +124,33 @@ function paintCountersNarrow(c) {
   c.textAlign = 'right'; c.fillText(right, W - edge, y);
 }
 
+// Two counters across the top, in the same big gradient lettering on every
+// level: what's going on at the left, where you stand at the right.
+// (Missions use this too, so every level reads the same way.)
+export function drawCounterPair(left, right, flash = false) {
+  const c = ctx, W = canvas.width;
+  c.save();
+  const g = c.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'cyan'); g.addColorStop(0.5, 'magenta'); g.addColorStop(1, 'yellow');
+  if (W < 1000) {
+    // Each side as big as it fits (up to the regular levels' size), so a long
+    // name on the left never shrinks your count on the right.
+    const edge = 24, room = W / 2 - edge - 16;
+    const fit = (text) => { c.font = '52px "Starhalt", sans-serif'; const w = c.measureText(text).width; if (w > room) c.font = (52 * room / w).toFixed(1) + 'px "Starhalt", sans-serif'; };
+    c.fillStyle = g;
+    fit(left); c.textAlign = 'left'; c.fillText(left, edge, 118);
+    fit(right); c.textAlign = 'right'; if (flash) c.fillStyle = '#ffffff'; c.fillText(right, W - edge, 118);
+  } else {
+    const y = canvas.height * 0.07, room = W * 0.46;
+    const fit = (text) => { c.font = '80px "Starhalt Bold", sans-serif'; const w = c.measureText(text).width; if (w > room) c.font = (80 * room / w).toFixed(1) + 'px "Starhalt Bold", sans-serif'; };
+    c.fillStyle = g; c.textAlign = 'center';
+    fit(left); c.fillText(left, W / 2 - W * 0.25, y);
+    if (flash) c.fillStyle = '#ffffff';
+    fit(right); c.fillText(right, W / 2 + W * 0.25, y);
+  }
+  c.restore();
+}
+
 export function drawCounters() {
   if (isBossLevel(G.currentLevel)) return;
   if(G.mission)return missionHUD();

@@ -7,6 +7,7 @@ import {canvas,ctx as c} from './canvas.js?v=202612140703'
 import {chime} from './sfx.js?v=202612140703'
 import {addScore,saveArtifact} from './progress.js?v=202612140703'
 import {notePoints} from './economy.js'
+import {drawCounterPair} from './hud.js?v=202612140703'
 const tau=2*Math.PI
 export function beginMission(level,endless){
  const def=atlas.find(a=>a.level===level)
@@ -409,19 +410,11 @@ export function runMission(dt){
    if(first)G.artifactToast={text:m.artifact+' recovered',until:performance.now()+3500}
  }
 }
+// Mission counters: the same big lettering as the other levels, with where
+// you stand (the count you're working toward, or the time you need) at the right.
 export function missionHUD(){
- const m=G.mission,W=canvas.width
- c.save()
- if(m.world===5){
-  const inside=m.field?.active,color=inside?'#84ffcb':'#ffda91',n=Math.ceil(Math.max(0,m.total-m.score))
-  const size=Math.min(34,W/30)
-  label(inside?'Shields up':'Join shield',W*.24,110,size,color)
-  label('Escort: '+n,W*.75,110,size,color)
-  c.restore();return
- }
- const right=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull '+m.integrity+'/3':m.mission
- const size=Math.min(34,W/30)
- label(m.unit+' '+Math.floor(m.score)+'/'+m.total,W*.24,110,size,m.flash?'white':m.color)
- label(right,W*.75,110,Math.min(size,W*.43/(right.length*.75)),m.field?.active?'#70ffad':m.color)
- c.restore()
+ const m=G.mission,n=Math.floor(m.score)+'/'+m.total
+ if(m.world===5){drawCounterPair(m.field?.active?'Shields up':'Join shield','Escort: '+Math.ceil(Math.max(0,m.total-m.score)),!!m.flash);return}
+ const left=m.world===4?'Time: '+Math.ceil(m.remaining):m.world===3?'Hull: '+m.integrity+'/3':m.mission
+ drawCounterPair(left,m.unit+': '+n,!!m.flash)
 }
