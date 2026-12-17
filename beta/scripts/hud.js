@@ -155,6 +155,10 @@ export function drawCounterPair(left, right, flash = false) {
 export function drawCounters() {
   if (isBossLevel(G.currentLevel)) return;
   if(G.mission)return missionHUD();
+  // Survive levels (and Endless waves) only show the clock: the left is
+  // empty, since what you destroy there doesn't decide anything.
+  const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
+  if (surviving) { drawCounterPair('', 'Survive: ' + Math.max(0, Math.ceil(G.surviveLeft))); return; }
   paintCounters(ctx);
 }
 
