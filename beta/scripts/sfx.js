@@ -247,3 +247,44 @@ export function engineSound(kind){
  const node=ctx.createBufferSource();node.buffer=engineClips.get(kind)
  node.connect(ctx.destination);node.start()
 }
+
+// Fireworks after a boss: a soft pop as each burst opens, then a scatter of
+// tiny crackles as the sparks fall. Quiet, so it sits under the win music.
+let noiseBuf = null;
+function noise() {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+export function fireworkPop(level = 1) {
+  if (!ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime, out = ctx.createGain();
+  out.gain.value = 0.5 * level;
+  out.connect(ctx.destination);
+  // The pop: a quick low thump.
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(150, t0);
+  o.frequency.exponentialRampToValueAtTime(45, t0 + 0.18);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.25);
+  // The crackle: 18 short, bright ticks spread over most of a second.
+  for (let i = 0; i < 18; i++) {
+    const at = t0 + 0.12 + Math.pow(Math.random(), 0.7) * 0.85;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    s.buffer = noise();
+    f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 4000;
+    const peak = 0.05 + Math.random() * 0.12;
+    v.gain.setValueAtTime(0.0001, at);
+    v.gain.exponentialRampToValueAtTime(peak, at + 0.002);
+    v.gain.exponentialRampToValueAtTime(0.0001, at + 0.015 + Math.random() * 0.02);
+    s.connect(f).connect(v).connect(out);
+    s.start(at, Math.random() * 0.02, 0.04); s.stop(at + 0.05);
+  }
+  setTimeout(() => out.disconnect(), 1400);
+}

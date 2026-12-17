@@ -6,6 +6,7 @@ import {launchSpiral} from '/space-game/beta/plasma.js';
 import { G } from './state.js?v=202612140703';
 import { canvas, ctx } from './canvas.js?v=202612140703';
 import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
+import { fireworkPop } from './sfx.js?v=202612140703';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
@@ -19,6 +20,9 @@ export function startCelebration(bossName, bonus, final = false) {
 function burst(c) {
   const x = G.targetX, y = G.targetY;
   const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  // A pop and crackle with each burst, a little softer as the show goes on.
+  c.pops = (c.pops || 0) + 1;
+  fireworkPop(Math.max(0.45, 1 - c.pops * 0.05));
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2 + Math.random() * 0.1, v = 4 + Math.random() * 5;
     c.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
