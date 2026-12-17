@@ -113,7 +113,7 @@ export function showLevelBanner(level) {
   if(MODE.fixed&&MODE.kind!=='endless')G.tip={text:MARK_NAMES[G.shipMark]+' EQUIPPED',until:performance.now()+2200};
   const settings = levelConfig(level);
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
-  if(G.mission){showLevelText(G.mission.mission,G.mission.goal,165);return}
+  if(G.mission){showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),165);return}   // (A hint that rescue streaks pay more.)
   // Bosses are announced by name, not as a numbered level.
   if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `BOSS RUSH · ${level / 5} OF 6` : `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`
