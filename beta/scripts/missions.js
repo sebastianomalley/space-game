@@ -168,7 +168,9 @@ function crewHit(m,o,shot){
  G.score=Math.max(0,(G.score||0)-250);notePoints(-250)
  G.popups.push({x:o.x,y:o.y-50,text:'CREW LOST  -250',t:1.6,size:32,color:'#ff7a7a',glow:'#ff2a2a'})
  chime('shieldBreak')
- if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!",until:performance.now()+2800}}
+ // The first time: a big red warning in the middle of the screen too.
+ if(!m.crewWarned){m.crewWarned=true;G.tip={text:"DON'T SHOOT THE CREW!",until:performance.now()+2800}
+  G.popups.push({x:canvas.width/2,y:canvas.height*.44,text:"DON'T SHOOT THE CREW!",t:2.6,size:Math.round(Math.min(52,canvas.width/13)),color:'#ff5a5a',glow:'#ff1010'})}
 }
 function lostCrew(m,o,dt){
  o.lostT+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt
