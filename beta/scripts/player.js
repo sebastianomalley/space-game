@@ -2,19 +2,19 @@ import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
 import {engines,bubble} from '/space-game/beta/plasma.js';
 import { jetFactor, jetFlames } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612140703';
-import { canvas, ctx } from './canvas.js?v=202612140703';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612140703';
-import { targetImage } from './images.js?v=202612140703';
-import { isBossLevel } from './levels/index.js?v=202612140703';
+import { G } from './state.js?v=202612171200';
+import { canvas, ctx } from './canvas.js?v=202612171200';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612171200';
+import { targetImage } from './images.js?v=202612171200';
+import { isBossLevel } from './levels/index.js?v=202612171200';
 import {destroyShip} from './destruction.js';
-import { fireVictoryLaser } from './screens.js?v=202612140703';
-import { sprite } from './sprites.js?v=202612140703';
-import { hurtEffect } from './effects.js?v=202612140703';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612140703';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
-import { shieldBlocks } from './powerups.js?v=202612140703';
-import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612140703';
+import { fireVictoryLaser } from './screens.js?v=202612171200';
+import { sprite } from './sprites.js?v=202612171200';
+import { hurtEffect } from './effects.js?v=202612171200';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612171200';
+import { glowSprite, drawGlow } from './sprites.js?v=202612171200';
+import { shieldBlocks } from './powerups.js?v=202612171200';
+import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612171200';
 
 
 export function freezeRocket(duration = 1, impact) {

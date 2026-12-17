@@ -3,18 +3,18 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { G } from './state.js?v=202612140703';
+import { G } from './state.js?v=202612171200';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612140703';
-import { powerupImages } from './art.js?v=202612140703';
-import { glowSprite, drawGlow } from './sprites.js?v=202612140703';
-import { createExplosion } from './effects.js?v=202612140703';
-import { showLevelText } from './hud.js?v=202612140703';
-import { chime } from './sfx.js?v=202612140703';
-import { flashSound } from './sounds.js?v=202612140703';
-import { addScore } from './progress.js?v=202612140703';
-import { shipSize } from './ship.js?v=202612140703';
+import { canvas, ctx } from './canvas.js?v=202612171200';
+import { powerupImages } from './art.js?v=202612171200';
+import { glowSprite, drawGlow } from './sprites.js?v=202612171200';
+import { createExplosion } from './effects.js?v=202612171200';
+import { showLevelText } from './hud.js?v=202612171200';
+import { chime } from './sfx.js?v=202612171200';
+import { flashSound } from './sounds.js?v=202612171200';
+import { addScore } from './progress.js?v=202612171200';
+import { shipSize } from './ship.js?v=202612171200';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 

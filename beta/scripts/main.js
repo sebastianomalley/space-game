@@ -1,19 +1,19 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import { G } from './state.js?v=202612140703';
-import { MODE } from './mode.js?v=202612140703';
-import { canvas, resizeCanvas } from './canvas.js?v=202612140703';
-import { numStars } from './config.js?v=202612140703';
-import { levels } from './levels/index.js?v=202612140703';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612140703';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612140703';
-import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612140703';
-import { unlockTitleMusic } from './audio.js?v=202612140703';
-import { animate } from './titleScreen.js?v=202612140703';
-import { drawTargetNormal } from './player.js?v=202612140703';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612140703';
-import { setupTouch } from './touch.js?v=202612140703';
-import { openLevelSelect } from './levelSelect.js?v=202612140703';
+import { G } from './state.js?v=202612171200';
+import { MODE } from './mode.js?v=202612171200';
+import { canvas, resizeCanvas } from './canvas.js?v=202612171200';
+import { numStars } from './config.js?v=202612171200';
+import { levels } from './levels/index.js?v=202612171200';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612171200';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612171200';
+import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612171200';
+import { unlockTitleMusic } from './audio.js?v=202612171200';
+import { animate } from './titleScreen.js?v=202612171200';
+import { drawTargetNormal } from './player.js?v=202612171200';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612171200';
+import { setupTouch } from './touch.js?v=202612171200';
+import { openLevelSelect } from './levelSelect.js?v=202612171200';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -50,7 +50,7 @@ window.addEventListener('load', async function () {
   if (params.has('debug') && params.has('victory')) {
     resizeCanvas();
     window.addEventListener('resize',resizeCanvas);
-    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612140703');
+    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612171200');
     const poster = preloadVictorySky();
     const {paintEarth}=await import('./homecoming.js?v=45');
     const startGlide=performance.now();
@@ -133,7 +133,7 @@ window.addEventListener('load', async function () {
     let then = '';
     try { then = sessionStorage.getItem('starhalt-then') || ''; sessionStorage.removeItem('starhalt-then'); } catch (e) { /* fine */ }
     if (then.startsWith('levels')) openLevelSelect(parseInt(then.split(':')[1], 10) || 0);
-    if (then === 'rush') import('./input.js?v=202612140703').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
+    if (then === 'rush') import('./input.js?v=202612171200').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
   });
 
   // Blink the "Press Space" prompt.

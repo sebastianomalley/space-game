@@ -1,6 +1,6 @@
-import {G} from './state.js?v=202612140703'
-import {canvas,ctx,pixelScale} from './canvas.js?v=202612140703'
-import {shipImage,shipMark,shipSize} from './ship.js?v=202612140703'
+import {G} from './state.js?v=202612171200'
+import {canvas,ctx,pixelScale} from './canvas.js?v=202612171200'
+import {shipImage,shipMark,shipSize} from './ship.js?v=202612171200'
 import {playImpact} from './impact.js'
 import {wreck} from '/space-game/beta/plasma.js'
 

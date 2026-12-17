@@ -253,7 +253,7 @@ export function engineSound(kind){
 let noiseBuf = null;
 function noise() {
   if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
@@ -262,29 +262,37 @@ function noise() {
 export function fireworkPop(level = 1) {
   if (!ctx || ctx.state !== 'running') return;
   const t0 = ctx.currentTime, out = ctx.createGain();
-  out.gain.value = 0.5 * level;
+  out.gain.value = 1.1 * level;
   out.connect(ctx.destination);
-  // The pop: a quick low thump.
+  // The pop: a punchy thump with a bright snap on top (phone speakers can't
+  // play deep bass, so the snap is what you actually hear).
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(150, t0);
-  o.frequency.exponentialRampToValueAtTime(45, t0 + 0.18);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(320, t0);
+  o.frequency.exponentialRampToValueAtTime(70, t0 + 0.2);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
-  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.25);
-  // The crackle: 18 short, bright ticks spread over most of a second.
-  for (let i = 0; i < 18; i++) {
-    const at = t0 + 0.12 + Math.pow(Math.random(), 0.7) * 0.85;
+  g.gain.exponentialRampToValueAtTime(0.8, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.3);
+  const snap = ctx.createBufferSource(), sf = ctx.createBiquadFilter(), sg = ctx.createGain();
+  snap.buffer = noise(); sf.type = 'bandpass'; sf.frequency.value = 1800; sf.Q.value = 0.7;
+  sg.gain.setValueAtTime(0.0001, t0);
+  sg.gain.exponentialRampToValueAtTime(0.9, t0 + 0.003);
+  sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  snap.connect(sf).connect(sg).connect(out); snap.start(t0, 0, 0.1); snap.stop(t0 + 0.1);
+  // The crackle: 26 sharp ticks spread over most of a second, in the range
+  // phone speakers play well.
+  for (let i = 0; i < 26; i++) {
+    const at = t0 + 0.1 + Math.pow(Math.random(), 0.7) * 0.9;
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
     s.buffer = noise();
-    f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 4000;
-    const peak = 0.05 + Math.random() * 0.12;
+    f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3000; f.Q.value = 1.2;
+    const peak = 0.35 + Math.random() * 0.45;
     v.gain.setValueAtTime(0.0001, at);
     v.gain.exponentialRampToValueAtTime(peak, at + 0.002);
-    v.gain.exponentialRampToValueAtTime(0.0001, at + 0.015 + Math.random() * 0.02);
+    v.gain.exponentialRampToValueAtTime(0.0001, at + 0.025 + Math.random() * 0.03);
     s.connect(f).connect(v).connect(out);
-    s.start(at, Math.random() * 0.02, 0.04); s.stop(at + 0.05);
+    s.start(at, Math.random() * 0.02, 0.06); s.stop(at + 0.07);
   }
-  setTimeout(() => out.disconnect(), 1400);
+  setTimeout(() => out.disconnect(), 1500);
 }

@@ -1,6 +1,6 @@
-import {G} from './state.js?v=202612140703'
-import {maxRocketHealth} from './config.js?v=202612140703'
-import {engineSound} from './sfx.js?v=202612140703'
+import {G} from './state.js?v=202612171200'
+import {maxRocketHealth} from './config.js?v=202612171200'
+import {engineSound} from './sfx.js?v=202612171200'
 import {nozzle} from '/space-game/beta/plasma.js'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches

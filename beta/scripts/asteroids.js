@@ -1,21 +1,21 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius} from './ship.js?v=202612140703';
+import {shieldRadius} from './ship.js?v=202612171200';
 import {collision} from '/space-game/beta/plasma.js';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612140703';
-import { canvas, ctx } from './canvas.js?v=202612140703';
-import { targetRadius } from './config.js?v=202612140703';
-import { asteroidImages, satelliteImage } from './images.js?v=202612140703';
-import { flashTarget, loseLife } from './player.js?v=202612140703';
+import { G } from './state.js?v=202612171200';
+import { canvas, ctx } from './canvas.js?v=202612171200';
+import { targetRadius } from './config.js?v=202612171200';
+import { asteroidImages, satelliteImage } from './images.js?v=202612171200';
+import { flashTarget, loseLife } from './player.js?v=202612171200';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612140703';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612140703';
-import { hurtEffect } from './effects.js?v=202612140703';
-import { art } from './art.js?v=202612140703';
-import { createExplosion } from './effects.js?v=202612140703';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612140703';
-import { shieldBlocks } from './powerups.js?v=202612140703';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612140703';
+import { rocketHitSound } from './sounds.js?v=202612171200';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612171200';
+import { hurtEffect } from './effects.js?v=202612171200';
+import { art } from './art.js?v=202612171200';
+import { createExplosion } from './effects.js?v=202612171200';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612171200';
+import { shieldBlocks } from './powerups.js?v=202612171200';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612171200';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
