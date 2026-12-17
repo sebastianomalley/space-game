@@ -20,6 +20,20 @@ function sample(img){
  function push(i){if(!seen[i]&&mask[i]>.15){seen[i]=1;queue.push(i)}}
  for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}
  for(let n=0;n<queue.length;n++){const i=queue[n];if(i%w)push(i-1);if(i%w<w-1)push(i+1);if(i>=w)push(i-w);if(i+w<w*h)push(i+w)}
+ // Enclosed dark areas: a planet's shadow side stays hidden, but a gap that
+ // is plain black space (like between Saturn and its rings: nearly pure
+ // black, no color) shows stars like the open sky around it.
+ const spread=i=>Math.max(data[i*4],data[i*4+1],data[i*4+2])-Math.min(data[i*4],data[i*4+1],data[i*4+2])
+ for(let s=0;s<mask.length;s++){
+  if(seen[s]||mask[s]<=.15)continue
+  const area=[s];seen[s]=2
+  let lum=0,tint=0
+  for(let n=0;n<area.length;n++){
+   const i=area[n];lum+=bright[i];tint+=spread(i)
+   for(const k of [i%w?i-1:-1,i%w<w-1?i+1:-1,i>=w?i-w:-1,i+w<w*h?i+w:-1])if(k>=0&&!seen[k]&&mask[k]>.15){seen[k]=2;area.push(k)}
+  }
+  if(!(lum/area.length<5&&tint/area.length<3))for(const i of area)mask[i]=0
+ }
  for(let i=0;i<mask.length;i++)if(!seen[i])mask[i]=0
  return {mask,w,h}
 }
