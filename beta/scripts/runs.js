@@ -1,21 +1,21 @@
-import {levelReached,records,gameBeaten} from './progress.js?v=202612191500'
+import {levelReached,records,gameBeaten} from './progress.js?v=202612191600'
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
-import { G } from './state.js?v=202612191500';
-import { submitScore, unlock } from './gamecenter.js?v=202612191500';
-import { MODE, FREE_WAVES } from './mode.js?v=202612191500';
-import { levels, isBossLevel } from './levels/index.js?v=202612191500';
-import { levelOpen, fullGame } from './edition.js?v=202612191500';
-import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612191500';
-import { loadLevel } from './levels.js?v=202612191500';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612191500';
-import { fadeMusic } from './sfx.js?v=202612191500';
-import { openPitch, showPitch } from './pitch.js?v=202612191500';
-import { showStory } from './story.js?v=202612191500';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612191500';
-import { playSting } from './levels.js?v=202612191500';
-import { music } from './levels/music.js?v=202612191500';
-import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612191500';
+import { G } from './state.js?v=202612191600';
+import { submitScore, unlock } from './gamecenter.js?v=202612191600';
+import { MODE, FREE_WAVES } from './mode.js?v=202612191600';
+import { levels, levelAt, isBossLevel } from './levels/index.js?v=202612191600';
+import { levelOpen, fullGame } from './edition.js?v=202612191600';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612191600';
+import { loadLevel } from './levels.js?v=202612191600';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612191600';
+import { fadeMusic } from './sfx.js?v=202612191600';
+import { openPitch, showPitch } from './pitch.js?v=202612191600';
+import { showStory } from './story.js?v=202612191600';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612191600';
+import { playSting } from './levels.js?v=202612191600';
+import { music } from './levels/music.js?v=202612191600';
+import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612191600';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -30,6 +30,7 @@ export function backToTitle(then = '') {
   const url = new URL(location.href);
   url.searchParams.delete('level');
   url.searchParams.delete('world');
+  url.searchParams.delete('pack');
   location.replace(url.toString());
 }
 
@@ -114,7 +115,7 @@ function showResult(level, medal, better) {
     if (what === 'victory' && level === 30 && gameBeaten()) {
       card.remove(); card = null;
       G.levelsOpen = false;
-      import('./screens.js?v=202612191500').then(({displayVictoryScreen}) => {
+      import('./screens.js?v=202612191600').then(({displayVictoryScreen}) => {
         displayVictoryScreen({replay:true});
       });
       return;
@@ -148,6 +149,34 @@ export function rushBossDown(bonus) {
     loadLevel(level + 5);
     G.levelAdvancing = false;
   }, CELEBRATION_MS);
+}
+
+// A World Pack's boss is down: the pack is complete.
+export function finishPack(level) {
+  const { medal, better } = G.lastMedal && G.lastMedal.level === level ? G.lastMedal : awardMedal(level);
+  const l = levelAt(level);
+  G.levelAdvancing = true;
+  G.levelsOpen = true;   // Keeps game input off while the card is up.
+  if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
+  const box = document.createElement('div');
+  box.className = 'pitch levels lv-result';
+  box.innerHTML = `
+    <div class="pitch-card" role="dialog" aria-label="World complete">
+      <div class="pitch-kicker">WORLD ${l.world} COMPLETE</div>
+      <h1 class="pitch-title">${l.worldName}</h1>
+      <i class="medal m${medal} lv-big"></i>
+      <div class="lv-medal-name">${MEDAL_NAMES[medal]} MEDAL</div>
+      <div class="lv-best">${better ? 'NEW BEST!' : ''}</div>
+      <p style="color:#a9eeff">Score ${fmtScore(G.score)}</p>
+      <div class="lv-btns">
+        <button class="pitch-store" data-go="again">PLAY AGAIN</button>
+        <button class="pitch-close" data-go="menu">MAIN MENU</button>
+      </div>
+    </div>`;
+  box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => backToTitle(b.dataset.go === 'again' ? 'pack:' + l.world : '')));
+  ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  document.body.appendChild(box);
+  box.querySelector('button').focus({ preventScroll: true });
 }
 
 function finishRush() {

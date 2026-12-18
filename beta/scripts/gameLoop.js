@@ -3,40 +3,40 @@ import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission,drawLate} from './missions.js'
-import {runW7,OCCULTER_READY,packPreviewEnd} from './w7.js?v=202612191500'
+import {runW7} from './w7.js?v=202612191600'
 import {signatureHUD,readyEcho} from './signatures.js'
 import {drawLoss} from './destruction.js';
-import {shieldRadius} from './ship.js?v=202612191500';
-import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612191500';
+import {shieldRadius} from './ship.js?v=202612191600';
+import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612191600';
 // The main loop that runs every frame during play.
-import { levelOpen } from './edition.js?v=202612191500';
-import { MODE } from './mode.js?v=202612191500';
-import { nextWave, finishSingle } from './runs.js?v=202612191500';
-import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612191500';
-import { endFreeGame, gameOver } from './screens.js?v=202612191500';
-import { G } from './state.js?v=202612191500';
-import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612191500';
-import { arcadeText } from './titleScreen.js?v=202612191500';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612191500';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612191500';
-import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612191500';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612191500';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612191500';
-import { loadLevel } from './levels.js?v=202612191500';
-import { levels, levelConfig, isBossLevel, levelAt } from './levels/index.js?v=202612191500';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612191500';
-import { displayVictoryScreen } from './screens.js?v=202612191500';
-import { drawTitleScreen } from './titleScreen.js?v=202612191500';
-import { updateHazards } from './hazards.js?v=202612191500';
-import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612191500';
-import { addScore, drawPopups } from './progress.js?v=202612191500';
-import { drawStory } from './story.js?v=202612191500';
-import { spawnIceWave } from './asteroids.js?v=202612191500';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612191500';
-import { drawCelebration } from './celebrate.js?v=202612191500';
-import { checkLevelMusic } from './levels.js?v=202612191500';
-import { audioState, musicLevel } from './sfx.js?v=202612191500';
-import { updateLasers } from './weapons.js?v=202612191500';
+import { levelOpen } from './edition.js?v=202612191600';
+import { MODE } from './mode.js?v=202612191600';
+import { nextWave, finishSingle } from './runs.js?v=202612191600';
+import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612191600';
+import { endFreeGame, gameOver } from './screens.js?v=202612191600';
+import { G } from './state.js?v=202612191600';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612191600';
+import { arcadeText } from './titleScreen.js?v=202612191600';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612191600';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612191600';
+import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612191600';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612191600';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612191600';
+import { loadLevel } from './levels.js?v=202612191600';
+import { levels, levelConfig, isBossLevel, levelAt } from './levels/index.js?v=202612191600';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612191600';
+import { displayVictoryScreen } from './screens.js?v=202612191600';
+import { drawTitleScreen } from './titleScreen.js?v=202612191600';
+import { updateHazards } from './hazards.js?v=202612191600';
+import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612191600';
+import { addScore, drawPopups } from './progress.js?v=202612191600';
+import { drawStory } from './story.js?v=202612191600';
+import { spawnIceWave } from './asteroids.js?v=202612191600';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612191600';
+import { drawCelebration } from './celebrate.js?v=202612191600';
+import { checkLevelMusic } from './levels.js?v=202612191600';
+import { audioState, musicLevel } from './sfx.js?v=202612191600';
+import { updateLasers } from './weapons.js?v=202612191600';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -207,6 +207,7 @@ function frame(timestamp) {
     if (G.bossAsteroid && !G.bossAsteroid.isDestroyed) {
       drawBossAsteroid();
       updateBossAsteroid(deltaTime);
+      if (MODE.kind === 'pack') runW7(deltaTime / 60);   // World 7: beams, Forecast and sparks in the boss fight too.
       updateBossProjectiles(debrisTime);
       updateAsteroids(debrisTime);
       updateLasers(deltaTime);
@@ -242,7 +243,6 @@ function frame(timestamp) {
       track('levels'); track('score', G.score); addXP(20);   // Daily missions and the Season Pass.
       if (MODE.kind === 'endless') nextWave();
       else if (MODE.kind === 'single') { awardMedal(G.currentLevel); finishSingle(G.currentLevel, 900); }
-      else if (MODE.kind === 'pack' && levelAt(G.currentLevel + 1)?.boss && !OCCULTER_READY) { awardMedal(G.currentLevel); packPreviewEnd(); }   // (Until World 7's boss is built.)
       else if (MODE.kind !== 'pack' && !levelOpen(G.currentLevel + 1)) { awardMedal(G.currentLevel); endFreeGame(); }   // The free version ends here.
       else {
         // The medal for this level (a note at the bottom if it's a new best).

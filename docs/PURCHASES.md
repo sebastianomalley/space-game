@@ -28,6 +28,7 @@ the game code before real purchases work in the iPhone app.
 | `starhalt.season4` | Non-Consumable | $4.99 | Season 4 premium reward row (Solar Flare) |
 | `starhalt.season5` | Non-Consumable | $4.99 | Season 5 premium reward row (Dark Star) |
 | `starhalt.season6` | Non-Consumable | $4.99 | Season 6 premium reward row (Holiday Comet) |
+| `starhalt.world7` | Non-Consumable | $2.99 | World 7: The Outer Rim (levels 31-35, the Occulter, 5 skies, the Mark VII) |
 | `starhalt.crystals100` | Consumable | $0.99 | 100 Crystals |
 | `starhalt.crystals550` | Consumable | $4.99 | 550 Crystals |
 | `starhalt.crystals1200` | Consumable | $9.99 | 1,200 Crystals |

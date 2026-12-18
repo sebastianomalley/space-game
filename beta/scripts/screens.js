@@ -1,24 +1,24 @@
-import {shipSize as launchSize} from './ship.js?v=202612191500';
+import {shipSize as launchSize} from './ship.js?v=202612191600';
 import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612191500';
-import { MODE } from './mode.js?v=202612191500';
-import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612191500';
-import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612191500';
-import { APP_STORE_URL } from './edition.js?v=202612191500';
-import { openPitch, showPitch } from './pitch.js?v=202612191500';
-import { G } from './state.js?v=202612191500';
-import { stopTitleMusic } from './audio.js?v=202612191500';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612191500';
+import { showStory } from './story.js?v=202612191600';
+import { MODE } from './mode.js?v=202612191600';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612191600';
+import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612191600';
+import { APP_STORE_URL } from './edition.js?v=202612191600';
+import { openPitch, showPitch } from './pitch.js?v=202612191600';
+import { G } from './state.js?v=202612191600';
+import { stopTitleMusic } from './audio.js?v=202612191600';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612191600';
 import {paintEarth,preloadRoute} from './homecoming.js?v=45';
-import { fireCooldown } from './config.js?v=202612191500';
-import { shipImages } from './art.js?v=202612191500';
-import { glowSprite, drawGlow } from './sprites.js?v=202612191500';
-import { highScore, saveScore, fmtScore } from './progress.js?v=202612191500';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612191500';
+import { fireCooldown } from './config.js?v=202612191600';
+import { shipImages } from './art.js?v=202612191600';
+import { glowSprite, drawGlow } from './sprites.js?v=202612191600';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612191600';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612191600';
 
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612191500';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612191600';
 
 // ===========================
 // Game Over Handling
@@ -36,7 +36,7 @@ const backToTitle = () => { if (!retried) goTitle(MODE.kind === 'single' ? `leve
 // at the start of the world, like Continue), and a small MENU link.
 let retried = false;
 function retryButton() {
-  const then = MODE.kind === 'single' ? `retry:single:${G.currentLevel}` : MODE.kind === 'endless' ? 'retry:endless' : MODE.kind === 'rush' ? 'rush' : 'retry:continue';
+  const then = MODE.kind === 'single' ? `retry:single:${G.currentLevel}` : MODE.kind === 'endless' ? 'retry:endless' : MODE.kind === 'rush' ? 'rush' : MODE.kind === 'pack' ? 'pack:' + (MODE.pack || 7) : 'retry:continue';
   const box = document.createElement('div');
   box.className = 'go-retry';
   box.innerHTML = `<style>.go-retry{position:fixed;left:0;right:0;bottom:max(13vh,calc(env(safe-area-inset-bottom) + 60px));display:flex;flex-direction:column;align-items:center;gap:14px;z-index:950;animation:go-in .5s ease-out}

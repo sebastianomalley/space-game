@@ -1,5 +1,5 @@
 // World 1: Near Earth. Four levels, then a boss.
-import { music } from './music.js?v=202612191500';
+import { music } from './music.js?v=202612191600';
 
 export default {
   world: 1,

@@ -6,15 +6,15 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612191500';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612191500';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612191500';
-import { openGallery } from './galleryOverlay.js?v=202612191500';
-import { MODE } from './mode.js?v=202612191500';
-import { backToTitle, endlessOver } from './runs.js?v=202612191500';
-import { loadLevel } from './levels.js?v=202612191500';
-import { maxRocketHealth } from './config.js?v=202612191500';
-import { drawScore } from './hud.js?v=202612191500';
+import { G } from './state.js?v=202612191600';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612191600';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612191600';
+import { openGallery } from './galleryOverlay.js?v=202612191600';
+import { MODE } from './mode.js?v=202612191600';
+import { backToTitle, endlessOver } from './runs.js?v=202612191600';
+import { loadLevel } from './levels.js?v=202612191600';
+import { maxRocketHealth } from './config.js?v=202612191600';
+import { drawScore } from './hud.js?v=202612191600';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;

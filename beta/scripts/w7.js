@@ -15,15 +15,13 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191500';
-import { canvas, ctx as c } from './canvas.js?v=202612191500';
-import { levelConfig } from './levels/index.js?v=202612191500';
-import { chime } from './sfx.js?v=202612191500';
-import { powerupImages, shipImages } from './art.js?v=202612191500';
-import { saveArtifact } from './progress.js?v=202612191500';
-import { showLevelText } from './hud.js?v=202612191500';
-import { backToTitle } from './runs.js?v=202612191500';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191500';
+import { G } from './state.js?v=202612191600';
+import { canvas, ctx as c } from './canvas.js?v=202612191600';
+import { levelConfig } from './levels/index.js?v=202612191600';
+import { chime } from './sfx.js?v=202612191600';
+import { powerupImages, shipImages } from './art.js?v=202612191600';
+import { saveArtifact } from './progress.js?v=202612191600';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191600';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
@@ -43,7 +41,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 // Lightning along a path: a jagged bolt inside a purple glow (like the Gas
 // Giants' storm bolts), re-forked every few frames so it crackles.
 const PURPLE = '190, 120, 255';
-function lightning(pts, jag = 16, alpha = 1) {
+export function lightning(pts, jag = 16, alpha = 1) {
   if (pts.length < 2) return;
   const flick = Math.floor(performance.now() / 70);
   const zig = [];
@@ -64,7 +62,7 @@ function lightning(pts, jag = 16, alpha = 1) {
   }
   c.restore();
 }
-function spark(x, y, r, alpha = 1) {
+export function spark(x, y, r, alpha = 1) {
   c.save(); c.globalCompositeOperation = 'lighter';
   const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${0.9 * alpha})`); g.addColorStop(0.35, `rgba(${PURPLE}, ${0.6 * alpha})`); g.addColorStop(1, `rgba(${PURPLE}, 0)`);
   c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, tau); c.fill(); c.restore();
@@ -106,7 +104,7 @@ function drawRings(s) {
 
 // Outlines and dark bodies, made once per picture.
 const cache = new Map();
-function looks(img) {
+export function looks(img) {
   if (cache.has(img)) return cache.get(img);
   const w = img.naturalWidth, h = img.naturalHeight, pad = 10;
   const rim = document.createElement('canvas'); rim.width = w + pad * 2; rim.height = h + pad * 2;
@@ -172,7 +170,7 @@ function base(o) {
 // Charged lasers (Kites and found Veils): a short, bright beam with a wide
 // red glow, straight down from where it was aimed. Hurts while it's lit.
 let beams = [];
-function beam(x, y) { beams.push({ x, y, t: 0, hit: false }); }
+export function beam(x, y) { beams.push({ x, y, t: 0, hit: false }); }
 function drawBeams(s) {
   const H = canvas.height;
   beams = beams.filter((b) => {
@@ -296,6 +294,7 @@ export function beginW7(level) {
   G.goalKind = l.goalKind || null;
   G.revealUntil = 0; G.forecastUntil = 0;
   fx = []; rings = []; beams = [];
+  if (l.w7) for (const img of [W7.kite, W7.veil]) if (ok(img)) looks(img);   // The cloaked skins, made before play starts (not mid-fight).
 }
 export function runW7(s) {
   const m = G.w7, l = cfg();
@@ -448,11 +447,3 @@ export function w7Counter() {
   return null;
 }
 
-// World 7's boss is built in the next step; until then the pack's test run
-// ends after Level 34 with a note, then back to the title.
-export const OCCULTER_READY = false;
-export function packPreviewEnd() {
-  G.levelAdvancing = true;
-  showLevelText('WORLD 7 · LEVELS CLEAR', 'The Occulter arrives in the next update', 300);
-  setTimeout(() => backToTitle(), 5000);
-}
