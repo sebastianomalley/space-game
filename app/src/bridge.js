@@ -7,12 +7,13 @@ import { REVENUECAT_APPLE_KEY } from './config.js';
 
 // A Season Pass for each of the six planned seasons (see beta/scripts/daily.js).
 const SEASON_PASSES = [1, 2, 3, 4, 5, 6].map((n) => 'starhalt.season' + n);
+const WORLD_PACKS = [7, 8, 9, 10, 11, 12].map((n) => 'starhalt.world' + n);
 const IDS = [
-  'starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES,
+  'starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES, ...WORLD_PACKS,
   'starhalt.crystals100', 'starhalt.crystals550', 'starhalt.crystals1200', 'starhalt.crystals2600',
 ];
 // One-time purchases (restorable). Crystal packs are used up and can't be restored.
-const ONCE = new Set(['starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES]);
+const ONCE = new Set(['starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES, ...WORLD_PACKS]);
 
 if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
   const ready = Purchases.configure({ apiKey: REVENUECAT_APPLE_KEY }).catch((e) => console.warn('Purchases setup failed', e));

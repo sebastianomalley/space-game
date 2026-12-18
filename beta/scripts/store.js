@@ -1,14 +1,14 @@
 // The Store: Hangar upgrades (Stardust), Looks (Crystals), and Crystals &
 // Offers (real money, through the App Store). Opened from the title menu
 // and from the Ship Hangar.
-import { G } from './state.js?v=202612190700';
-import { shipImages } from './art.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { shipImages } from './art.js?v=202612190900';
 import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
   equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, priceReady, TEST_STORE,
 } from './economy.js';
 import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO, seasonOver } from './daily.js';
-import { isNativeApp } from './pitch.js?v=202612190700';
+import { isNativeApp } from './pitch.js?v=202612190900';
 import { has } from './economy.js';
 import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
@@ -105,10 +105,11 @@ function offersTab() {
     return `<div class="st-row${p.best && !own ? ' best' : ''}"><div class="st-ico">${icon}</div><div class="st-txt"><b>${p.name}${p.best && !own ? '<span class="st-flag">BEST VALUE</span>' : ''}</b><small>${p.note}</small></div><div class="st-buy">${btn}</div></div>`;
   };
   // Season Passes live on the Missions tab; Remove Ads only shows if the game ever has video offers.
-  const once = PRODUCTS.filter((p) => !p.crystals && !p.season && (p.ent !== 'noads' || window.StarhaltAds)), packs = PRODUCTS.filter((p) => p.crystals);
+  const once = PRODUCTS.filter((p) => !p.crystals && !p.season && !p.world && (p.ent !== 'noads' || window.StarhaltAds)), packs = PRODUCTS.filter((p) => p.crystals);
   const worlds = WORLD_PACKS.filter((w) => w.ready || !isNativeApp());
-  const worldRow = (w) => `<div class="st-row"><div class="st-ico">🪐</div><div class="st-txt"><b>${w.name}</b><small>${w.note}</small></div>
-    <div class="st-buy"><button class="alt" disabled>${w.ready ? w.price : 'COMING SOON'}</button></div></div>`;
+  const worldRow = (w) => { const p = w.ready && PRODUCTS.find((x) => x.id === w.product);
+    return p ? row({ ...p, name: w.name, note: w.note }) : `<div class="st-row"><div class="st-ico">🪐</div><div class="st-txt"><b>${w.name}</b><small>${w.note}</small></div>
+    <div class="st-buy"><button class="alt" disabled>COMING SOON</button></div></div>`; };
   return '<div class="st-h">OFFERS</div>' + once.map(row).join('') + (worlds.length ? '<div class="st-h">WORLD PACKS</div>' + worlds.map(worldRow).join('') : '') + '<div class="st-h">CRYSTALS</div>' + packs.map(row).join('') +
     `<div class="st-foot"><button data-restore>Restore Purchases</button></div>
      <p class="st-note">Purchases are one-time unless marked as Crystals. Crystals buy skins, styles and instant upgrades. Nothing in the Store is needed to finish the game.</p>

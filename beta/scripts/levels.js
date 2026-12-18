@@ -1,22 +1,23 @@
-import {MARK_NAMES} from './ship.js?v=202612190700'
+import {MARK_NAMES} from './ship.js?v=202612190900'
 import {beginMission} from './missions.js'
+import {beginW7} from './w7.js?v=202612190900'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612190700';
-import { G } from './state.js?v=202612190700';
-import { preloadVictorySky } from './screens.js?v=202612190700';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612190700';
-import { spawnBossAsteroid } from './boss.js?v=202612190700';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612190700';
-import { showLevelText } from './hud.js?v=202612190700';
-import { backgroundImage } from './images.js?v=202612190700';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612190700';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612190700';
-import { resetHazards } from './hazards.js?v=202612190700';
-import { resetPowerups } from './powerups.js?v=202612190700';
-import { createExplosion } from './effects.js?v=202612190700';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612190700';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612190700';
-import { saveLevelReached } from './progress.js?v=202612190700';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612190900';
+import { G } from './state.js?v=202612190900';
+import { preloadVictorySky } from './screens.js?v=202612190900';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612190900';
+import { spawnBossAsteroid } from './boss.js?v=202612190900';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612190900';
+import { showLevelText } from './hud.js?v=202612190900';
+import { backgroundImage } from './images.js?v=202612190900';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612190900';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612190900';
+import { resetHazards } from './hazards.js?v=202612190900';
+import { resetPowerups } from './powerups.js?v=202612190900';
+import { createExplosion } from './effects.js?v=202612190900';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612190900';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612190900';
+import { saveLevelReached } from './progress.js?v=202612190900';
 
 // ===========================
 // Level Loading Function
@@ -26,6 +27,8 @@ export async function loadLevel(level) {
   G.currentLevel = level;
   G.engineDamage=null;
   beginMission(level,MODE.kind==='endless');
+  beginW7(level);   // World 7's rules (no-op elsewhere).
+  G.packBrief = settings.brief && !G.mission ? { mission: settings.title, goal: 'Hold inside 3 scan cones', brief: settings.brief } : null;
   G.targetAsteroids = settings.goal ? (settings.goal.destroy || 0) : 1; // Boss levels: the boss.
   G.surviveLeft = settings.goal && settings.goal.survive ? settings.goal.survive : 0;
   G.asteroidsDestroyed = 0; // Reset asteroid destruction count.
@@ -44,10 +47,10 @@ export async function loadLevel(level) {
   switchLevelMusic(level);
   // Get the next boards' music (and the boss-win fanfare) downloading now, so
   // each one starts the moment its board begins.
-  [level + 1, level + 2].forEach((n) => { if (levels[n - 1]) prefetchTrack(levels[n - 1].music); });
-  if (levels[level] && levels[level].boss) prefetchTrack(music.win);
+  [level + 1, level + 2].forEach((n) => { if (levelAt(n)) prefetchTrack(levelAt(n).music); });
+  if (levelAt(level + 1) && levelAt(level + 1).boss) prefetchTrack(music.win);
   // And load the next board's track (if it's different) into the idle player.
-  const nextUrl = levels[level] && levels[level].music;
+  const nextUrl = levelAt(level + 1) && levelAt(level + 1).music;
   if (nextUrl && nextUrl !== settings.music) {
     setTimeout(() => {
       const idle = decks.find((d) => d !== G.gameMusic && d.paused);
@@ -87,7 +90,7 @@ export async function loadLevel(level) {
   }
   if(!G.storyActive)showLevelBanner(level);
   // Start downloading the next level's background now.
-  if (levels[level]) resolveBackground(levelBackgroundDate(level));
+  if (levelAt(level + 1)) resolveBackground(levelBackgroundDate(level));
 
   // Boss level logic.
   if (settings.boss) {
@@ -113,10 +116,11 @@ export function showLevelBanner(level) {
   // (No 'MARK N EQUIPPED' note: you can see which ship you're flying.)
   const settings = levelConfig(level);
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
-  if(G.mission){
+  const mb=G.mission||G.packBrief
+  if(mb){
     // Mission levels open with a briefing. Nothing comes at you while it's up:
     // read it, then tap (or wait) to start.
-    showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),99999)
+    showLevelText(mb.mission,mb.goal+(mb.world===1?'  ·  in a row scores more':''),99999)
     const hold=performance.now()+12000
     G.briefing=true;G.spawnHoldUntil=hold;G.safeUntil=hold;G.asteroids=[]
     // The first time: taps do nothing until there's been time to read.
@@ -124,11 +128,16 @@ export function showLevelBanner(level) {
     let seen={};try{seen=JSON.parse(localStorage.getItem('starhalt-briefs'))||{}}catch(e){}
     G.briefingReadyAt=performance.now()+(seen[level]?0:3500)
     if(!seen[level]){seen[level]=1;try{localStorage.setItem('starhalt-briefs',JSON.stringify(seen))}catch(e){}}
-    G.targetY=G.prevShipY=document.getElementById('gameCanvas').height*(G.mission.world===3?.7:.8)   // The ship waits below the text (above the station on World 3).
+    G.targetY=G.prevShipY=document.getElementById('gameCanvas').height*(mb.world===3?.7:.8)   // The ship waits below the text (above the station on World 3).
     return
   }   // (Long enough to read the briefing.)   // (A hint that rescue streaks pay more.)
   // Bosses are announced by name, not as a numbered level.
   if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `BOSS RUSH · ${level / 5} OF 6` : `WORLD ${settings.world} BOSS`); return; }
+  // World Pack levels have names and their own goals.
+  if (settings.w7) {
+    const n = settings.goal.destroy, sub = settings.w7 === 'kites' ? `Shoot ${n} Kite scouts` : settings.w7 === 'veils' ? `Destroy ${n} Veils  ·  a Prism shows them` : `Survive ${settings.goal.survive} seconds  ·  vents push, never hurt`;
+    showLevelText(settings.title, sub); return;
+  }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`
     : settings.goal.survive ? `Survive ${settings.goal.survive} seconds`
     : `Destroy ${settings.goal.destroy}`;
@@ -185,7 +194,7 @@ export function switchLevelMusic(level) {
         previous.pause(); previous.currentTime = 0;
         // Load the next board's track into this now-idle player, so the next
         // switch can start instantly.
-        const upcoming = levels[level] && levels[level].music;
+        const upcoming = levelAt(level + 1) && levelAt(level + 1).music;
         if (upcoming && upcoming !== url && previous.track !== upcoming) {
           previous.src = trackSrc(upcoming); previous.track = upcoming; previous.preload = 'auto';
           try { previous.load(); } catch (e) { /* fine */ }

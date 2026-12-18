@@ -1,7 +1,7 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612190700'
-import {skyById} from './skies.js?v=202612190700'
-import {checkAllImagesLoaded} from './assets.js?v=202612190700'
+import {G} from './state.js?v=202612190900'
+import {skyById} from './skies.js?v=202612190900'
+import {checkAllImagesLoaded} from './assets.js?v=202612190900'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
@@ -12,10 +12,12 @@ export async function resolveBackground(id){
  }
  if(id==='title')return '/space-game/beta/artwork/title.png'
  if(typeof id==='string'&&/^(alt|pack)-/.test(id))return skyById(id)?.src||null   // New skies and Sky Packs (skies.js).
+ if(typeof id==='string'&&/^w\d+-sky-\d+$/.test(id)){const [w,n]=id.match(/\d+/g);return `/space-game/beta/artwork/w${w}/sky-${n}.webp`}   // World Pack levels.
  return Number.isInteger(id)&&id>=1&&id<=42?art(id):null
 }
 export function levelBackgroundDate(index){
  const n=index+1,id=read(pickKey)[n]
+ if(n>30)return `w${Math.ceil(n/5)}-sky-${n}`   // World Packs: their own skies.
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&slotOpen(n))return id
  if(typeof id==='string'&&/^(alt|pack)-/.test(id)&&slotOpen(n)&&skyById(id)?.open)return id
  return Number.isInteger(id)&&slotOpen(n)&&collection()[id-1]?.open?id:n

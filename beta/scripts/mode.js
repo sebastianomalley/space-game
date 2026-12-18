@@ -14,7 +14,7 @@ export const FREE_WAVES = 5;
 
 // What hard mode and endless waves do to a level's settings.
 export function adjust(level) {
-  if (MODE.kind === 'story' && !MODE.hard) return level;
+  if ((MODE.kind === 'story' || MODE.kind === 'pack') && !MODE.hard) return level;
   const l = { ...level };
   let rolls = 0, speed = 1, boss = 1, drops = 1;
   if (MODE.hard) { rolls += 1; speed *= 1.25; boss *= 1.4; drops *= 1.3; }

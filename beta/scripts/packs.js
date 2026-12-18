@@ -50,5 +50,5 @@ export const NEW_WORLD_SKIES = [
   { n: 30, name: 'Galactic Heart' },
 ];
 export const WORLD_PACKS = [
-  { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: '5 new levels, a new boss and new skies', price: '$2.99', ready: false },
+  { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: 'Beyond Neptune: Kite scouts, Veils, scan cones and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
 ];

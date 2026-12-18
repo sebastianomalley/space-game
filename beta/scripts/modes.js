@@ -1,19 +1,20 @@
 import {selectCraft} from './launchCue.js'
-import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612190700'
-import {MARK_NAMES} from './ship.js?v=202612190700'
-import {equipped,savedWorld} from './progress.js?v=202612190700'
+import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612190900'
+import {MARK_NAMES} from './ship.js?v=202612190900'
+import {equipped,savedWorld} from './progress.js?v=202612190900'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
-import { G } from './state.js?v=202612190700';
-import { fullGame } from './edition.js?v=202612190700';
-import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612190700';
-import { rushClock } from './runs.js?v=202612190700';
-import { FREE_WAVES } from './mode.js?v=202612190700';
-import { openPitch, showPitch } from './pitch.js?v=202612190700';
-import { chooseMenu } from './input.js?v=202612190700';
-import { primeAll } from './touch.js?v=202612190700';
-import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612190700';
-import { openCredits } from './credits.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { fullGame } from './edition.js?v=202612190900';
+import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612190900';
+import { rushClock } from './runs.js?v=202612190900';
+import { FREE_WAVES } from './mode.js?v=202612190900';
+import { openPitch, showPitch } from './pitch.js?v=202612190900';
+import { chooseMenu } from './input.js?v=202612190900';
+import { primeAll } from './touch.js?v=202612190900';
+import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612190900';
+import { ownsPack, playPack } from './packplay.js?v=202612190900';
+import { openCredits } from './credits.js?v=202612190900';
 
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -49,6 +50,10 @@ export function openModes() {
         <span class="md-name">${hard === 'open' ? '' : LOCK}BOSS RUSH</span>
         <span class="md-note">${hard === 'open' ? (rushBest() ? 'ALL 6 BOSSES · BEST ' + rushClock(rushBest()) : 'ALL 6 BOSSES, BACK TO BACK') : hardNote}</span>
       </button>
+      <button class="md-tile" data-mode="pack7">
+        <span class="md-name">WORLD 7</span>
+        <span class="md-note">${ownsPack(7) ? 'THE OUTER RIM · 5 NEW LEVELS · PLAY' : 'THE OUTER RIM · WORLD PACK · IN THE STORE'}</span>
+      </button>
       <div class="md-links">
         ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
         <button class="md-link" data-mode="credits" type="button">CREDITS</button>
@@ -76,6 +81,7 @@ export function openModes() {
     if (mode === 'levels') { close(); openLevelSelect(0, openModes); return; }
     if (mode === 'credits') { close(); openCredits(openModes); return; }
     if (mode === 'leaders') { showLeaderboards(); return; }   // Game Center's worldwide boards.
+    if (mode === 'pack7') { primeAll(); close(); G.modesOpen = false; playPack(7); return; }   // World Pack (packplay.js).
     if ((mode === 'hard' || mode === 'rush') && hard !== 'open') { if (hard === 'full' && showPitch()) openPitch(); return; }
     primeAll();
     close();

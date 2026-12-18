@@ -1,21 +1,22 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612190700';
-import {collision} from '/space-game/beta/plasma.js?v=202612190700';
+import {shieldRadius, shipSize} from './ship.js?v=202612190900';
+import {collision} from '/space-game/beta/plasma.js?v=202612190900';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612190700';
-import { canvas, ctx } from './canvas.js?v=202612190700';
-import { targetRadius } from './config.js?v=202612190700';
-import { asteroidImages, satelliteImage } from './images.js?v=202612190700';
-import { flashTarget, loseLife } from './player.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { canvas, ctx } from './canvas.js?v=202612190900';
+import { targetRadius } from './config.js?v=202612190900';
+import { asteroidImages, satelliteImage } from './images.js?v=202612190900';
+import { flashTarget, loseLife } from './player.js?v=202612190900';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612190700';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190700';
-import { hurtEffect } from './effects.js?v=202612190700';
-import { art, pieceImages, ready } from './art.js?v=202612190700';
-import { createExplosion } from './effects.js?v=202612190700';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612190700';
-import { shieldBlocks } from './powerups.js?v=202612190700';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612190700';
+import { rocketHitSound } from './sounds.js?v=202612190900';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190900';
+import { hurtEffect } from './effects.js?v=202612190900';
+import { art, pieceImages, ready } from './art.js?v=202612190900';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612190900';
+import { createExplosion } from './effects.js?v=202612190900';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612190900';
+import { shieldBlocks } from './powerups.js?v=202612190900';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612190900';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -54,10 +55,12 @@ export function spawnAsteroid(count = 1) {
     const kinds = [
       ['gunsat', level.gunsatChance], ['satellite', level.satelliteChance], ['junk', level.junkChance],
       ['mine', level.mineChance], ['drone', level.droneChance], ['ice', level.iceChance], ['splitter', level.splitterChance],
+      ['kite', level.kiteChance], ['veil', level.veilChance],   // World 7 (w7.js).
     ];
     let roll = Math.random(), kind = 'rock';
     for (const [k, p] of kinds) { if (roll < (p || 0)) { kind = k; break; } roll -= (p || 0); }
 
+    if (kind === 'kite' || kind === 'veil') { spawnW7(kind, x, speedUp); continue; }
     if (kind === 'gunsat') {
       addObject({
         kind, x, y: -radius * 2, radius: radius * 2,
@@ -248,6 +251,7 @@ export function updateAsteroids(deltaTime) {
 
     // Mines arm and blow; drones hover, chase and fire.
     if (asteroid.kind === 'mine' || asteroid.kind === 'drone') updateHazardObject(asteroid, deltaTime);
+    if (asteroid.w7) updateW7Object(asteroid, deltaTime);
 
     // Armed satellites shoot at the rocket while they're in view.
     if (asteroid.kind === 'gunsat' && asteroid.y > 0 && asteroid.y < canvas.height * 0.7) {
@@ -359,6 +363,7 @@ const gunLight = () => sprite('gunLight', 30, 30, (c) => {
 
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
+  if (asteroid.w7) { if (!asteroid.isDestroyed) drawW7Object(asteroid); return; }   // World 7's hidden ships.
   if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);
   // Splitting rocks glow orange; meteors and thrown rocks leave a short streak.
   if (asteroid.kind === 'splitter') {

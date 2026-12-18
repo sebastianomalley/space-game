@@ -1,31 +1,31 @@
-import {lockLoadout} from './progress.js?v=202612190700'
+import {lockLoadout} from './progress.js?v=202612190900'
 import {openHangar,offerGuide} from './hangar.js'
 import {placeGalaxy} from './galleryBadge.js'
-import {useAbility} from './weapons.js?v=202612190700'
+import {useAbility} from './weapons.js?v=202612190900'
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612190700';
-import { fireInterval } from './ship.js?v=202612190700';
-import { MODE } from './mode.js?v=202612190700';
-import { endlessPool } from './runs.js?v=202612190700';
-import { openModes } from './modes.js?v=202612190700';
-import { pauseKey, pauseTap } from './pause.js?v=202612190700';
-import { openGallery } from './galleryOverlay.js?v=202612190700';
-import { openPitch } from './pitch.js?v=202612190700';
-import { levels } from './levels/index.js?v=202612190700';
-import { G } from './state.js?v=202612190700';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612190700';
-import { stopTitleMusic } from './audio.js?v=202612190700';
-import { gameLoop } from './gameLoop.js?v=202612190700';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612190700';
-import { fireVictoryLaser } from './screens.js?v=202612190700';
-import { savedWorld, routeWorld } from './progress.js?v=202612190700';
-import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612190700';
-import { firstLevelOfWorld } from './levels/index.js?v=202612190700';
-import { showLevelBanner } from './levels.js?v=202612190700';
-import { initialsKey } from './scoreboard.js?v=202612190700';
-import { fireWeapon } from './weapons.js?v=202612190700';
-import { loadTrack } from './levels/music.js?v=202612190700';
-import { burstMenu } from './titleScreen.js?v=202612190700';
+import { testLevel } from './edition.js?v=202612190900';
+import { fireInterval } from './ship.js?v=202612190900';
+import { MODE } from './mode.js?v=202612190900';
+import { endlessPool } from './runs.js?v=202612190900';
+import { openModes } from './modes.js?v=202612190900';
+import { pauseKey, pauseTap } from './pause.js?v=202612190900';
+import { openGallery } from './galleryOverlay.js?v=202612190900';
+import { openPitch } from './pitch.js?v=202612190900';
+import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612190900';
+import { G } from './state.js?v=202612190900';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612190900';
+import { stopTitleMusic } from './audio.js?v=202612190900';
+import { gameLoop } from './gameLoop.js?v=202612190900';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612190900';
+import { fireVictoryLaser } from './screens.js?v=202612190900';
+import { savedWorld, routeWorld } from './progress.js?v=202612190900';
+import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612190900';
+import { firstLevelOfWorld } from './levels/index.js?v=202612190900';
+import { showLevelBanner } from './levels.js?v=202612190900';
+import { initialsKey } from './scoreboard.js?v=202612190900';
+import { fireWeapon } from './weapons.js?v=202612190900';
+import { loadTrack } from './levels/music.js?v=202612190900';
+import { burstMenu } from './titleScreen.js?v=202612190900';
 
 // ===========================
 // Event Handlers
@@ -133,7 +133,7 @@ export function chooseMenu(action,guided=false) {
   G.charge=0;G.nextCharge=0;G.nextBossMark=0;
   const firstLevel = action === 'continue' ? firstLevelOfWorld(routeWorld() || savedWorld()) : action === 'test' ? testLevel() || 1
     : action === 'endless' ? endlessPool()[0] : action === 'rush' ? 5 : 1;
-  if (levels[firstLevel - 1]) loadTrack(levels[firstLevel - 1].music);
+  if (levelAt(firstLevel)) loadTrack(levelAt(firstLevel).music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
     else if (action === 'new' || action === 'keep' || action === 'restore') G.newGameButton = true;
@@ -159,12 +159,21 @@ document.addEventListener('click', (e) => {
   if (hit) chooseMenu(G.menuItems[hit.i].action);
 });
 
+// A World Pack, played on its own from its first level (World 7: 31-35).
+export function startPack(world = 7) {
+  if (G.starting || G.gameStarted) return;
+  MODE.kind = 'pack'; MODE.hard = false; MODE.pack = world;
+  const first = packFirstLevel(world);
+  if (levelAt(first)) loadTrack(levelAt(first).music);
+  startGame();
+}
+
 // One level from LEVEL SELECT ('single', with its number).
 export function startRun(kind, level) {
   if (G.starting || G.gameStarted) return;
   MODE.kind = kind; MODE.hard = false;
   G.pickLevel = level;
-  if (levels[level - 1]) loadTrack(levels[level - 1].music);
+  if (levelAt(level)) loadTrack(levelAt(level).music);
   startGame();
 }
 
@@ -191,9 +200,10 @@ export async function startGame() {
   if (MODE.kind === 'single') first = G.pickLevel || 1;
   if (MODE.kind === 'endless') { MODE.wave = 1; first = endlessPool()[0]; }
   if (MODE.kind === 'rush') { first = 5; MODE.rushTime = 0; G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
+  if (MODE.kind === 'pack') { first = packFirstLevel(MODE.pack || 7); G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
   if (MODE.kind !== 'story') G.newGame = false;
   lockLoadout(first);
-  G.shipMark = MODE.fixed || levels[first - 1].world;
+  G.shipMark = MODE.fixed || levelAt(first).world;
   G.score = 0;
   if (G.continueGame && world > 1) { G.lives = Math.min(5, 3 + world - 1); G.lifeImages = new Array(G.lives).fill(G.lifeImages[0]); }
   // One level from LEVEL SELECT: the same lives Continue would give for that world.
@@ -202,7 +212,7 @@ export async function startGame() {
   // The first board's photo and whole music track arrive before it starts
   // (never more than 8 s), so the music can't run out partway.
   await Promise.race([
-    Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levels[first - 1].music)]),
+    Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levelAt(first).music)]),
     new Promise((resolve) => setTimeout(resolve, 8000)),
   ]);
   stopTitleMusic();

@@ -8,11 +8,11 @@
 //   restore()     -> Promise<[id, ...]>         products this Apple ID owns
 // On the website, paid items say "In the STARHALT app". With ?debug or
 // ?storetest in the address, purchases are simulated (no money) for testing.
-import { G } from './state.js?v=202612190700';
-import { shipImages } from './art.js?v=202612190700';
-import { setEngineColor } from '/space-game/beta/plasma.js?v=202612190700';
-import { unlockAll } from './edition.js?v=202612190700';
-import { MODE } from './mode.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { shipImages } from './art.js?v=202612190900';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612190900';
+import { unlockAll } from './edition.js?v=202612190900';
+import { MODE } from './mode.js?v=202612190900';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);
@@ -174,6 +174,8 @@ export const PRODUCTS = [
   { id: 'starhalt.crystals550', name: '550 Crystals', note: '10% bonus', price: '$4.99', crystals: 550 },
   { id: 'starhalt.crystals1200', name: '1,200 Crystals', note: '20% bonus', price: '$9.99', crystals: 1200, best: true },
   { id: 'starhalt.crystals2600', name: '2,600 Crystals', note: '30% bonus', price: '$19.99', crystals: 2600 },
+  // World Packs (one App Store product each; packs.js lists them, packplay.js plays them).
+  ...[7, 8, 9, 10, 11, 12].map((n) => ({ id: 'starhalt.world' + n, name: 'World ' + n, note: '5 new levels, a new boss and ship', price: '$2.99', ent: 'world' + n, once: true, world: n })),
   // One Season Pass per season (each its own App Store product; see daily.js for the dates).
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: 'starhalt.season' + n, name: 'Season Pass: Season ' + n, note: 'Unlocks the premium reward row', price: '$4.99', ent: 'season' + n, once: true, season: true })),
 ];

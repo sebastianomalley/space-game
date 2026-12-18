@@ -1,13 +1,13 @@
 // World hazards beyond falling objects: lightning storms (Gas Giants),
 // energy clouds that slow the ship (Nebula), the black hole's pull (Black
 // Hole), plus how mines and drones behave once they're on screen.
-import { G } from './state.js?v=202612190700';
-import { canvas, ctx } from './canvas.js?v=202612190700';
-import { createExplosion, hurtEffect } from './effects.js?v=202612190700';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190700';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612190700';
-import { addScore } from './progress.js?v=202612190700';
-import { fxImages, drawFx, ready } from './art.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { canvas, ctx } from './canvas.js?v=202612190900';
+import { createExplosion, hurtEffect } from './effects.js?v=202612190900';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190900';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612190900';
+import { addScore } from './progress.js?v=202612190900';
+import { fxImages, drawFx, ready } from './art.js?v=202612190900';
 
 const sec = (dt) => dt / 60;
 
@@ -225,7 +225,7 @@ export function explodeMine(m) {
     if (a !== m && !a.isDestroyed && Math.hypot(a.x - m.x, a.y - m.y) < R) {
       a.isDestroyed = true; caught++;
       createExplosion(a.x, a.y, a.radius, 10, 10);
-      G.asteroidsDestroyed++;
+      if (!G.goalKind || a.kind === G.goalKind) G.asteroidsDestroyed++;
     }
   });
   if (caught) addScore(caught * 30, m.x, m.y);

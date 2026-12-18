@@ -3,18 +3,18 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { G } from './state.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612190700';
-import { powerupImages, pieceImages, ready } from './art.js?v=202612190700';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190700';
-import { createExplosion } from './effects.js?v=202612190700';
-import { showLevelText } from './hud.js?v=202612190700';
-import { chime } from './sfx.js?v=202612190700';
-import { flashSound } from './sounds.js?v=202612190700';
-import { addScore } from './progress.js?v=202612190700';
-import { shipSize } from './ship.js?v=202612190700';
+import { canvas, ctx } from './canvas.js?v=202612190900';
+import { powerupImages, pieceImages, ready } from './art.js?v=202612190900';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190900';
+import { createExplosion } from './effects.js?v=202612190900';
+import { showLevelText } from './hud.js?v=202612190900';
+import { chime } from './sfx.js?v=202612190900';
+import { flashSound } from './sounds.js?v=202612190900';
+import { addScore } from './progress.js?v=202612190900';
+import { shipSize } from './ship.js?v=202612190900';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
@@ -24,6 +24,7 @@ export const POWERUPS = {
   spread: { rgb: '190, 80, 255', label: 'SPREAD SHOT', info: 'A wide fan of lasers for 10 seconds', weight: 22 },
   nova: { rgb: '255, 245, 220', label: 'NOVA BLAST', info: 'Clears everything on screen', weight: 12 },
   life: { rgb: '60, 230, 90', label: 'EXTRA LIFE', info: '+1 life', weight: 8 },
+  prism: { rgb: '170, 255, 230', label: 'PRISM', info: 'Hidden ships shown for 6 seconds', weight: 0 },   // World 7 only (w7.js drops it).
   ...BOOSTS,   // Jet Boost, Rockets, Twin, Flame Shot, Meteor Strike (see boosts.js).
 };
 // The capsule picture for any kind (the newer ones are drawn, not loaded).
@@ -133,6 +134,7 @@ function collect(kind, x, y, now) {
   else if (kind === 'spread') G.spreadUntil = Math.max(now, G.spreadUntil || 0) + SPREAD_MS * cellsFactor();
   else if (kind === 'life') { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
   else if (kind === 'nova') nova();
+  else if (kind === 'prism') G.revealUntil = now + 6000 * cellsFactor();
 }
 
 // Nova: everything on screen explodes (and counts), enemy fire vanishes,
@@ -143,7 +145,7 @@ function nova() {
   G.asteroids.forEach((a) => {
     if (a.isDestroyed) return;
     a.isDestroyed = true;
-    G.asteroidsDestroyed++;
+    if (!G.goalKind || a.kind === G.goalKind) G.asteroidsDestroyed++;
     createExplosion(a.x, a.y, a.radius, 12, 12);
   });
   G.enemyShots = [];
@@ -152,7 +154,7 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-import {collision} from '/space-game/beta/plasma.js?v=202612190700';
+import {collision} from '/space-game/beta/plasma.js?v=202612190900';
 export function shieldBlocks(obj) {
   if (!G.shield) return false;
   collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');

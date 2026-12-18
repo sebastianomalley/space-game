@@ -1,19 +1,20 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612190700'
+import {levelBackgroundDate} from './backgrounds.js?v=202612190900'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
+import {w7Counter} from './w7.js?v=202612190900'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612190700';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612190700';
-import { maxRocketHealth } from './config.js?v=202612190700';
-import { targetImage } from './images.js?v=202612190700';
-import { isBossLevel } from './levels/index.js?v=202612190700';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612190700';
-import { shipImage, shipSize } from './ship.js?v=202612190700';
-import { rocketHitSound } from './sounds.js?v=202612190700';
-import { MODE } from './mode.js?v=202612190700';
-import { fmtScore } from './progress.js?v=202612190700';
-import { endBriefing } from './levels.js?v=202612190700';
-import { rushClock } from './runs.js?v=202612190700';
+import { G } from './state.js?v=202612190900';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612190900';
+import { maxRocketHealth } from './config.js?v=202612190900';
+import { targetImage } from './images.js?v=202612190900';
+import { isBossLevel } from './levels/index.js?v=202612190900';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612190900';
+import { shipImage, shipSize } from './ship.js?v=202612190900';
+import { rocketHitSound } from './sounds.js?v=202612190900';
+import { MODE } from './mode.js?v=202612190900';
+import { fmtScore } from './progress.js?v=202612190900';
+import { endBriefing } from './levels.js?v=202612190900';
+import { rushClock } from './runs.js?v=202612190900';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -153,6 +154,7 @@ export function drawCounters() {
     return;
   }
   if (G.mission) return missionHUD();
+  const w7 = w7Counter(); if (w7) { drawGoal(w7); return; }
   const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
   const wave = MODE.kind === 'endless' ? `WAVE ${MODE.wave}` : '';
   if (surviving) { drawGoal('Survive: ' + Math.max(0, Math.ceil(G.surviveLeft)), wave); return; }
@@ -222,8 +224,9 @@ export function drawLevelOverlayText() {
     }
     // Each world's mission opens with a one-line briefing: a real space fact
     // and why it matters for what you're about to do.
-    if (G.mission && !G.endless && G.mission.brief && G.levelText===G.mission.mission) {
-      const data={fact:G.mission.brief};
+    const mb=G.mission||G.packBrief
+    if (mb && !G.endless && mb.brief && G.levelText===mb.mission) {
+      const data={fact:mb.brief};
       if(data){
         const size=Math.min(34,W/24,canvas.height/22)
         ctx.font='600 '+size+'px sans-serif'
