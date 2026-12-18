@@ -8,9 +8,9 @@
 //   restore()     -> Promise<[id, ...]>         products this Apple ID owns
 // On the website, paid items say "In the STARHALT app". With ?debug or
 // ?storetest in the address, purchases are simulated (no money) for testing.
-import { G } from './state.js?v=202612180600';
-import { shipImages } from './art.js?v=202612180600';
-import { setEngineColor } from '/space-game/beta/plasma.js?v=202612180600';
+import { G } from './state.js?v=202612180800';
+import { shipImages } from './art.js?v=202612180800';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612180800';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);
@@ -121,7 +121,17 @@ function recolor(img, skin) {
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
+  // Season skins are described by a tint (red, green, blue strength), a lift
+  // (how bright the darks get) and an optional color for the lights.
+  const def = SKINS.find((k) => k.id === skin), glow = def?.glow && [1, 3, 5].map((j) => parseInt(def.glow.slice(j, j + 2), 16));
   for (let i = 0; i < d.length; i += 4) {
+    if (def?.tint) {
+      if (!d[i + 3]) continue;
+      const l = 0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2];
+      if (glow && l > 205) { d[i] = glow[0]; d[i + 1] = glow[1]; d[i + 2] = glow[2]; continue; }
+      d[i] = Math.min(255, l * def.tint[0] + def.lift); d[i + 1] = Math.min(255, l * def.tint[1] + def.lift); d[i + 2] = Math.min(255, l * def.tint[2] + def.lift);
+      continue;
+    }
     if (!d[i + 3]) continue;
     const r = d[i], gr = d[i + 1], b = d[i + 2], l = 0.3 * r + 0.55 * gr + 0.15 * b;
     const bright = l > 205;   // Lights and cockpit glass keep a glow.
@@ -157,7 +167,8 @@ export const PRODUCTS = [
   { id: 'starhalt.crystals550', name: '550 Crystals', note: '10% bonus', price: '$4.99', crystals: 550 },
   { id: 'starhalt.crystals1200', name: '1,200 Crystals', note: '20% bonus', price: '$9.99', crystals: 1200, best: true },
   { id: 'starhalt.crystals2600', name: '2,600 Crystals', note: '30% bonus', price: '$19.99', crystals: 2600 },
-  { id: 'starhalt.season1', name: 'Season Pass: Season 1', note: 'Unlocks the premium reward track', price: '$4.99', ent: 'season1', once: true },
+  // One Season Pass per season (each its own App Store product; see daily.js for the dates).
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: 'starhalt.season' + n, name: 'Season Pass: Season ' + n, note: 'Unlocks the premium reward row', price: '$4.99', ent: 'season' + n, once: true, season: true })),
 ];
 export const product = (id) => PRODUCTS.find((p) => p.id === id);
 export async function loadPrices() {

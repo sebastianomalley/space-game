@@ -22,7 +22,12 @@ the game code before real purchases work in the iPhone app.
 | `starhalt.starter` | Non-Consumable | $1.99 | 300 Crystals, Gold Fleet skin, 1,000 Stardust (once) |
 | `starhalt.doubler` | Non-Consumable | $1.99 | Twice the Stardust from play, forever |
 | `starhalt.noads` | Non-Consumable | $2.99 | No video offers |
-| `starhalt.season1` | Non-Consumable | $4.99 | Season 1 premium reward track |
+| `starhalt.season1` | Non-Consumable | $4.99 | Season 1 premium reward row (Northern Lights) |
+| `starhalt.season2` | Non-Consumable | $4.99 | Season 2 premium reward row (Ice Rings) |
+| `starhalt.season3` | Non-Consumable | $4.99 | Season 3 premium reward row (Nebula Bloom) |
+| `starhalt.season4` | Non-Consumable | $4.99 | Season 4 premium reward row (Solar Flare) |
+| `starhalt.season5` | Non-Consumable | $4.99 | Season 5 premium reward row (Dark Star) |
+| `starhalt.season6` | Non-Consumable | $4.99 | Season 6 premium reward row (Holiday Comet) |
 | `starhalt.crystals100` | Consumable | $0.99 | 100 Crystals |
 | `starhalt.crystals550` | Consumable | $4.99 | 550 Crystals |
 | `starhalt.crystals1200` | Consumable | $9.99 | 1,200 Crystals |

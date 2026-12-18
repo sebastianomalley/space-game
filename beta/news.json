@@ -1,23 +1,13 @@
 {
   "whatsNew": {
-    "id": "beta-2026-12-18",
+    "id": "beta-2026-12-18b",
     "title": "MISSION READY",
     "items": [
       "Every world's mission now opens with a briefing",
       "A new research station to defend in World 3",
       "Crystals shine like treasure in World 4",
-      "Bigger fireworks for the final victory"
+      "Your progress is saved to iCloud"
     ]
   },
-  "events": [
-    {
-      "id": "preview-winter",
-      "preview": true,
-      "title": "WINTER SEASON",
-      "text": "Season Pass rewards · ends Jan 31",
-      "start": "2026-12-01",
-      "end": "2027-01-31",
-      "store": "missions"
-    }
-  ]
+  "events": []
 }

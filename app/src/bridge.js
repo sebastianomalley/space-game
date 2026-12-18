@@ -1,16 +1,18 @@
 // Connects the game's Store to Apple in-app purchases (through RevenueCat).
 // The game looks for window.StarhaltStore (see beta/scripts/economy.js and
 // docs/PURCHASES.md). Bundled by scripts/build.mjs into www/app-bridge.js.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Purchases } from '@revenuecat/purchases-capacitor';
 import { REVENUECAT_APPLE_KEY } from './config.js';
 
+// A Season Pass for each of the six planned seasons (see beta/scripts/daily.js).
+const SEASON_PASSES = [1, 2, 3, 4, 5, 6].map((n) => 'starhalt.season' + n);
 const IDS = [
-  'starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', 'starhalt.season1',
+  'starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES,
   'starhalt.crystals100', 'starhalt.crystals550', 'starhalt.crystals1200', 'starhalt.crystals2600',
 ];
 // One-time purchases (restorable). Crystal packs are used up and can't be restored.
-const ONCE = new Set(['starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', 'starhalt.season1']);
+const ONCE = new Set(['starhalt.fullgame', 'starhalt.starter', 'starhalt.doubler', 'starhalt.noads', ...SEASON_PASSES]);
 
 if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
   const ready = Purchases.configure({ apiKey: REVENUECAT_APPLE_KEY }).catch((e) => console.warn('Purchases setup failed', e));
@@ -48,4 +50,14 @@ if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
     const ids = owned(r?.customerInfo);
     if (ids.length && window.StarhaltStore) window.dispatchEvent(new CustomEvent('starhalt-owned', { detail: ids }));
   }).catch(() => {});
+}
+
+// iCloud saving: the native side is ICloudSavePlugin (ios/App/App/CapacitorView.swift);
+// the game's side is beta/scripts/cloudsave.js.
+if (Capacitor.isNativePlatform()) {
+  const ICloudSave = registerPlugin('ICloudSave');
+  window.StarhaltCloud = {
+    get: async () => (await ICloudSave.get()).value || '',
+    set: (value) => ICloudSave.set({ value }),
+  };
 }

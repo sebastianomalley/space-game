@@ -22,9 +22,11 @@ update should make the early levels better.
 1. **What's New card (built in).** The first time a returning player opens
    the game after an update, a card lists what's new. Brand-new players
    don't see it. Shown once per update.
-2. **Event banner (built in).** During an event's dates, a small glowing
-   banner sits at the top of the title screen ("WINTER SEASON · Season Pass
-   rewards · ends Jan 31"). Tapping it opens the Store tab you choose.
+2. **Opening cards (built in).** When the game opens, at most one card
+   shows, then the clean title screen: What's New (once per update), a new
+   season starting (once per season), or an event (once per event). Each
+   season's special weekend gets its card automatically
+   (see `docs/SEASONS.md`).
 3. **App Store In-App Events (set up in App Store Connect).** An event card
    on your App Store page and in search. People can tap "Notify me" and
    Apple alerts them when it starts. Free. App Store Connect → your app →
@@ -64,11 +66,11 @@ falls back to the copy built into the app when offline.
 
 - **whatsNew.id**: change it for each update (for example the app version).
   A new id means returning players see the card once.
-- **events**: any number; the first one running today is shown. Dates are
-  the player's own calendar days, start and end included.
-- **store** (optional): which Store tab the banner opens: `upgrades`,
-  `looks`, `missions` or `offers`. Leave it out for a banner that just
-  informs.
+- **events**: any number; the first one running today is shown once, as
+  a card when the game opens. Dates are the player's own calendar days,
+  start and end included.
+- **store** (optional): adds a button on the card that opens that Store
+  tab: `upgrades`, `looks`, `missions` or `offers`.
 - **preview: true**: shows the event only in the beta (`?debug`), to check
   how it looks before it goes live.
 
@@ -80,5 +82,5 @@ Keep titles short (2–3 words) and the text to one line.
 - **+1 month:** Season 2 (news.json event + In-App Event).
 - **+2 months:** Expansion: Worlds 7–8 (app update, What's New card,
   In-App Event, push notification if set up).
-- **Holidays:** a themed sky pack or ship look, with a banner for its dates.
+- **Holidays:** a themed sky pack or ship look, with an opening card for its dates.
 - **Every update:** What's New card with 2–4 short lines.

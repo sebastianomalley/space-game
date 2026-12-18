@@ -25,6 +25,11 @@ through RevenueCat. Bundle ID: **com.adigitalmediastudio.starhalt**.
    - Platform: iOS. Name: `STARHALT` (if taken, try `STARHALT: Space Defense`).
    - Primary language: English (U.S.). Bundle ID: pick the one above.
    - SKU: `STARHALT001`. User access: Full Access.
+3. **Turn on iCloud saving** (so progress survives deleting the app or a
+   new phone): in Xcode, click the **App** project → **App** target →
+   **Signing & Capabilities** → **+ Capability** → **iCloud**. Under iCloud,
+   check **Key-value storage** (nothing else). Xcode sets up the rest.
+   Without this the game still works; it just saves only on the phone.
 
 ## C. Build and upload (every new version)
 

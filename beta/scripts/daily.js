@@ -1,6 +1,6 @@
 // Daily missions (three new ones each day) and the Season Pass (30 tiers of
 // rewards, a free row for everyone and a premium row with the Season Pass).
-import { G } from './state.js?v=202612180600';
+import { G } from './state.js?v=202612180800';
 import { wallet, saveWallet, onWallet, has, addDust, addCrystals, SKINS, STYLES } from './economy.js';
 
 // ---------------------------------------------------------------------------
@@ -51,46 +51,109 @@ export function track(id, amount = 1) {
 export function hoursLeft() { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.ceil((m - n) / 3600000); }
 
 // ---------------------------------------------------------------------------
-// Season Pass: Season 1. 30 tiers, 300 XP each. XP from daily missions
-// (100 each), clearing levels (20) and beating bosses (50).
+// Seasons: a new reward bar every two months, all planned ahead. Every
+// season is free to play; its Season Pass ($4.99, optional) adds a premium
+// row with bigger rewards and three looks only that season gives. All six
+// worlds are always open, and looks earned are kept forever.
+// 30 tiers, 300 XP each. XP from daily missions (100), clearing levels (20)
+// and beating bosses (50); double XP during the season's special weekend.
+// After the last season listed, it stays on until a new one is added here.
+// The plan and how to add seasons: docs/SEASONS.md.
 // ---------------------------------------------------------------------------
-export const SEASON = { id: 'season1', name: 'Season 1: First Contact', tiers: 30, xpPer: 300 };
-// Season-only looks (premium row): added to the Store's lists so they can be equipped.
-export const SEASON_LOOKS = [
-  { id: 'aurora', name: 'Aurora Trail', engine: '#5dffc4', laser: '#9dfff0', season: true, kind: 'style', tier: 10 },
-  { id: 'crimson', name: 'Crimson Ace', swatch: '#ff3b4a', season: true, kind: 'skin', tier: 20 },
-  { id: 'chrome', name: 'Chrome Legend', swatch: '#e8ecf4', season: true, kind: 'skin', tier: 30 },
+export const SEASONS = [
+  { n: 1, id: 'season1', name: 'Northern Lights', start: '2026-12-01', end: '2027-02-28', color: '#5dffc4',
+    event: { name: 'Aurora Weekend', start: '2027-01-15', end: '2027-01-17' },
+    looks: [
+      { id: 'aurora', name: 'Aurora Trail', kind: 'style', engine: '#5dffc4', laser: '#9dfff0', tier: 10 },
+      { id: 'crimson', name: 'Crimson Ace', kind: 'skin', swatch: '#ff3b4a', tier: 20 },
+      { id: 'chrome', name: 'Chrome Legend', kind: 'skin', swatch: '#e8ecf4', tier: 30 },
+    ] },
+  { n: 2, id: 'season2', name: 'Ice Rings', start: '2027-03-01', end: '2027-04-30', color: '#9fe8ff',
+    event: { name: 'Crystal Rush', start: '2027-03-26', end: '2027-03-28' },
+    looks: [
+      { id: 'frost', name: 'Frost Trail', kind: 'style', engine: '#9fe8ff', laser: '#e6fbff', tier: 10 },
+      { id: 'glacier', name: 'Glacier Ace', kind: 'skin', swatch: '#7fd0ff', tint: [0.55, 0.85, 1.1], lift: 40, tier: 20 },
+      { id: 'crystal', name: 'Crystal Legend', kind: 'skin', swatch: '#d9c8ff', tint: [0.9, 0.85, 1.15], lift: 60, tier: 30 },
+    ] },
+  { n: 3, id: 'season3', name: 'Nebula Bloom', start: '2027-05-01', end: '2027-06-30', color: '#ff8be6',
+    event: { name: 'Bloom Weekend', start: '2027-05-21', end: '2027-05-23' },
+    looks: [
+      { id: 'bloom', name: 'Bloom Trail', kind: 'style', engine: '#ff8be6', laser: '#ffc2f2', tier: 10 },
+      { id: 'orchid', name: 'Orchid Ace', kind: 'skin', swatch: '#c77dff', tint: [0.95, 0.55, 1.15], lift: 25, tier: 20 },
+      { id: 'starborn', name: 'Starborn Legend', kind: 'skin', swatch: '#ffd6f5', tint: [1.15, 0.9, 1.05], lift: 45, tier: 30 },
+    ] },
+  { n: 4, id: 'season4', name: 'Solar Flare', start: '2027-07-01', end: '2027-08-31', color: '#ffb020',
+    event: { name: 'Heatwave Weekend', start: '2027-07-23', end: '2027-07-25' },
+    looks: [
+      { id: 'corona', name: 'Corona Trail', kind: 'style', engine: '#ff7a1a', laser: '#ffe07a', tier: 10 },
+      { id: 'ember', name: 'Ember Ace', kind: 'skin', swatch: '#ff6a2a', tint: [1.2, 0.55, 0.25], lift: 30, tier: 20 },
+      { id: 'sunforge', name: 'Sunforge Legend', kind: 'skin', swatch: '#fff0b0', tint: [1.2, 1.05, 0.6], lift: 50, tier: 30 },
+    ] },
+  { n: 5, id: 'season5', name: 'Dark Star', start: '2027-09-01', end: '2027-10-31', color: '#b18cff',
+    event: { name: 'Eclipse Weekend', start: '2027-10-29', end: '2027-10-31' },
+    looks: [
+      { id: 'eclipse', name: 'Eclipse Trail', kind: 'style', engine: '#7a3cff', laser: '#c9a6ff', tier: 10 },
+      { id: 'shadow', name: 'Shadow Ace', kind: 'skin', swatch: '#3a2a4a', tint: [0.42, 0.3, 0.55], lift: 6, tier: 20 },
+      { id: 'horizon', name: 'Event Horizon Legend', kind: 'skin', swatch: '#1c1c24', tint: [0.35, 0.3, 0.25], lift: 4, glow: '#ffcf5a', tier: 30 },
+    ] },
+  { n: 6, id: 'season6', name: 'Holiday Comet', start: '2027-11-01', end: '2027-12-31', color: '#ff5a6a',
+    event: { name: 'Comet Weekend', start: '2027-12-17', end: '2027-12-19' },
+    looks: [
+      { id: 'comet', name: 'Comet Trail', kind: 'style', engine: '#bff6ff', laser: '#ffffff', tier: 10 },
+      { id: 'evergreen', name: 'Evergreen Ace', kind: 'skin', swatch: '#2fbf6a', tint: [0.35, 1.0, 0.5], lift: 15, tier: 20 },
+      { id: 'tinsel', name: 'Tinsel Legend', kind: 'skin', swatch: '#e6e9f2', tint: [1.1, 1.05, 0.85], lift: 40, glow: '#ff5a6a', tier: 30 },
+    ] },
 ];
+const pad = (n) => String(n).padStart(2, '0');
+export const todayISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// The season running today (before the first: the first; after the last: the last).
+export function currentSeason(day = todayISO()) {
+  return SEASONS.find((s) => s.start <= day && day <= s.end) || (day < SEASONS[0].start ? SEASONS[0] : SEASONS[SEASONS.length - 1]);
+}
+export const SEASON_TIERS = 30, SEASON_XP = 300;
+// The current season, in the shape the Store uses.
+export const SEASON = new Proxy({}, { get: (_, k) => {
+  const s = currentSeason();
+  return { id: s.id, name: `Season ${s.n}: ${s.name}`, tiers: SEASON_TIERS, xpPer: SEASON_XP, end: s.end, event: s.event, n: s.n }[k];
+} });
+// Every season's looks go in the Store's lists (hidden until it's their season, see store.js).
+export const SEASON_LOOKS = SEASONS.flatMap((s) => s.looks.map((l) => ({ ...l, season: s.id, seasonN: s.n })));
 for (const l of SEASON_LOOKS) (l.kind === 'skin' ? SKINS : STYLES).push(l);
-export function reward(tier, premium) {
+const looksOf = (id) => SEASON_LOOKS.filter((l) => l.season === id);
+export const doubleXP = (day = todayISO()) => { const e = currentSeason(day).event; return !!e && e.start <= day && day <= e.end; };
+
+export function reward(tier, premium, id = currentSeason().id) {
   if (premium) {
-    const look = SEASON_LOOKS.find((l) => l.tier === tier);
+    const look = looksOf(id).find((l) => l.tier === tier);
     if (look) return { look: look.id, label: look.name };
     return tier % 3 === 0 ? { crystals: 40, label: '40 ◆' } : { dust: 500, label: '500 ✦' };
   }
   return tier % 5 === 0 ? { crystals: 15, label: '15 ◆' } : { dust: 150, label: '150 ✦' };
 }
-export function season() {
+// Progress on the current season's bar (each season starts at zero).
+export function season(id = currentSeason().id) {
   const w = wallet();
-  w.season ??= { xp: 0, free: 0, prem: 0 };
-  return w.season;
+  w.seasons ??= {};
+  if (w.season && !w.seasons.season1) { w.seasons.season1 = w.season; delete w.season; saveWallet(); }   // (Saves from before seasons had dates.)
+  w.seasons[id] ??= { xp: 0, free: 0, prem: 0 };
+  return w.seasons[id];
 }
-export const tierReached = () => Math.min(SEASON.tiers, Math.floor(season().xp / SEASON.xpPer));
-// Hand out every reward reached so far (the premium row only with the pass).
-export function claimSeason() {
-  const s = season(), t = tierReached();
+export const tierReached = (id = currentSeason().id) => Math.min(SEASON_TIERS, Math.floor(season(id).xp / SEASON_XP));
+// Hand out every reward reached so far (the premium row only with that season's pass).
+export function claimSeason(id = currentSeason().id) {
+  const s = season(id), t = tierReached(id);
   const give = (r) => { if (r.dust) addDust(r.dust); if (r.crystals) addCrystals(r.crystals); if (r.look) { wallet().owned[r.look] = true; saveWallet(); } };
-  while (s.free < t) give(reward(++s.free, false));
-  if (has('season1')) while (s.prem < t) give(reward(++s.prem, true));
+  while (s.free < t) give(reward(++s.free, false, id));
+  if (has(id)) while (s.prem < t) give(reward(++s.prem, true, id));
   saveWallet();
 }
 export function addXP(n, show = true) {
-  const before = tierReached();
-  season().xp += n; saveWallet();
-  if (tierReached() > before) {
-    claimSeason();
-    if (show) (G.runNotes ??= []).push('SEASON TIER ' + tierReached() + ' REACHED');
+  const id = currentSeason().id, before = tierReached(id);
+  season(id).xp += n * (doubleXP() ? 2 : 1); saveWallet();
+  if (tierReached(id) > before) {
+    claimSeason(id);
+    if (show) (G.runNotes ??= []).push('SEASON TIER ' + tierReached(id) + ' REACHED');
   }
 }
-// Buying the pass later still gives every premium reward already reached.
-onWallet(() => { if (has('season1') && season().prem < tierReached()) claimSeason(); });
+// Buying a pass later still gives every premium reward already reached.
+onWallet(() => { const id = currentSeason().id; if (has(id) && season(id).prem < tierReached(id)) claimSeason(id); });
