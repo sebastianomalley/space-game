@@ -18,7 +18,7 @@ the game code before real purchases work in the iPhone app.
 
 | Product ID | Type | Price | What it unlocks |
 |---|---|---|---|
-| `starhalt.fullgame` | Non-Consumable | $3.99 | Worlds 3-6, Hard Mode, Boss Rush, endless Endless (also removes ads) |
+| `starhalt.fullgame` | Non-Consumable | $3.99 | Levels 7-30 (all six worlds, every boss and ship), Boss Rush, Hard Mode, unlimited Endless |
 | `starhalt.starter` | Non-Consumable | $1.99 | 300 Crystals, Gold Fleet skin, 1,000 Stardust (once) |
 | `starhalt.doubler` | Non-Consumable | $1.99 | Twice the Stardust from play, forever |
 | `starhalt.noads` | Non-Consumable | $2.99 | No video offers |

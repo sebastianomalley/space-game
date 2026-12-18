@@ -8,10 +8,11 @@
 //   restore()     -> Promise<[id, ...]>         products this Apple ID owns
 // On the website, paid items say "In the STARHALT app". With ?debug or
 // ?storetest in the address, purchases are simulated (no money) for testing.
-import { G } from './state.js?v=202612182000';
-import { shipImages } from './art.js?v=202612182000';
-import { setEngineColor } from '/space-game/beta/plasma.js?v=202612182000';
-import { unlockAll } from './edition.js?v=202612182000';
+import { G } from './state.js?v=202612182100';
+import { shipImages } from './art.js?v=202612182100';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612182100';
+import { unlockAll } from './edition.js?v=202612182100';
+import { MODE } from './mode.js?v=202612182100';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);
@@ -27,6 +28,7 @@ export function wallet() {
   if (cache) return cache;
   try { cache = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { cache = {}; }
   cache.dust ??= 0; cache.crystals ??= 0; cache.up ??= {}; cache.owned ??= {}; cache.ent ??= {};
+  cache.granted ??= {};   // Apple transaction IDs already given (see reconcile).
   return cache;
 }
 export function saveWallet() { try { localStorage.setItem(KEY, JSON.stringify(wallet())); } catch (e) { /* private mode */ } }
@@ -79,14 +81,18 @@ export function buyUpgrade(id, withCrystals = false) {
   w[purse] -= cost; w.up[id] = l + 1; changed();
   return true;
 }
-// What each upgrade does (used by the game).
-export const powerFactor = () => 1 + 0.12 * level('power');
-export const rateFactor = () => 1 - 0.07 * level('rate');
-export const shieldTime = () => 1 + 0.2 * level('shield');
-export const shieldHits = () => 3 + (level('shield') >= 3 ? 1 : 0);
-export const cellsFactor = () => 1 + 0.15 * level('cells');
-export const chargeStep = () => 1 + 0.2 * level('charge');
-export const magnetRange = () => [0, 170, 260, 360][level('magnet')];
+// What each upgrade does (used by the game). Boss Rush and Endless have
+// worldwide leaderboards, so there everyone flies with standard stats:
+// upgrades (which Crystals can speed up) count in the campaign only.
+const ranked = () => MODE.kind === 'rush' || MODE.kind === 'endless';
+const on = (id) => (ranked() ? 0 : level(id));
+export const powerFactor = () => 1 + 0.12 * on('power');
+export const rateFactor = () => 1 - 0.07 * on('rate');
+export const shieldTime = () => 1 + 0.2 * on('shield');
+export const shieldHits = () => 3 + (on('shield') >= 3 ? 1 : 0);
+export const cellsFactor = () => 1 + 0.15 * on('cells');
+export const chargeStep = () => 1 + 0.2 * on('charge');
+export const magnetRange = () => [0, 170, 260, 360][on('magnet')];
 
 // ---------------------------------------------------------------------------
 // Looks: ship skins (all six ships) and engine + laser styles, bought with Crystals.
@@ -160,7 +166,7 @@ export function skinFor(mark, skin = equippedSkin()) {
 // can supply the real, localized ones.
 // ---------------------------------------------------------------------------
 export const PRODUCTS = [
-  { id: 'starhalt.fullgame', name: 'Full Game', note: 'Worlds 3-6, Hard Mode, Boss Rush, endless Endless', price: '$3.99', ent: 'full', once: true },
+  { id: 'starhalt.fullgame', name: 'Full Game', note: 'Continue from level 7 through all six worlds: every boss and ship, plus Boss Rush, Hard Mode and unlimited Endless', price: '$3.99', ent: 'full', once: true },
   { id: 'starhalt.starter', name: 'Starter Pack', note: '300 Crystals, Gold Fleet skin, 1,000 Stardust', price: '$1.99', ent: 'starter', once: true, best: true },
   { id: 'starhalt.doubler', name: 'Stardust Doubler', note: 'Earn twice the Stardust, forever', price: '$1.99', ent: 'doubler', once: true },
   { id: 'starhalt.noads', name: 'Remove Ads', note: 'No video offers (included with Full Game)', price: '$2.99', ent: 'noads', once: true },
@@ -175,7 +181,7 @@ export const product = (id) => PRODUCTS.find((p) => p.id === id);
 export async function loadPrices() {
   try {
     const list = bridge() && await bridge().getProducts();
-    for (const { id, price } of list || []) { const p = product(id); if (p && price) p.price = price; }
+    for (const { id, price } of list || []) { const p = product(id); if (p && price) { p.price = price; p.live = true; } }
   } catch (e) { /* defaults stay */ }
 }
 // What a product gives once it's paid for.
@@ -191,25 +197,51 @@ function grant(p) {
   changed();
 }
 export const ownsProduct = (p) => !!(p.once && wallet().ent[p.ent]);
+// In the app, a product can be bought only once Apple has sent its real,
+// local price (never a guessed "$3.99" in another country's store).
+export const priceReady = (p) => !!p && (TEST_STORE || !bridge() || !!p.live);
 export async function buy(id) {
   const p = product(id);
-  if (!p || ownsProduct(p)) return { ok: false };
+  if (!p || ownsProduct(p) || !priceReady(p)) return { ok: false };
   try {
     if (bridge()) {
       const r = await bridge().purchase(id);
-      if (r && r.ok) { grant(p); return { ok: true }; }
+      if (r && r.ok) {
+        const w = wallet();
+        if (r.tx && w.granted[r.tx]) return { ok: true };   // Already given.
+        if (r.tx) w.granted[r.tx] = 1;
+        else { w.unmatched ??= {}; w.unmatched[id] = (w.unmatched[id] || 0) + 1; }   // Matched to its ID on the next check.
+        grant(p);   // (grant saves the wallet, with the record, in the same write.)
+        return { ok: true };
+      }
       return { ok: false };
     }
     if (TEST_STORE) { grant(p); return { ok: true, test: true }; }
   } catch (e) { /* cancelled or failed */ }
   return { ok: false, unavailable: !canBuy() };
 }
+// Give anything Apple says was bought that this save hasn't been given yet:
+// a purchase interrupted by a crash, a reinstall, a new device. Each Apple
+// transaction is given exactly once. Returns how many were given.
+export function reconcile(list) {
+  const w = wallet();
+  let n = 0;
+  for (const t of list || []) {
+    if (!t || !t.id || w.granted[t.id]) continue;
+    const p = product(t.product);
+    if (!p) continue;
+    w.granted[t.id] = 1;
+    if (w.unmatched && w.unmatched[t.product] > 0) { w.unmatched[t.product]--; continue; }   // Given at purchase time already.
+    if (p.once && ownsProduct(p)) continue;   // Owned already (for example from before this record existed).
+    grant(p); n++;
+  }
+  saveWallet();
+  return n;
+}
 export async function restore() {
   try {
-    const ids = bridge() ? await bridge().restore() : [];
-    let n = 0;
-    for (const id of ids || []) { const p = product(id); if (p && p.once && !ownsProduct(p)) { grant(p); n++; } }
-    return n;
+    const list = bridge() ? await bridge().restore() : [];
+    return reconcile(list);
   } catch (e) { return -1; }
 }
 
@@ -229,8 +261,5 @@ export function applyStyle() { setEngineColor(equippedStyle()?.engine); }
 applyStyle();
 export const laserStyle = () => equippedStyle()?.laser || null;
 
-// The iPhone app found one-time purchases this Apple ID already owns (for
-// example after reinstalling): give them back quietly.
-window.addEventListener('starhalt-owned', (e) => {
-  for (const id of e.detail || []) { const p = product(id); if (p && p.once && !ownsProduct(p)) grant(p); }
-});
+// The iPhone app's purchase check on launch (app/src/bridge.js).
+window.addEventListener('starhalt-transactions', (e) => reconcile(e.detail));

@@ -1,22 +1,22 @@
-import {MARK_NAMES} from './ship.js?v=202612182000'
+import {MARK_NAMES} from './ship.js?v=202612182100'
 import {beginMission} from './missions.js'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612182000';
-import { G } from './state.js?v=202612182000';
-import { preloadVictorySky } from './screens.js?v=202612182000';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612182000';
-import { spawnBossAsteroid } from './boss.js?v=202612182000';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612182000';
-import { showLevelText } from './hud.js?v=202612182000';
-import { backgroundImage } from './images.js?v=202612182000';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612182000';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612182000';
-import { resetHazards } from './hazards.js?v=202612182000';
-import { resetPowerups } from './powerups.js?v=202612182000';
-import { createExplosion } from './effects.js?v=202612182000';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612182000';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612182000';
-import { saveLevelReached } from './progress.js?v=202612182000';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612182100';
+import { G } from './state.js?v=202612182100';
+import { preloadVictorySky } from './screens.js?v=202612182100';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612182100';
+import { spawnBossAsteroid } from './boss.js?v=202612182100';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612182100';
+import { showLevelText } from './hud.js?v=202612182100';
+import { backgroundImage } from './images.js?v=202612182100';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612182100';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612182100';
+import { resetHazards } from './hazards.js?v=202612182100';
+import { resetPowerups } from './powerups.js?v=202612182100';
+import { createExplosion } from './effects.js?v=202612182100';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612182100';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612182100';
+import { saveLevelReached } from './progress.js?v=202612182100';
 
 // ===========================
 // Level Loading Function
@@ -119,7 +119,11 @@ export function showLevelBanner(level) {
     showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),99999)
     const hold=performance.now()+12000
     G.briefing=true;G.spawnHoldUntil=hold;G.safeUntil=hold;G.asteroids=[]
-    G.briefingReadyAt=performance.now()+3500   // Taps do nothing until there's been time to read.
+    // The first time: taps do nothing until there's been time to read.
+    // Seen before (a retry, a restart, a replay): tap to start right away.
+    let seen={};try{seen=JSON.parse(localStorage.getItem('starhalt-briefs'))||{}}catch(e){}
+    G.briefingReadyAt=performance.now()+(seen[level]?0:3500)
+    if(!seen[level]){seen[level]=1;try{localStorage.setItem('starhalt-briefs',JSON.stringify(seen))}catch(e){}}
     G.targetY=G.prevShipY=document.getElementById('gameCanvas').height*(G.mission.world===3?.7:.8)   // The ship waits below the text (above the station on World 3).
     return
   }   // (Long enough to read the briefing.)   // (A hint that rescue streaks pay more.)

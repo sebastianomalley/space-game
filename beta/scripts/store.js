@@ -1,14 +1,14 @@
 // The Store: Hangar upgrades (Stardust), Looks (Crystals), and Crystals &
 // Offers (real money, through the App Store). Opened from the title menu
 // and from the Ship Hangar.
-import { G } from './state.js?v=202612182000';
-import { shipImages } from './art.js?v=202612182000';
+import { G } from './state.js?v=202612182100';
+import { shipImages } from './art.js?v=202612182100';
 import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
-  equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, TEST_STORE,
+  equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, priceReady, TEST_STORE,
 } from './economy.js';
 import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO } from './daily.js';
-import { isNativeApp } from './pitch.js?v=202612182000';
+import { isNativeApp } from './pitch.js?v=202612182100';
 import { has } from './economy.js';
 import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
@@ -70,7 +70,7 @@ function upgradesTab() {
       <div class="st-buy">${max ? '<button class="own" disabled>MAX</button>' : `
         <button data-up="${u.id}" ${w.dust < UPGRADE_DUST[l] ? 'disabled' : ''}>✦ ${fmt(UPGRADE_DUST[l])}</button>
         <button class="alt" data-upc="${u.id}" ${w.crystals < UPGRADE_CRYSTALS[l] ? 'disabled' : ''}>◆ ${UPGRADE_CRYSTALS[l]}</button>`}</div></div>`;
-  }).join('') + '<p class="st-note">Every level you finish turns your points into Stardust (1 per 20 points). Upgrades work in every mode.</p>';
+  }).join('') + '<p class="st-note">Every level you finish turns your points into Stardust (1 per 20 points). Upgrades power up the campaign and Level Select; Boss Rush and Endless use standard ships so the leaderboards stay fair.</p>';
 }
 
 function looksTab() {
@@ -101,7 +101,7 @@ function offersTab() {
   const row = (p) => {
     const own = ownsProduct(p);
     const icon = p.crystals ? '◆' : { full: '★', starter: '🎁', doubler: '✦', noads: '⊘', season1: '🏆' }[p.ent] || '★';
-    const btn = own ? '<button class="own" disabled>OWNED</button>' : canBuy() ? `<button data-buy="${p.id}">${p.price}</button>` : `<button class="alt" disabled>${isNativeApp() ? 'COMING SOON' : 'IN THE APP'}</button>`;
+    const btn = own ? '<button class="own" disabled>OWNED</button>' : canBuy() && priceReady(p) ? `<button data-buy="${p.id}">${p.price}</button>` : `<button class="alt" disabled>${isNativeApp() ? 'COMING SOON' : 'IN THE APP'}</button>`;
     return `<div class="st-row${p.best && !own ? ' best' : ''}"><div class="st-ico">${icon}</div><div class="st-txt"><b>${p.name}${p.best && !own ? '<span class="st-flag">BEST VALUE</span>' : ''}</b><small>${p.note}</small></div><div class="st-buy">${btn}</div></div>`;
   };
   // Season Passes live on the Missions tab; Remove Ads only shows if the game ever has video offers.
@@ -138,7 +138,7 @@ function missionsTab() {
       return next && left <= 21 ? `<p class="st-note" style="color:${next.color}">NEXT: SEASON ${next.n} · ${next.name.toUpperCase()} · STARTS ${evDate(next.start).toUpperCase()}</p>` : '';
     })()}
     <div class="st-row"><div class="st-ico">🏆</div><div class="st-txt"><b>Tier ${t} / ${SEASON.tiers}</b><div class="st-bar"><i style="width:${t >= SEASON.tiers ? 100 : Math.round(100 * into / SEASON.xpPer)}%"></i></div><small>${t >= SEASON.tiers ? 'Season complete!' : into + ' / ' + SEASON.xpPer + ' XP to the next tier'}</small></div>
-      <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : `<button data-buy="${pid}">${canBuy() ? (PRODUCTS.find((p) => p.id === pid).price) : (isNativeApp() ? 'COMING SOON' : 'IN THE APP')}</button>`}</div></div>
+      <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : (canBuy() && priceReady(PRODUCTS.find((p) => p.id === pid)) ? `<button data-buy="${pid}">${PRODUCTS.find((p) => p.id === pid).price}</button>` : `<button class="alt" disabled>${isNativeApp() ? 'COMING SOON' : 'IN THE APP'}</button>`)}</div></div>
     <div class="st-rowlabels"><span>FREE</span><span>PREMIUM</span></div>
     <div class="st-track">${track}</div>
     <p class="st-note">Free row: everyone earns it by playing. Premium row (Season Pass): bigger Stardust and Crystal drops, plus looks only this season gives: ${cur.looks.map((l) => `${l.name} (tier ${l.tier})`).join(', ')}. Rewards already reached are given the moment you get the pass. Looks you earn are yours to keep. ${ev ? `Double XP during ${ev.name}, ${evDate(ev.start)}–${evDate(ev.end)}.` : ''}</p>`;

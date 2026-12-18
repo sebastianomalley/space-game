@@ -22,7 +22,12 @@ if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
     if (!products) products = (await Purchases.getProducts({ productIdentifiers: IDS })).products || [];
     return products;
   };
-  const owned = (info) => [...new Set((info?.nonSubscriptionTransactions || []).map((t) => t.productIdentifier).filter((id) => ONCE.has(id)))];
+  // Every App Store purchase this Apple ID has made (one-time and Crystal
+  // packs), each with Apple's transaction ID. The game keeps a record of the
+  // IDs it has already granted, so nothing is lost or given twice.
+  const transactions = (info) => (info?.nonSubscriptionTransactions || [])
+    .filter((t) => IDS.includes(t.productIdentifier))
+    .map((t) => ({ id: t.transactionIdentifier, product: t.productIdentifier }));
 
   window.StarhaltStore = {
     async getProducts() {
@@ -33,7 +38,7 @@ if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
       if (!product) return { ok: false };
       try {
         const result = await Purchases.purchaseStoreProduct({ product });
-        return { ok: result?.productIdentifier === id || !!result?.customerInfo };
+        return { ok: result?.productIdentifier === id || !!result?.customerInfo, tx: result?.transaction?.transactionIdentifier || '' };
       } catch (e) {
         return { ok: false, cancelled: !!e?.userCancelled };
       }
@@ -41,14 +46,19 @@ if (Capacitor.isNativePlatform() && REVENUECAT_APPLE_KEY) {
     async restore() {
       await ready;
       const { customerInfo } = await Purchases.restorePurchases();
-      return owned(customerInfo);
+      return transactions(customerInfo);
+    },
+    async transactions() {
+      await ready;
+      const { customerInfo } = await Purchases.getCustomerInfo();
+      return transactions(customerInfo);
     },
   };
 
-  // A reinstall (or a new device) quietly gets its one-time purchases back.
-  ready.then(() => Purchases.getCustomerInfo()).then((r) => {
-    const ids = owned(r?.customerInfo);
-    if (ids.length && window.StarhaltStore) window.dispatchEvent(new CustomEvent('starhalt-owned', { detail: ids }));
+  // On every launch: anything paid for but not yet given (a crash mid-purchase,
+  // a reinstall, a new device) is given now (beta/scripts/economy.js).
+  ready.then(() => window.StarhaltStore.transactions()).then((list) => {
+    if (list.length) window.dispatchEvent(new CustomEvent('starhalt-transactions', { detail: list }));
   }).catch(() => {});
 }
 
