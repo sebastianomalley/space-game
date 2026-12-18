@@ -1,9 +1,9 @@
 import {atlas} from '/space-game/beta/atlas.js'
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612190500'
-import {ctx as c,canvas} from './canvas.js?v=202612190500'
-import {chime} from './sfx.js?v=202612190500'
+import {G} from './state.js?v=202612190600'
+import {ctx as c,canvas} from './canvas.js?v=202612190600'
+import {chime} from './sfx.js?v=202612190600'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return
@@ -157,7 +157,7 @@ export function signatureHUD(dt){
  if(G.special&&!jammed)paint(G.special,dt,W,H)
  const {R,cx,cy}=dial(),now=performance.now()
  const ready=!jammed&&G.charge>=1,charge=jammed?0:(G.charge||0)
- if(ready&&!readySince)readySince=now
+ if(ready&&!readySince){readySince=now;readyTick()}
  if(!ready)readySince=0
  const age=ready?(now-readySince)/1000:0,col=jammed?'#ffcf7a':def.color
  c.save()
@@ -205,5 +205,23 @@ export function signatureHUD(dt){
  if(jammed){c.strokeStyle='#ffcf7a';c.lineWidth=.14;c.beginPath();c.arc(0,0,.7,0,tau);c.moveTo(-.5,.5);c.lineTo(.5,-.5);c.stroke()}
  else{c.globalAlpha=ready?1:.45+.4*charge;if(ready){c.shadowColor=col;c.shadowBlur=12};icon(def.world||G.shipMark,ready?'#ffffff':col)}
  c.restore()
+ c.restore()
+}
+// The moment the ability is ready: its symbol pops up beside the ship for a
+// second (eyes are on the ship, not the corner), with a soft tap on phones.
+function readyTick(){
+ try{const h=globalThis.Capacitor?.Plugins?.Haptics;if(h?.impact)Promise.resolve(h.impact({style:'LIGHT'})).catch(()=>{})}catch(e){}
+}
+export function readyEcho(){
+ if(!readySince||G.storyActive||G.celebration||G.wreck||G.levelAdvancing||G.paused)return
+ const age=(performance.now()-readySince)/1000;if(age>1.3)return
+ const def=atlas[G.shipMark-1];if(!def)return
+ const k=Math.min(1,age/.18),fade=Math.min(1,(1.3-age)/.45),R=36*(.7+.3*k)
+ const x=G.targetX+70,y=G.targetY-50-age*14
+ c.save();c.globalAlpha=fade;c.translate(x,y)
+ c.shadowColor=def.color;c.shadowBlur=18
+ c.beginPath();c.arc(0,0,R,0,tau);c.fillStyle='rgba(8,16,36,.85)';c.fill()
+ c.lineWidth=2.5;c.strokeStyle=def.color;c.stroke();c.shadowBlur=0
+ c.scale(R*.5,R*.5);icon(def.world||G.shipMark,'#ffffff')
  c.restore()
 }

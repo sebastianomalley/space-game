@@ -1,5 +1,5 @@
 // World 2: The Asteroid Belt. Four levels, then a boss.
-import { music } from './music.js?v=202612190500';
+import { music } from './music.js?v=202612190600';
 
 export default {
   world: 2,

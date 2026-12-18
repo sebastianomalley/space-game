@@ -6,15 +6,15 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612190500';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612190500';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612190500';
-import { openGallery } from './galleryOverlay.js?v=202612190500';
-import { MODE } from './mode.js?v=202612190500';
-import { backToTitle, endlessOver } from './runs.js?v=202612190500';
-import { loadLevel } from './levels.js?v=202612190500';
-import { maxRocketHealth } from './config.js?v=202612190500';
-import { drawScore } from './hud.js?v=202612190500';
+import { G } from './state.js?v=202612190600';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612190600';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612190600';
+import { openGallery } from './galleryOverlay.js?v=202612190600';
+import { MODE } from './mode.js?v=202612190600';
+import { backToTitle, endlessOver } from './runs.js?v=202612190600';
+import { loadLevel } from './levels.js?v=202612190600';
+import { maxRocketHealth } from './config.js?v=202612190600';
+import { drawScore } from './hud.js?v=202612190600';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;
@@ -24,12 +24,12 @@ const BASE = [
   { label: 'RESUME', action: 'resume' },
   { label: "CHANGE BACKGROUND", action: 'photo' },
 ];
-const RESTART = { label: 'RESTART MISSION', action: 'restart', ask: 'RESTART MISSION?' };
+const RESTART = { label: 'RESTART MISSION', action: 'restart', ask: 'RESTART MISSION?', note: 'Back to the start of this level. Points from this try are lost.', quiet: true };
 // A way out: the campaign, a LEVEL SELECT level, an endless run, Boss Rush.
-const menu = () => MODE.kind === 'single' ? [...BASE, RESTART, { label: 'LEVEL SELECT', action: 'levels' }]
-  : MODE.kind === 'endless' ? [...BASE, { label: 'END RUN', action: 'end', ask: 'END RUN?' }]
-  : MODE.kind === 'rush' ? [...BASE, { label: 'END RUN', action: 'quit', ask: 'END RUN?' }]
-  : [...BASE, RESTART, { label: 'ABORT MISSION', action: 'abort', ask: 'ABORT MISSION?' }];
+const menu = () => MODE.kind === 'single' ? [...BASE, RESTART, { label: 'LEVEL SELECT', action: 'levels', quiet: true }]
+  : MODE.kind === 'endless' ? [...BASE, { label: 'END RUN', action: 'end', ask: 'END RUN?', note: 'Your best waves and score are kept.', quiet: true }]
+  : MODE.kind === 'rush' ? [...BASE, { label: 'END RUN', action: 'quit', ask: 'END RUN?', note: 'This Boss Rush time won\'t count.', quiet: true }]
+  : [...BASE, RESTART, { label: 'ABORT MISSION', action: 'abort', ask: 'ABORT MISSION?', note: 'Back to the World Map. Everything you\'ve earned is kept.', quiet: true }];
 // Restart and quit ask once first (YES / NO), so a stray tap can't end a run.
 const items = () => G.pauseAsk ? [{ label: 'YES', action: 'yes' }, { label: 'NO', action: 'no' }] : menu();
 
@@ -207,14 +207,24 @@ export function drawPauseMenu() {
   fitFont(G.pauseAsk ? G.pauseAsk.ask : 'PAUSED', W * 0.9);
   arcadeText(G.pauseAsk ? G.pauseAsk.ask : 'PAUSED', W / 2, top - step * 1.3, G.pauseAsk ? '#ffd66e' : '#ff5fa2');
   ctx.restore();
+  // What the choice costs, under the question.
+  if (G.pauseAsk && G.pauseAsk.note) {
+    ctx.save(); ctx.font = `600 ${Math.round(px * 0.95)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitFont(G.pauseAsk.note, W * 0.88); ctx.fillStyle = '#c9d6ea'; ctx.fillText(G.pauseAsk.note, W / 2, top - step * 0.78); ctx.restore();
+  }
+  // RESUME leads, larger; the choices that end or restart a run sit apart,
+  // smaller and quieter, so they're never tapped by mistake.
   G.pauseRects = [];
+  let yy = top;
   items().forEach((it, i) => {
-    const yy = top + i * step;
+    const size = it.action === 'resume' ? Math.round(ms * 1.2) : it.quiet ? Math.round(ms * 0.82) : ms;
+    if (it.quiet && i && !items()[i - 1].quiet) yy += step * 0.55;   // A gap before them.
     const sel = (G.pauseSel || 0) === i;
-    drawShinyWord(it.label, yy, ms, (i * 50 + 200) % 360, i, G.touchMode || sel ? 1 : 0.45);
-    ctx.save(); ctx.font = `${ms}px "Arcade", monospace`;
+    drawShinyWord(it.label, yy, size, (i * 50 + 200) % 360, i, (G.touchMode || sel ? 1 : 0.45) * (it.quiet ? 0.75 : 1));
+    ctx.save(); ctx.font = `${size}px "Arcade", monospace`;
     const w = ctx.measureText(it.label).width; ctx.restore();
-    G.pauseRects.push({ x: W / 2 - w / 2 - ms, y: yy - step * 0.45, w: w + ms * 2, h: step * 0.9, i });
+    G.pauseRects.push({ x: W / 2 - w / 2 - size, y: yy - step * 0.45, w: w + size * 2, h: step * 0.9, i });
+    yy += step;
   });
 }
 

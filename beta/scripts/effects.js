@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612190500';
-import { canvas, ctx } from './canvas.js?v=202612190500';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190500';
-import { backgroundImage } from './images.js?v=202612190500';
+import { G } from './state.js?v=202612190600';
+import { canvas, ctx } from './canvas.js?v=202612190600';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190600';
+import { backgroundImage } from './images.js?v=202612190600';
 
 // ===========================
 // Explosion Effects
@@ -104,7 +104,7 @@ export function drawContain(img) {
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
 import {sky} from './sky.js';
-import { skyLife, skyTiltFor } from './skylife.js?v=202612190500';
+import { skyLife, skyTiltFor } from './skylife.js?v=202612190600';
 const dust = [];
 import {atmosphere} from './weather.js'
 let weatherTime=0
