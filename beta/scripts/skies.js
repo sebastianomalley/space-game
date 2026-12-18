@@ -8,7 +8,7 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { G } from './state.js?v=202612181700';
+import { G } from './state.js?v=202612181800';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';
@@ -63,9 +63,10 @@ const CSS = `
   font:13px "Arcade",monospace;color:#cfe6ff;background:radial-gradient(circle at 50% 35%,#1b2450,#0a0f26);border:1px solid rgba(159,240,255,.35)}
 .sk-lv.on{color:#fff;border:0;background:linear-gradient(135deg,#38d8ff,#7a3cff 60%,#ff2ec8);box-shadow:0 0 14px rgba(56,216,255,.7),0 0 26px rgba(255,46,200,.35);transform:scale(1.1)}
 .sk-lv.gap{margin-left:12px}
-.sk-go{display:flex;padding:0 16px}
-.sk-go button{flex:1;padding:13px 16px;border-radius:999px;border:0;font:11px "Arcade",monospace;cursor:pointer;background:linear-gradient(90deg,#ff2ec8,#7a3cff 55%,#38d8ff);color:#fff}
-.sk-go button:disabled{background:#1a1a38;color:#6f7aa0;cursor:default}
+.sk-go{display:flex;gap:10px;padding:0 16px}
+.sk-go .sk-back{flex:0 0 auto;padding:13px 18px;border-radius:999px;font:11px "Arcade",monospace;cursor:pointer;color:#e6efff;background:#141a3a;border:1px solid rgba(159,240,255,.45)}
+.sk-go [data-apply]{flex:1;padding:13px 16px;border-radius:999px;border:0;font:11px "Arcade",monospace;cursor:pointer;background:linear-gradient(90deg,#ff2ec8,#7a3cff 55%,#38d8ff);color:#fff}
+.sk-go [data-apply]:disabled{background:#1a1a38;color:#6f7aa0;cursor:default}
 .sk-note{font:600 12px/1.5 system-ui,sans-serif;color:#b9c6da;margin:6px 4px}
 .sk-foot{display:flex;justify-content:center;gap:10px;margin-top:14px}`;
 
@@ -75,7 +76,9 @@ const LOCK = `<svg class="sk-lock" viewBox="0 0 24 24" aria-hidden="true"><defs>
 
 let box = null;
 // level: open on that level (0 = let the player choose); done: runs on close.
-export function openSkies(level = 0, done = null) {
+// inGame: opened from the pause menu, so the way out says BACK TO GAME and resumes play.
+export function openSkies(level = 0, done = null, inGame = false) {
+  const backLabel = inGame ? 'BACK TO GAME' : 'BACK';
   if (box) return;
   if (!document.getElementById('skies-css')) { const s = document.createElement('style'); s.id = 'skies-css'; s.textContent = CSS; document.head.append(s); }
   G.galleryOpen = true;
@@ -100,11 +103,12 @@ export function openSkies(level = 0, done = null) {
       <h1 class="pitch-title" style="font-size:clamp(30px,8vw,44px)">YOUR SKIES</h1>
       <p class="sk-note">Beat a world's boss to open its levels and unlock new skies. Pick a sky, then a level to put it on.</p>
       ${group('world', 'WORLD SKIES')}${group('new', 'NEW SKIES')}${group('rare', 'DISCOVERIES')}${group('pack', 'SKY PACKS')}
-      <div class="sk-foot"><button class="pitch-close" type="button" data-reset>RESTORE ORIGINALS</button><button class="pitch-close" type="button" data-close>DONE</button></div>
+      <div class="sk-foot"><button class="pitch-close" type="button" data-reset>RESTORE ORIGINALS</button></div>
       <div class="sk-bar">${open.length ? `${msg}
         <span class="sk-world">LEVEL ${target} · ${esc(atlas[w(target) - 1].name.toUpperCase())}</span>
         <div class="sk-levels">${open.map((n, i) => `<button type="button" class="sk-lv${n === target ? ' on' : ''}${i && w(open[i - 1]) !== w(n) ? ' gap' : ''}" data-lv="${n}" aria-label="Level ${n}">${n}</button>`).join('')}</div>
-        <div class="sk-go"><button type="button" data-apply ${pick ? '' : 'disabled'}>USE IT</button></div>` : `${locked ? msg : ''}<b>Beat The Storm on Level 5 to start choosing skies.</b>`}</div>
+        <div class="sk-go"><button type="button" class="sk-back" data-close>${backLabel}</button><button type="button" data-apply ${pick ? '' : 'disabled'}>USE IT</button></div>` : `${locked ? msg : ''}<b>Beat The Storm on Level 5 to start choosing skies.</b>
+        <div class="sk-go"><button type="button" class="sk-back" data-close style="flex:1">${backLabel}</button></div>`}</div>
     </div>`;
     const row = box.querySelector('.sk-levels'), on = row && row.querySelector('.on');
     if (row) {

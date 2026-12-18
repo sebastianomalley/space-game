@@ -1,6 +1,6 @@
 // The credits: who made STARHALT, and where everything in it comes from.
-import { G } from './state.js?v=202612181700';
-import { CONTACT } from './levelSelect.js?v=202612181700';
+import { G } from './state.js?v=202612181800';
+import { CONTACT } from './levelSelect.js?v=202612181800';
 
 let box = null;
 

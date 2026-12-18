@@ -2,11 +2,11 @@
 // BACKGROUNDS, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
 // gallery page, shown full screen in a frame; it tells the game when the
 // player closes it or sets a level's photo.
-import { openSkies, useSkiesPicker } from './skies.js?v=202612181700';
-import { G } from './state.js?v=202612181700';
-import { fullGame } from './edition.js?v=202612181700';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612181700';
-import { backgroundImage } from './images.js?v=202612181700';
+import { openSkies, useSkiesPicker } from './skies.js?v=202612181800';
+import { G } from './state.js?v=202612181800';
+import { fullGame } from './edition.js?v=202612181800';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612181800';
+import { backgroundImage } from './images.js?v=202612181800';
 
 const GALLERY = '/space-game/beta/gallery/index.html';
 let returnToReward = null
@@ -15,7 +15,14 @@ let frame = null, fromPause = false;
 export function openGallery(level = 0, pauseMenu = false, onReturn = null) {
   if (frame) return;
   // In the App Store app: the painted Skies picker instead of NASA photos.
-  if (useSkiesPicker()) { openSkies(level, () => { try { window.focus(); } catch (e) { /* fine */ } onReturn?.(); }); return; }
+  if (useSkiesPicker()) {
+    openSkies(level, () => {
+      try { window.focus(); } catch (e) { /* fine */ }
+      if (pauseMenu) window.dispatchEvent(new CustomEvent('starhalt:resume'));   // BACK TO GAME: straight back to play.
+      onReturn?.();
+    }, pauseMenu);
+    return;
+  }
   fromPause = pauseMenu;
   returnToReward=onReturn;
   G.galleryOpen = true;

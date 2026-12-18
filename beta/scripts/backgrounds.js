@@ -1,7 +1,7 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612181700'
-import {skyById} from './skies.js?v=202612181700'
-import {checkAllImagesLoaded} from './assets.js?v=202612181700'
+import {G} from './state.js?v=202612181800'
+import {skyById} from './skies.js?v=202612181800'
+import {checkAllImagesLoaded} from './assets.js?v=202612181800'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')

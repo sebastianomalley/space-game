@@ -1,20 +1,20 @@
 import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
-import {engines,bubble} from '/space-game/beta/plasma.js?v=202612181700';
+import {engines,bubble} from '/space-game/beta/plasma.js?v=202612181800';
 import { jetFactor, jetFlames, twinGap } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612181700';
-import { canvas, ctx } from './canvas.js?v=202612181700';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612181700';
-import { targetImage } from './images.js?v=202612181700';
-import { isBossLevel } from './levels/index.js?v=202612181700';
+import { G } from './state.js?v=202612181800';
+import { canvas, ctx } from './canvas.js?v=202612181800';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612181800';
+import { targetImage } from './images.js?v=202612181800';
+import { isBossLevel } from './levels/index.js?v=202612181800';
 import {destroyShip} from './destruction.js';
-import { fireVictoryLaser } from './screens.js?v=202612181700';
-import { sprite } from './sprites.js?v=202612181700';
-import { hurtEffect } from './effects.js?v=202612181700';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612181700';
-import { glowSprite, drawGlow } from './sprites.js?v=202612181700';
-import { shieldBlocks } from './powerups.js?v=202612181700';
-import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612181700';
+import { fireVictoryLaser } from './screens.js?v=202612181800';
+import { sprite } from './sprites.js?v=202612181800';
+import { hurtEffect } from './effects.js?v=202612181800';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612181800';
+import { glowSprite, drawGlow } from './sprites.js?v=202612181800';
+import { shieldBlocks } from './powerups.js?v=202612181800';
+import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612181800';
 
 
 export function freezeRocket(duration = 1, impact) {
