@@ -1,13 +1,13 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612180100'
+import { MODE } from './mode.js?v=202612180200'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612180100';
-import { G } from './state.js?v=202612180100';
-import { bestScore } from './scoreboard.js?v=202612180100';
-import { ctx } from './canvas.js?v=202612180100';
-import { isBossLevel } from './levels/index.js?v=202612180100';
-import { maxRocketHealth } from './config.js?v=202612180100';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612180200';
+import { G } from './state.js?v=202612180200';
+import { bestScore } from './scoreboard.js?v=202612180200';
+import { ctx } from './canvas.js?v=202612180200';
+import { isBossLevel } from './levels/index.js?v=202612180200';
+import { maxRocketHealth } from './config.js?v=202612180200';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
@@ -123,7 +123,10 @@ export function drawPopups(dt) {
     ctx.font = `bold ${p.size || 30}px sans-serif`;
     p.t -= dt / 60;
     p.y -= 0.8 * dt;
-    ctx.globalAlpha = Math.max(0, p.t);
+    // Gone once it has faded out. (Not drawn at all on its last frame: some
+    // phones ignore a fully see-through setting and flashed it back in.)
+    if (p.t <= 0.02) return false;
+    ctx.globalAlpha = Math.min(1, p.t);
     ctx.shadowColor=p.glow||'#e9ac4d';ctx.shadowBlur=6;ctx.fillStyle=p.color||'#fff8e3';   // (Red for penalties, cyan for bonuses.)
     ctx.lineWidth=4;ctx.strokeStyle='#100c18';ctx.strokeText(p.text,p.x,p.y);
     ctx.fillText(p.text, p.x, p.y);

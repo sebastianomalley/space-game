@@ -13,6 +13,7 @@
     this.shadowBlur = 0; this.shadowColor = 'transparent';
     this.lineJoin = 'round'; this.strokeStyle = color;
     const a = this.globalAlpha;
+    if (!(a > 0.004)) { this.restore(); return; }   // Fully see-through: nothing to draw.
     [[blur * 1.1, 0.18], [blur * 0.7, 0.28], [blur * 0.35, 0.45]].forEach(([w, k]) => {
       this.globalAlpha = a * k; this.lineWidth = w;
       maxWidth === undefined ? strokeText.call(this, text, x, y) : strokeText.call(this, text, x, y, maxWidth);
@@ -46,7 +47,7 @@
 }
 
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612180100';
+import { G } from './state.js?v=202612180200';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.
@@ -96,6 +97,14 @@ ctx.getTransform = function () {
 for (const name of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
   const real = Object.getOwnPropertyDescriptor(proto2d, name);
   Object.defineProperty(ctx, name, { configurable: true, get() { return real.get.call(this) / sharp; }, set(v) { real.set.call(this, v * sharp); } });
+}
+// Fading to nothing: some phones skip an exact 0 (leaving the old, more
+// solid setting in place for a frame, a visible flicker), so a fade that
+// reaches 0 is set to a value too faint to see instead. Over 1 is capped.
+{
+  const real = Object.getOwnPropertyDescriptor(proto2d, 'globalAlpha');
+  Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return real.get.call(this); },
+    set(v) { v = +v; if (Number.isNaN(v)) return; if (v <= 0) v = 0.0001; else if (v > 1) v = 1; real.set.call(this, v); } });
 }
 // Called every frame during play: if frames are consistently slow, use a
 // little less detail (never less than before this change).
