@@ -1,21 +1,21 @@
-import {levelReached,records,gameBeaten} from './progress.js?v=202612181900'
+import {levelReached,records,gameBeaten} from './progress.js?v=202612182000'
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
-import { G } from './state.js?v=202612181900';
-import { submitScore, unlock } from './gamecenter.js?v=202612181900';
-import { MODE, FREE_WAVES } from './mode.js?v=202612181900';
-import { levels, isBossLevel } from './levels/index.js?v=202612181900';
-import { levelOpen, fullGame } from './edition.js?v=202612181900';
-import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612181900';
-import { loadLevel } from './levels.js?v=202612181900';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612181900';
-import { fadeMusic } from './sfx.js?v=202612181900';
-import { openPitch, showPitch } from './pitch.js?v=202612181900';
-import { showStory } from './story.js?v=202612181900';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612181900';
-import { playSting } from './levels.js?v=202612181900';
-import { music } from './levels/music.js?v=202612181900';
-import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612181900';
+import { G } from './state.js?v=202612182000';
+import { submitScore, unlock } from './gamecenter.js?v=202612182000';
+import { MODE, FREE_WAVES } from './mode.js?v=202612182000';
+import { levels, isBossLevel } from './levels/index.js?v=202612182000';
+import { levelOpen, fullGame } from './edition.js?v=202612182000';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612182000';
+import { loadLevel } from './levels.js?v=202612182000';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612182000';
+import { fadeMusic } from './sfx.js?v=202612182000';
+import { openPitch, showPitch } from './pitch.js?v=202612182000';
+import { showStory } from './story.js?v=202612182000';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612182000';
+import { playSting } from './levels.js?v=202612182000';
+import { music } from './levels/music.js?v=202612182000';
+import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612182000';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -114,7 +114,7 @@ function showResult(level, medal, better) {
     if (what === 'victory' && level === 30 && gameBeaten()) {
       card.remove(); card = null;
       G.levelsOpen = false;
-      import('./screens.js?v=202612181900').then(({displayVictoryScreen}) => {
+      import('./screens.js?v=202612182000').then(({displayVictoryScreen}) => {
         displayVictoryScreen({replay:true});
       });
       return;
