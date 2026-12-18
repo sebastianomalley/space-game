@@ -1,5 +1,5 @@
-import { Sfx, duckImpact } from './sfx.js?v=202612190200';
-import { lossCue } from '/space-game/beta/plasma.js?v=202612190200';
+import { Sfx, duckImpact } from './sfx.js?v=202612190300';
+import { lossCue } from '/space-game/beta/plasma.js?v=202612190300';
 const files=['/space-game/assets/sound_fx/ship_blast.wav','/space-game/assets/sound_fx/ship_final.wav'];
 const sounds=files.map(path=>new Sfx(path));
 let fallback;
