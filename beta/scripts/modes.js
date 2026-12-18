@@ -1,19 +1,19 @@
 import {selectCraft} from './launchCue.js'
-import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612181800'
-import {MARK_NAMES} from './ship.js?v=202612181800'
-import {equipped,savedWorld} from './progress.js?v=202612181800'
+import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612181900'
+import {MARK_NAMES} from './ship.js?v=202612181900'
+import {equipped,savedWorld} from './progress.js?v=202612181900'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
-import { G } from './state.js?v=202612181800';
-import { fullGame } from './edition.js?v=202612181800';
-import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612181800';
-import { rushClock } from './runs.js?v=202612181800';
-import { FREE_WAVES } from './mode.js?v=202612181800';
-import { openPitch, showPitch } from './pitch.js?v=202612181800';
-import { chooseMenu } from './input.js?v=202612181800';
-import { primeAll } from './touch.js?v=202612181800';
-import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612181800';
-import { openCredits } from './credits.js?v=202612181800';
+import { G } from './state.js?v=202612181900';
+import { fullGame } from './edition.js?v=202612181900';
+import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612181900';
+import { rushClock } from './runs.js?v=202612181900';
+import { FREE_WAVES } from './mode.js?v=202612181900';
+import { openPitch, showPitch } from './pitch.js?v=202612181900';
+import { chooseMenu } from './input.js?v=202612181900';
+import { primeAll } from './touch.js?v=202612181900';
+import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612181900';
+import { openCredits } from './credits.js?v=202612181900';
 
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 

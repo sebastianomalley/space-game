@@ -1,4 +1,4 @@
-#route{width:min(100%,540px);max-width:100%;height:100dvh;max-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 17px 36px;background:linear-gradient(#040917aa,#060a19 52%),url(skies/2025-07-21.jpg) 50% 0/100% auto no-repeat #060a19;color:white;border:0;text-align:left;overscroll-behavior:contain}
+#route{width:min(100%,540px);max-width:100%;height:100dvh;max-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 17px 36px;background:linear-gradient(#040917aa,#060a19 52%),url(artwork/1.webp) 50% 0/100% auto no-repeat #060a19;color:white;border:0;text-align:left;overscroll-behavior:contain}
 #route::backdrop{background:#020510ef}
 #route button,#mapBtn{width:auto;aspect-ratio:auto;font:inherit;padding:9px 13px}
 #mapBtn{flex:1;font-weight:600}

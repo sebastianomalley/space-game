@@ -1,19 +1,19 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612181800'
+import {levelBackgroundDate} from './backgrounds.js?v=202612181900'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612181800';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612181800';
-import { maxRocketHealth } from './config.js?v=202612181800';
-import { targetImage } from './images.js?v=202612181800';
-import { isBossLevel } from './levels/index.js?v=202612181800';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612181800';
-import { shipImage, shipSize } from './ship.js?v=202612181800';
-import { rocketHitSound } from './sounds.js?v=202612181800';
-import { MODE } from './mode.js?v=202612181800';
-import { fmtScore } from './progress.js?v=202612181800';
-import { endBriefing } from './levels.js?v=202612181800';
-import { rushClock } from './runs.js?v=202612181800';
+import { G } from './state.js?v=202612181900';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612181900';
+import { maxRocketHealth } from './config.js?v=202612181900';
+import { targetImage } from './images.js?v=202612181900';
+import { isBossLevel } from './levels/index.js?v=202612181900';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612181900';
+import { shipImage, shipSize } from './ship.js?v=202612181900';
+import { rocketHitSound } from './sounds.js?v=202612181900';
+import { MODE } from './mode.js?v=202612181900';
+import { fmtScore } from './progress.js?v=202612181900';
+import { endBriefing } from './levels.js?v=202612181900';
+import { rushClock } from './runs.js?v=202612181900';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -176,6 +176,7 @@ function fitTo(c, text, maxWidth) {
   if (w > maxWidth) c.font = c.font.replace(/(\d+(?:\.\d+)?)px/, (m, px) => (parseFloat(px) * maxWidth / w).toFixed(1) + 'px');
 }
 export function drawLevelOverlayText() {
+  if (G.paused) return;   // The pause menu stands alone (no briefing under it).
   if (G.levelTextDisplayTime > 0) {
     const W = canvas.width;
     const scale = 1 + Math.sin((180 - G.levelTextDisplayTime) / 10) * 0.05; // Pulsing animation.

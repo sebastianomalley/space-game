@@ -6,13 +6,15 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612181800';
-import { canvas, ctx } from './canvas.js?v=202612181800';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612181800';
-import { openGallery } from './galleryOverlay.js?v=202612181800';
-import { MODE } from './mode.js?v=202612181800';
-import { backToTitle, endlessOver } from './runs.js?v=202612181800';
-import { drawScore } from './hud.js?v=202612181800';
+import { G } from './state.js?v=202612181900';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612181900';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612181900';
+import { openGallery } from './galleryOverlay.js?v=202612181900';
+import { MODE } from './mode.js?v=202612181900';
+import { backToTitle, endlessOver } from './runs.js?v=202612181900';
+import { loadLevel } from './levels.js?v=202612181900';
+import { maxRocketHealth } from './config.js?v=202612181900';
+import { drawScore } from './hud.js?v=202612181900';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;
@@ -22,9 +24,14 @@ const BASE = [
   { label: 'RESUME', action: 'resume' },
   { label: "CHANGE BACKGROUND", action: 'photo' },
 ];
-// A way out of a LEVEL SELECT level or an endless run.
-const items = () => MODE.kind === 'single' ? [...BASE, { label: 'LEVEL SELECT', action: 'levels' }]
-  : MODE.kind === 'endless' ? [...BASE, { label: 'END RUN', action: 'end' }] : BASE;
+const RESTART = { label: 'RESTART MISSION', action: 'restart', ask: 'RESTART MISSION?' };
+// A way out: the campaign, a LEVEL SELECT level, an endless run, Boss Rush.
+const menu = () => MODE.kind === 'single' ? [...BASE, RESTART, { label: 'LEVEL SELECT', action: 'levels' }]
+  : MODE.kind === 'endless' ? [...BASE, { label: 'END RUN', action: 'end', ask: 'END RUN?' }]
+  : MODE.kind === 'rush' ? [...BASE, { label: 'END RUN', action: 'quit', ask: 'END RUN?' }]
+  : [...BASE, RESTART, { label: 'ABORT MISSION', action: 'abort', ask: 'ABORT MISSION?' }];
+// Restart and quit ask once first (YES / NO), so a stray tap can't end a run.
+const items = () => G.pauseAsk ? [{ label: 'YES', action: 'yes' }, { label: 'NO', action: 'no' }] : menu();
 
 // Pausing is allowed during normal play only (not during story pages, level
 // changes, celebrations, game over or the ending).
@@ -44,15 +51,44 @@ export function pauseGame() {
 
 export function resumeGame() {
   if (!G.paused) return;
-  G.paused = false;
+  G.paused = false; G.pauseAsk = null;
   if (heldSince !== null) { heldFor += realNow() - heldSince; heldSince = null; }
   G.lastTime = null;   // No jump in movement after the break.
   const m = G.pausedMusic; G.pausedMusic = null;
   if (m && m === G.gameMusic) m.play().catch(() => {});
 }
 
+// RESTART MISSION: the level from its start, with the score and lives it
+// began with (this attempt's points never become Stardust).
+function restartMission() {
+  const lvl = G.currentLevel;
+  resumeGame();
+  G.score = G.levelScoreStart || 0; G.scoreShown = null;
+  G.dustPending = 0;   // This attempt's points don't become Stardust.
+  if (G.levelLivesStart) { G.lives = G.levelLivesStart; G.lifeImages = new Array(G.lives).fill(G.lifeImages[0] || true); }
+  G.rocketHealth = maxRocketHealth;
+  G.wreck = null; G.safeUntil = 0;
+  G.laserPositions = []; G.powerups = []; G.popups = []; G.storms = []; G.clouds = []; G.blasts = [];
+  G.bossAsteroid = null;
+  loadLevel(lvl);
+}
+
 function choose(action) {
+  const it = items().find((x) => x.action === action);
+  if (it && it.ask) { G.pauseAsk = it; G.pauseSel = 1; return; }   // Ask first (NO is ready).
+  if (action === 'no') { const back = G.pauseAsk; G.pauseAsk = null; G.pauseSel = Math.max(0, menu().indexOf(back)); return; }
+  if (action === 'yes') { action = G.pauseAsk.action; G.pauseAsk = null; G.pauseSel = 0; return run(action); }
+  run(action);
+}
+function run(action) {
   if (action === 'resume') resumeGame();
+  else if (action === 'restart') restartMission();
+  else if (action === 'abort') {
+    // Back to the world map (everything earned is kept; only this attempt is lost).
+    if (new URLSearchParams(location.search).has('campaign')) location.href = '/space-game/beta/deck.html#map';
+    else backToTitle();
+  }
+  else if (action === 'quit') backToTitle();
   else if (action === 'photo') openGallery(G.currentLevel, true);
   else if (action === 'levels') backToTitle(`levels:${G.currentLevel}`);
   else if (action === 'end') { endlessOver(); backToTitle(); }   // Keeps the run's best.
@@ -168,7 +204,8 @@ export function drawPauseMenu() {
   const top = H / 2 - step * 0.5;
   ctx.save();
   ctx.font = `${head}px "Arcade", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  arcadeText('PAUSED', W / 2, top - step * 1.3, '#ff5fa2');
+  fitFont(G.pauseAsk ? G.pauseAsk.ask : 'PAUSED', W * 0.9);
+  arcadeText(G.pauseAsk ? G.pauseAsk.ask : 'PAUSED', W / 2, top - step * 1.3, G.pauseAsk ? '#ffd66e' : '#ff5fa2');
   ctx.restore();
   G.pauseRects = [];
   items().forEach((it, i) => {
@@ -209,7 +246,7 @@ export function pauseKey(e) {
     return false;
   }
   e.preventDefault();
-  if (k === 80 || k === 27) resumeGame();
+  if (k === 80 || k === 27) { if (G.pauseAsk) choose('no'); else resumeGame(); }
   else if (k === 38 || k === 40) G.pauseSel = ((G.pauseSel || 0) + (k === 40 ? 1 : -1) + items().length) % items().length;
   else if (k === 13 || k === 32) choose(items()[G.pauseSel || 0].action);
   return true;
