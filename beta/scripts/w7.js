@@ -15,18 +15,19 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191100';
-import { canvas, ctx as c } from './canvas.js?v=202612191100';
-import { levelConfig } from './levels/index.js?v=202612191100';
-import { chime } from './sfx.js?v=202612191100';
-import { powerupImages } from './art.js?v=202612191100';
-import { saveArtifact } from './progress.js?v=202612191100';
-import { showLevelText } from './hud.js?v=202612191100';
-import { backToTitle } from './runs.js?v=202612191100';
-import { fireEnemyShot } from './asteroids.js?v=202612191100';
+import { G } from './state.js?v=202612191200';
+import { canvas, ctx as c } from './canvas.js?v=202612191200';
+import { levelConfig } from './levels/index.js?v=202612191200';
+import { chime } from './sfx.js?v=202612191200';
+import { powerupImages, shipImages } from './art.js?v=202612191200';
+import { saveArtifact } from './progress.js?v=202612191200';
+import { showLevelText } from './hud.js?v=202612191200';
+import { backToTitle } from './runs.js?v=202612191200';
+import { fireEnemyShot } from './asteroids.js?v=202612191200';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
+const ALLY = '120, 255, 150';   // Friendly things (the survey probe) glow green, like the ship's own HUD, never mint.
 const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w7/${name}.webp`; return img; };
 export const W7 = {
   kite: load('w7-kite'), veil: load('w7-veil'), vent: load('w7-vapor-vent'), cone: load('w7-scan-cone'),
@@ -302,28 +303,42 @@ function survey(m, s, W, H) {
     c.save(); c.translate(p.x, p.y); c.rotate(-ang);
     const bw = len * Math.tan(half) * 2.1;
     c.globalAlpha = inside ? 0.6 : 0.38;
-    if (ok(W7.cone)) c.drawImage(W7.cone, -bw / 2, 0, bw, len);
+    if (ok(W7.cone)) { c.filter = 'hue-rotate(-45deg) saturate(1.4)'; c.drawImage(W7.cone, -bw / 2, 0, bw, len); c.filter = 'none'; }   // A friendly green beam.
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 3; i++) {
       const f = ((p.t * 0.6 + i / 3) % 1), y = f * len, hw = y * Math.tan(half);
-      c.globalAlpha = (1 - f) * 0.35; c.fillStyle = `rgb(${MINT})`;
+      c.globalAlpha = (1 - f) * 0.35; c.fillStyle = `rgb(${ALLY})`;
       c.fillRect(-hw, y - 3, hw * 2, 6);
     }
     c.restore();
   }
-  // The probe: a glass eye in a mint ring, its light pulsing.
+  // The probe is ours: a green friendly glow and ring, blinking green and
+  // white navigation lights, and a small badge of our own ship above it.
+  // (Enemies here are dark with mint outlines; nothing friendly uses mint.)
   c.save(); c.translate(p.x, p.y);
   c.globalCompositeOperation = 'lighter';
   const pulse = 0.5 + 0.5 * Math.sin(p.t * 6);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, 70); g.addColorStop(0, `rgba(${MINT}, ${0.35 + 0.25 * pulse})`); g.addColorStop(1, `rgba(${MINT}, 0)`);
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, 70, 0, tau); c.fill();
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 74); g.addColorStop(0, `rgba(${ALLY}, ${0.3 + 0.2 * pulse})`); g.addColorStop(1, `rgba(${ALLY}, 0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, 74, 0, tau); c.fill();
   c.globalCompositeOperation = 'source-over';
-  if (ok(W7.probe)) c.drawImage(W7.probe, -38, -38, 76, 76);
-  c.strokeStyle = `rgb(${MINT})`; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 44, p.t * 2, p.t * 2 + 4.2); c.stroke();
+  if (ok(W7.probe)) c.drawImage(W7.probe, -36, -36, 72, 72);
+  c.strokeStyle = `rgb(${ALLY})`; c.lineWidth = 4; c.shadowColor = `rgb(${ALLY})`; c.shadowBlur = 12;
+  c.beginPath(); c.arc(0, 0, 44, 0, tau); c.stroke();
+  c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 52, p.t * 2, p.t * 2 + 1.2); c.stroke(); c.beginPath(); c.arc(0, 0, 52, p.t * 2 + Math.PI, p.t * 2 + Math.PI + 1.2); c.stroke();
+  c.shadowBlur = 0;
+  const blink = Math.floor(p.t * 2.5) % 2;
+  for (const [x, col] of [[-50, blink ? '#7dff96' : '#ffffff'], [50, blink ? '#ffffff' : '#7dff96']]) { c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10; c.beginPath(); c.arc(x, 0, 4, 0, tau); c.fill(); }
+  c.shadowBlur = 0;
+  // Our badge: a tiny Mark I in a green chip, riding above the probe.
+  const ship = shipImages[0];
+  c.translate(0, -66);
+  c.fillStyle = 'rgba(10, 40, 20, 0.85)'; c.strokeStyle = `rgb(${ALLY})`; c.lineWidth = 2;
+  c.beginPath(); c.roundRect ? c.roundRect(-17, -15, 34, 30, 8) : c.rect(-17, -15, 34, 30); c.fill(); c.stroke();
+  if (ship && ship.naturalWidth) c.drawImage(ship, -9, -12, 18, 24);
   c.restore();
   // The scan meter, around the ship.
   if (m.fill > 0) {
-    c.save(); c.lineWidth = 7; c.lineCap = 'round'; c.strokeStyle = `rgb(${MINT})`; c.shadowColor = `rgb(${MINT_DEEP})`; c.shadowBlur = 14;
+    c.save(); c.lineWidth = 7; c.lineCap = 'round'; c.strokeStyle = `rgb(${ALLY})`; c.shadowColor = `rgb(${ALLY})`; c.shadowBlur = 14;
     c.globalAlpha = inside ? 1 : 0.55;
     c.beginPath(); c.arc(G.targetX, G.targetY, 70, -Math.PI / 2, -Math.PI / 2 + tau * m.fill); c.stroke(); c.restore();
   }

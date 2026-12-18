@@ -1,6 +1,6 @@
-import {Sfx} from './sfx.js?v=202612191100'
-import {MARK_NAMES} from './ship.js?v=202612191100'
-import {equip} from './progress.js?v=202612191100'
+import {Sfx} from './sfx.js?v=202612191200'
+import {MARK_NAMES} from './ship.js?v=202612191200'
+import {equip} from './progress.js?v=202612191200'
 const ignition=new Sfx('/space-game/assets/sound_fx/ignition.wav')
 export function selectCraft(n,control){
  if(!equip(n))return false
