@@ -1,14 +1,14 @@
 // The Store: Hangar upgrades (Stardust), Looks (Crystals), and Crystals &
 // Offers (real money, through the App Store). Opened from the title menu
 // and from the Ship Hangar.
-import { G } from './state.js?v=202612180800';
-import { shipImages } from './art.js?v=202612180800';
+import { G } from './state.js?v=202612181000';
+import { shipImages } from './art.js?v=202612181000';
 import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
   equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, TEST_STORE,
 } from './economy.js';
-import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP } from './daily.js';
-import { isNativeApp } from './pitch.js?v=202612180800';
+import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO } from './daily.js';
+import { isNativeApp } from './pitch.js?v=202612181000';
 import { has } from './economy.js';
 import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
@@ -133,6 +133,10 @@ function missionsTab() {
     <p class="st-note">Finish all three for a bonus ${ALL_DONE_CRYSTALS} Crystals. Each mission also gives Season XP.</p>
     <div class="st-h">${SEASON.name.toUpperCase()} · ENDS ${endDate.toUpperCase()}</div>
     ${doubleXP() ? `<p class="st-note" style="color:#ffd66e">${ev.name.toUpperCase()}: DOUBLE SEASON XP THROUGH ${evDate(ev.end).toUpperCase()}</p>` : ''}
+    ${(() => {   // In a season's last three weeks: a look ahead at the next one.
+      const next = SEASONS.find((x) => x.n === cur.n + 1), left = (new Date(cur.end + 'T23:59:59') - new Date(todayISO() + 'T00:00:00')) / 864e5;
+      return next && left <= 21 ? `<p class="st-note" style="color:${next.color}">NEXT: SEASON ${next.n} · ${next.name.toUpperCase()} · STARTS ${evDate(next.start).toUpperCase()}</p>` : '';
+    })()}
     <div class="st-row"><div class="st-ico">🏆</div><div class="st-txt"><b>Tier ${t} / ${SEASON.tiers}</b><div class="st-bar"><i style="width:${t >= SEASON.tiers ? 100 : Math.round(100 * into / SEASON.xpPer)}%"></i></div><small>${t >= SEASON.tiers ? 'Season complete!' : into + ' / ' + SEASON.xpPer + ' XP to the next tier'}</small></div>
       <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : `<button data-buy="${pid}">${canBuy() ? (PRODUCTS.find((p) => p.id === pid).price) : 'IN THE APP'}</button>`}</div></div>
     <div class="st-rowlabels"><span>FREE</span><span>PREMIUM</span></div>

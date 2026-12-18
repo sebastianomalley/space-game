@@ -1,19 +1,19 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612180800'
+import {levelBackgroundDate} from './backgrounds.js?v=202612181000'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612180800';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612180800';
-import { maxRocketHealth } from './config.js?v=202612180800';
-import { targetImage } from './images.js?v=202612180800';
-import { isBossLevel } from './levels/index.js?v=202612180800';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612180800';
-import { shipImage, shipSize } from './ship.js?v=202612180800';
-import { rocketHitSound } from './sounds.js?v=202612180800';
-import { MODE } from './mode.js?v=202612180800';
-import { fmtScore } from './progress.js?v=202612180800';
-import { endBriefing } from './levels.js?v=202612180800';
-import { rushClock } from './runs.js?v=202612180800';
+import { G } from './state.js?v=202612181000';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612181000';
+import { maxRocketHealth } from './config.js?v=202612181000';
+import { targetImage } from './images.js?v=202612181000';
+import { isBossLevel } from './levels/index.js?v=202612181000';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612181000';
+import { shipImage, shipSize } from './ship.js?v=202612181000';
+import { rocketHitSound } from './sounds.js?v=202612181000';
+import { MODE } from './mode.js?v=202612181000';
+import { fmtScore } from './progress.js?v=202612181000';
+import { endBriefing } from './levels.js?v=202612181000';
+import { rushClock } from './runs.js?v=202612181000';
 
 // ===========================
 // Rocket Health Bar Rendering

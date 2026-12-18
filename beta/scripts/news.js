@@ -9,7 +9,7 @@
 // news.json is read from the website first (so news and events can change
 // any day, without an App Store update), then the copy the game shipped with
 // (works offline). How to edit it: docs/LIVE-OPS.md.
-import { G } from './state.js?v=202612180800';
+import { G } from './state.js?v=202612181000';
 import { openStore } from './store.js';
 import { currentSeason, todayISO } from './daily.js';
 
@@ -67,7 +67,7 @@ function pickCard() {
   return null;
 }
 
-function showCard(c) {
+function showCard(c, next) {
   shown = true;
   G.pitchOpen = true;   // Keeps game input off while the card is up.
   const box = document.createElement('div');
@@ -81,7 +81,7 @@ function showCard(c) {
       <button class="pitch-close" type="button" data-go>CONTINUE</button>
     </div>`;
   const close = (then) => { box.remove(); c.seen(); setTimeout(() => { G.pitchOpen = false; then && then(); }, 50); };
-  box.querySelector('[data-go]').addEventListener('click', () => close());
+  box.querySelector('[data-go]').addEventListener('click', () => close(next));
   box.querySelector('[data-look]')?.addEventListener('click', () => close(() => openStore(c.store)));
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } });
   ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
@@ -97,7 +97,22 @@ export async function startNews() {
     const title = !G.gameStarted && !G.pitchOpen && !G.levelsOpen && !G.creditsOpen && !G.modesOpen && !G.galleryOpen && G.titleReady;
     if (!title) return;
     clearInterval(wait);
+    if (new URLSearchParams(location.search).has('cards')) { walkthrough(); return; }
     const c = pickCard();
     if (c) showCard(c); else shown = true;
   }, 400);
+}
+
+// Preview (?cards in the address): every kind of opening card, one after
+// another, as a returning player would see them across several openings.
+function walkthrough() {
+  const s = currentSeason(), w = news?.whatsNew;
+  const list = [];
+  if (w) list.push({ kicker: "WHAT'S NEW", title: w.title || 'UPDATE', items: w.items || [] });
+  list.push({ kicker: `SEASON ${s.n} IS HERE`, title: s.name.toUpperCase(), color: s.color, store: 'missions',
+    items: ['A new reward bar to fill by playing', '3 new looks: ' + s.looks.map((l) => l.name).join(', '), 'Runs until ' + fmt(s.end)] });
+  if (s.event) list.push({ kicker: 'EVENT', title: s.event.name.toUpperCase(), store: 'missions',
+    items: [`Double Season XP through ${fmt(s.event.end)}`] });
+  const step = () => { const c = list.shift(); if (c) showCard({ ...c, seen: () => {} }, step); };
+  step();
 }

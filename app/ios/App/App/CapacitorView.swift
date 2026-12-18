@@ -1,5 +1,6 @@
 import SwiftUI
 import Capacitor
+import GameKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -13,6 +14,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
 class StarhaltBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ICloudSavePlugin())
+        bridge?.registerPluginInstance(GameCenterPlugin())
     }
 }
 
@@ -49,5 +51,59 @@ public class ICloudSavePlugin: CAPPlugin, CAPBridgedPlugin {
         store.set(value, forKey: key)
         store.synchronize()
         call.resolve()
+    }
+}
+
+// Game Center: sign-in, the worldwide leaderboards and achievements. The game
+// decides what to send and when (beta/scripts/gamecenter.js). Needs the
+// Game Center capability in Xcode, and the leaderboards and achievements set
+// up in App Store Connect (docs/GAME-CENTER.md).
+@objc(GameCenterPlugin)
+public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "GameCenterPlugin"
+    public let jsName = "GameCenter"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "submitScore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unlock", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func signIn(_ call: CAPPluginCall) {
+        let player = GKLocalPlayer.local
+        if player.isAuthenticated { call.resolve(["signedIn": true]); return }
+        var answered = false
+        player.authenticateHandler = { [weak self] viewController, error in
+            DispatchQueue.main.async {
+                if let vc = viewController {
+                    self?.bridge?.viewController?.present(vc, animated: true)
+                    return
+                }
+                if !answered { answered = true; call.resolve(["signedIn": player.isAuthenticated]) }
+            }
+        }
+    }
+
+    @objc func submitScore(_ call: CAPPluginCall) {
+        guard GKLocalPlayer.local.isAuthenticated, let board = call.getString("board") else { call.resolve(); return }
+        let value = call.getInt("value") ?? 0
+        GKLeaderboard.submitScore(value, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [board]) { _ in call.resolve() }
+    }
+
+    @objc func unlock(_ call: CAPPluginCall) {
+        guard GKLocalPlayer.local.isAuthenticated, let id = call.getString("id") else { call.resolve(); return }
+        let achievement = GKAchievement(identifier: id)
+        achievement.percentComplete = 100
+        achievement.showsCompletionBanner = true
+        GKAchievement.report([achievement]) { _ in call.resolve() }
+    }
+
+    @objc func show(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if #available(iOS 14.0, *) {
+                GKAccessPoint.shared.trigger(state: .leaderboards) {}
+            }
+            call.resolve()
+        }
     }
 }

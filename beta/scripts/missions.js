@@ -1,14 +1,15 @@
-import {shipImages,art} from './art.js?v=202612180800'
-import {bubble,engines} from '/space-game/beta/plasma.js?v=202612180800'
-import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612180800'
+import {shipImages,art} from './art.js?v=202612181000'
+import {bubble,engines} from '/space-game/beta/plasma.js?v=202612181000'
+import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612181000'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612180800'
-import {canvas,ctx as c} from './canvas.js?v=202612180800'
-import {chime} from './sfx.js?v=202612180800'
-import {addScore,saveArtifact} from './progress.js?v=202612180800'
+import {G} from './state.js?v=202612181000'
+import {unlock} from './gamecenter.js?v=202612181000'
+import {canvas,ctx as c} from './canvas.js?v=202612181000'
+import {chime} from './sfx.js?v=202612181000'
+import {addScore,saveArtifact} from './progress.js?v=202612181000'
 import {notePoints} from './economy.js'
-import {drawGoal,drawMeter} from './hud.js?v=202612180800'
-import {createExplosion} from './effects.js?v=202612180800'
+import {drawGoal,drawMeter} from './hud.js?v=202612181000'
+import {createExplosion} from './effects.js?v=202612181000'
 import {dialTop} from './signatures.js'
 const tau=2*Math.PI
 export function beginMission(level,endless){
@@ -490,7 +491,7 @@ export function runMission(dt){
  if(m.score>=m.total&&!G.levelDone){
    G.levelDone=true
    // Every astronaut rescued without hitting any: a bonus.
-   if(m.world===1&&!m.crewHits&&!m.crewMissed){addScore(750);G.popups.push({x:canvas.width/2,y:canvas.height*.7,text:'CAREFUL PILOT  +750',t:2.6,size:38,color:'#b6fff6',glow:'#3fd8ff'})}
+   if(m.world===1&&!m.crewHits&&!m.crewMissed){addScore(750);unlock('careful');G.popups.push({x:canvas.width/2,y:canvas.height*.7,text:'CAREFUL PILOT  +750',t:2.6,size:38,color:'#b6fff6',glow:'#3fd8ff'})}
    const first=saveArtifact(m.world)
    if(first)G.artifactToast={text:m.artifact+' recovered',until:performance.now()+3500}
  }

@@ -1,9 +1,9 @@
-import { MODE } from './mode.js?v=202612180800'
+import { MODE } from './mode.js?v=202612181000'
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612180800';
-import { canvas, ctx } from './canvas.js?v=202612180800';
+import { G } from './state.js?v=202612181000';
+import { canvas, ctx } from './canvas.js?v=202612181000';
 
 // Saved under the game's old name on purpose, so players keep their scores.
 const campaign = new URLSearchParams(location.search).has('campaign');
@@ -57,14 +57,20 @@ function arcade(text, x, y, color, size, align = 'center') {
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 const RANK = ['1ST', '2ND', '3RD', '4TH', '5TH'];
-// Colors: 1st place gets a warm pink-to-orange with a slow shimmer; the
-// others use the same cyan-to-violet as the in-game score readout.
+// Colors: gold, silver and bronze for the top three, each a metal with a
+// slow shine sweeping across; any lower places use the in-game score colors.
+const METALS = [
+  ['#9a6412', '#ffd66e', '#fff6d0'],   // Gold.
+  ['#6d7686', '#dfe6f1', '#ffffff'],   // Silver.
+  ['#7a3f1a', '#e0955a', '#ffd9b5'],   // Bronze.
+];
 function rankFill(i, x0, x1) {
-  if (i === 0) {
-    const t = (performance.now() / 2600) % 1, w = x1 - x0;
+  const m = METALS[i];
+  if (m) {
+    const t = ((performance.now() / 2600) + i * 0.33) % 1, w = x1 - x0;
     const g = ctx.createLinearGradient(x0 - w + t * 2 * w, 0, x0 + t * 2 * w, 0);
-    g.addColorStop(0, '#ff5fa2'); g.addColorStop(0.45, '#ffb347'); g.addColorStop(0.5, '#fff1d6');
-    g.addColorStop(0.55, '#ffb347'); g.addColorStop(1, '#ff5fa2');
+    g.addColorStop(0, m[0]); g.addColorStop(0.42, m[1]); g.addColorStop(0.5, m[2]);
+    g.addColorStop(0.58, m[1]); g.addColorStop(1, m[0]);
     return g;
   }
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
@@ -88,17 +94,18 @@ export function drawBoard(cx, top, px, highlight = -1, slots = 0) {
     const e = list[i];
     const y = top + px * 2.2 + i * row;
     if (!e) {
-      ctx.save(); ctx.globalAlpha = 0.6;
-      arcade(RANK[i], x0, y, '#b8c0dc', px, 'left');
-      arcade('---', cx - colW * 0.08, y, '#b8c0dc', px, 'center');
-      arcade('000000', x1, y, '#b8c0dc', px, 'right');
+      ctx.save(); ctx.globalAlpha = 0.5;   // An empty place: its metal, faded.
+      const dim = METALS[i]?.[1] || '#b8c0dc';
+      arcade(RANK[i], x0, y, dim, px, 'left');
+      arcade('---', cx - colW * 0.08, y, dim, px, 'center');
+      arcade('000000', x1, y, dim, px, 'right');
       ctx.restore();
       continue;
     }
     const on = i === highlight && Math.floor(performance.now() / 300) % 2 === 0;
     const c = on ? '#ffffff' : rankFill(i, x0, x1);
     if (i === highlight) {
-      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = i === 0 ? '#ff5fa2' : '#6fdcff';
+      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = ['#ffd66e', '#dfe6f1', '#e0955a'][i] || '#6fdcff';
       ctx.fillRect(x0 - px * 0.6, y - row * 0.45, colW + px * 1.2, row * 0.9); ctx.restore();
     }
     arcade(RANK[i], x0, y, c, px, 'left');

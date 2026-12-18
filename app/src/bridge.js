@@ -61,3 +61,15 @@ if (Capacitor.isNativePlatform()) {
     set: (value) => ICloudSave.set({ value }),
   };
 }
+
+// Game Center: the native side is GameCenterPlugin (ios/App/App/CapacitorView.swift);
+// the game's side is beta/scripts/gamecenter.js.
+if (Capacitor.isNativePlatform()) {
+  const GameCenter = registerPlugin('GameCenter');
+  window.StarhaltGameCenter = {
+    signIn: async () => !!(await GameCenter.signIn()).signedIn,
+    submitScore: (board, value) => GameCenter.submitScore({ board, value: Math.round(value) }),
+    unlock: (id) => GameCenter.unlock({ id }),
+    show: () => GameCenter.show(),
+  };
+}

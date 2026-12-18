@@ -1,6 +1,6 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612180800'
-import {checkAllImagesLoaded} from './assets.js?v=202612180800'
+import {G} from './state.js?v=202612181000'
+import {checkAllImagesLoaded} from './assets.js?v=202612181000'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
