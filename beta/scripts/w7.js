@@ -15,15 +15,15 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191200';
-import { canvas, ctx as c } from './canvas.js?v=202612191200';
-import { levelConfig } from './levels/index.js?v=202612191200';
-import { chime } from './sfx.js?v=202612191200';
-import { powerupImages, shipImages } from './art.js?v=202612191200';
-import { saveArtifact } from './progress.js?v=202612191200';
-import { showLevelText } from './hud.js?v=202612191200';
-import { backToTitle } from './runs.js?v=202612191200';
-import { fireEnemyShot } from './asteroids.js?v=202612191200';
+import { G } from './state.js?v=202612191300';
+import { canvas, ctx as c } from './canvas.js?v=202612191300';
+import { levelConfig } from './levels/index.js?v=202612191300';
+import { chime } from './sfx.js?v=202612191300';
+import { powerupImages, shipImages } from './art.js?v=202612191300';
+import { saveArtifact } from './progress.js?v=202612191300';
+import { showLevelText } from './hud.js?v=202612191300';
+import { backToTitle } from './runs.js?v=202612191300';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191300';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
@@ -139,6 +139,26 @@ function base(o) {
   return { vx: 0, hits: 0, isDestroyed: false, hitFlashTime: 0, rotation: 0, rotationSpeed: 0, width: o.size, height: o.size, ...o };
 }
 
+// Charged lasers (Kites and found Veils): a short, bright beam with a wide
+// red glow, straight down from where it was aimed. Hurts while it's lit.
+let beams = [];
+function beam(x, y) { beams.push({ x, y, t: 0, hit: false }); }
+function drawBeams(s) {
+  const H = canvas.height;
+  beams = beams.filter((b) => {
+    b.t += s; if (b.t > 0.32) return false;
+    const k = b.t < 0.05 ? b.t / 0.05 : 1 - (b.t - 0.05) / 0.27, wobble = Math.sin(b.t * 90) * 1.5;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [w, col] of [[54, `rgba(255, 40, 70, ${0.16 * k})`], [26, `rgba(255, 70, 100, ${0.35 * k})`], [10, `rgba(255, 150, 170, ${0.8 * k})`], [3, `rgba(255, 255, 255, ${k})`]]) {
+      c.strokeStyle = col; c.lineWidth = w + wobble; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x, H); c.stroke();
+    }
+    const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, 40); g.addColorStop(0, `rgba(255,255,255,${k})`); g.addColorStop(1, 'rgba(255,60,90,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, 40, 0, tau); c.fill(); c.restore();
+    if (!b.hit && s > 0 && b.t < 0.25 && Math.abs(G.targetX - b.x) < 22 && G.targetY > b.y) { b.hit = true; hurtRocket(12); }
+    return true;
+  });
+}
+
 // Movement (from updateAsteroids).
 export function updateW7Object(a, dt) {
   const s = dt / 60;
@@ -148,11 +168,11 @@ export function updateW7Object(a, dt) {
       const nx = a.swayX + Math.sin(a.t * 1.4 + a.phase) * a.sway;
       a.bank = (nx - a.x) * 0.06; a.x = nx;
       a.cover -= s;
-      if (a.cover <= 0 && a.y > 40) { a.stage = 'tell'; a.tell = 0.6; a.speed *= 0.4; shimmer(a); }   // Decloak: flash the eye first.
+      if (a.cover <= 0 && a.y > 40) { a.stage = 'tell'; a.tell = 0.75; a.speed = 0; shimmer(a); }   // Decloak: flash the eye first.
     } else if (a.stage === 'tell') {
       a.tell -= s;
       if (a.tell <= 0) {
-        if (cfg().kiteFire && a.y < canvas.height * 0.6) fireEnemyShot(a.x, a.y + 30, 0, cfg().shotSpeed || 6);
+        if (cfg().kiteFire && a.y < canvas.height * 0.6) beam(a.x, a.y + 36);   // A charged laser, straight down.
         const dx = G.targetX - a.x; a.vx = Math.max(-7, Math.min(7, dx / 30)); a.speed = 6.5; a.stage = 'dive';
       }
     } else if (a.stage === 'dive') {
@@ -194,6 +214,12 @@ export function drawW7Object(a) {
   if (a.shimmer > 0) { a.shimmer -= 1 / 60; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a.shimmer * 2; c.drawImage(L.rim, -w / 2 - L.pad * sx, -h / 2 - L.pad * sx, L.rim.width * sx, L.rim.height * sx); }
   if (a.hitFlashTime > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a.hitFlashTime / 10) * 0.6; c.drawImage(img, -w / 2, -h / 2, w, h); }
   c.restore();
+  // Aiming: a thin red line straight down shows where the beam will fire.
+  if ((a.kind === 'kite' && a.stage === 'tell' && cfg().kiteFire) || a.aimFor > 0) {
+    const k = a.kind === 'kite' ? 1 - a.tell / 0.75 : 1 - a.aimFor / 0.75, x = a.kind === 'kite' ? a.x : a.aimAt;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255, 80, 90, ${0.25 + 0.5 * k})`; c.lineWidth = 1.5 + 2 * k;
+    c.beginPath(); c.moveTo(x, a.y + 36); c.lineTo(x, canvas.height); c.stroke(); c.restore();
+  }
   // A Kite's eye glows red just before it dives.
   if (a.kind === 'kite' && a.stage === 'tell') {
     const k = 1 - a.tell / 0.6;
@@ -233,11 +259,11 @@ export function beginW7(level) {
   G.w7 = l.w7 ? { kind: l.w7, t: 0, prismIn: l.prismEvery ? 5 : 0, ventIn: 2.2, vents: [], found: 0, phase: 'scan', fill: 0, probe: null, probeIn: 1.5, sentry: null } : null;
   G.goalKind = l.goalKind || null;
   G.revealUntil = 0; G.forecastUntil = 0;
-  fx = []; rings = [];
+  fx = []; rings = []; beams = [];
 }
 export function runW7(s) {
   const m = G.w7, l = cfg();
-  drawFx(s); drawRings(s);
+  drawFx(s); drawRings(s); drawBeams(s);
   if (forecast()) drawForecast();
   if (!m) return;
   m.t += s;
@@ -355,7 +381,8 @@ function sentryMove(a, s) {
   a.x = Math.max(80, Math.min(canvas.width - 80, a.x));
   a.y = canvas.height * 0.24 + Math.sin(a.t * 1.3) * 18;
   a.fireIn -= s;
-  if (a.fireIn <= 0) { a.fireIn = 1.6; fireEnemyShot(a.x, a.y + 40, -0.25, 6); fireEnemyShot(a.x, a.y + 40, 0.25, 6); }
+  if (a.fireIn <= 0) { a.fireIn = 2.2; a.aimAt = a.x; a.aimFor = 0.75; }   // Aim, then fire a beam (shown first).
+  if (a.aimFor > 0) { a.aimFor -= s; if (a.aimFor <= 0) beam(a.aimAt, a.y + 44); }
 }
 
 // Forecast (Mark VII): purple lightning traces where everything is about to go.

@@ -2,18 +2,18 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612191200';
-import { canvas, ctx } from './canvas.js?v=202612191200';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612191200';
-import { createExplosion } from './effects.js?v=202612191200';
-import { damageBoss } from './boss.js?v=202612191200';
-import { spawnShards } from './asteroids.js?v=202612191200';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612191200';
-import { POINTS, addScore } from './progress.js?v=202612191200';
-import { maybeDrop } from './powerups.js?v=202612191200';
-import { explodeMine } from './hazards.js?v=202612191200';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612191200';
-import { w7Burst } from './w7.js?v=202612191200';
+import { G } from './state.js?v=202612191300';
+import { canvas, ctx } from './canvas.js?v=202612191300';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612191300';
+import { createExplosion } from './effects.js?v=202612191300';
+import { damageBoss } from './boss.js?v=202612191300';
+import { spawnShards } from './asteroids.js?v=202612191300';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612191300';
+import { POINTS, addScore } from './progress.js?v=202612191300';
+import { maybeDrop } from './powerups.js?v=202612191300';
+import { explodeMine } from './hazards.js?v=202612191300';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612191300';
+import { w7Burst } from './w7.js?v=202612191300';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -61,6 +61,7 @@ export function fireWeapon() {
       color,
       dmg: LASER_DAMAGE[shipMark()] * (shot.extra ? 0.4 : 1) * powerFactor(),   // The spread's extra shots hit bosses softer.
       power: powerFactor(),   // Laser Power upgrade.
+      electric: shipMark() === 7,   // Mark VII Nightjar fires lightning bolts.
     });
   });
   // Twin, Flame Shot and Rockets add to the volley (see boosts.js).
@@ -91,15 +92,51 @@ export function updateLasers(deltaTime) {
         // Flame Shot goes on through, leaving the target burning.
         if (laser.flame) { laser.hitSet.add(asteroid); asteroid.burn = 2; return; }
         if (laser.rocket) rocketBlast(laser);
+        if (laser.electric) chainArc(laser, asteroid);   // Nightjar: an arc jumps to the next enemy.
         hit = true;
       }
     });
     if (laser.rocket && laser.age > 4) return false;
 
     if (hit || laser.y <= 0 || laser.y>canvas.height+30 || laser.x < -20 || laser.x > canvas.width + 20) return false; // Remove laser if off-screen or hit.
-    if (laser.rocket) drawRocket(laser); else if (laser.flame) drawFlameShot(laser); else drawLaser(laser);
+    if (laser.rocket) drawRocket(laser); else if (laser.flame) drawFlameShot(laser); else if (laser.electric) drawBolt(laser); else drawLaser(laser);
     return true;
   });
+  drawArcs(deltaTime);
+}
+
+// Mark VII's lightning: each shot is a short jagged bolt of purple lightning,
+// re-forked every few frames so it crackles as it flies; when one hits, a
+// small arc jumps to the nearest other enemy and zaps it too.
+function zig(x1, y1, x2, y2, jag, seed) {
+  const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 12)), pts = [[x1, y1]];
+  const nx = -(y2 - y1), ny = x2 - x1, L = Math.hypot(nx, ny) || 1;
+  for (let k = 1; k < n; k++) { const r = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453, off = ((r - Math.floor(r)) - 0.5) * jag; pts.push([x1 + (x2 - x1) * k / n + nx / L * off, y1 + (y2 - y1) * k / n + ny / L * off]); }
+  pts.push([x2, y2]);
+  return pts;
+}
+function strokeBolt(pts, a = 1) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const [w, col] of [[12, `rgba(190, 120, 255, ${0.28 * a})`], [5, `rgba(215, 175, 255, ${0.8 * a})`], [1.8, `rgba(255, 255, 255, ${a})`]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBolt(laser) {
+  const vx = laser.vx || 0, vy = laser.vy === undefined ? -laserSpeed : laser.vy, sp = Math.hypot(vx, vy) || 1, len = laser.special ? 70 : 44;
+  const seed = Math.floor(performance.now() / 55) + (laser.x | 0);
+  strokeBolt(zig(laser.x, laser.y, laser.x - vx / sp * len, laser.y - vy / sp * len, 14, seed));
+}
+let arcs = [];
+function chainArc(laser, from) {
+  let best = null, bd = 170;
+  for (const a of G.asteroids) { if (a === from || a.isDestroyed) continue; const d = Math.hypot(a.x - from.x, a.y - from.y); if (d < bd) { bd = d; best = a; } }
+  if (!best) return;
+  arcs.push({ x1: from.x, y1: from.y, x2: best.x, y2: best.y, t: 0.18 });
+  checkLaserHit({ x: best.x, y: best.y, power: 1, dmg: 0, special: false }, best);   // One extra hit (counts and scores as usual).
+}
+function drawArcs(dt) {
+  arcs = arcs.filter((r) => { r.t -= dt / 60; if (r.t <= 0) return false; strokeBolt(zig(r.x1, r.y1, r.x2, r.y2, 26, Math.floor(performance.now() / 40)), Math.min(1, r.t / 0.12)); return true; });
 }
 
 // Draw an individual laser on the canvas: a glowing bolt (a bright white

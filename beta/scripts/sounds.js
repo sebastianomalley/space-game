@@ -1,7 +1,7 @@
 // Every sound file the game plays (level music lives with each level).
 // Short effects use Sfx (fast, from memory); music uses regular <audio>.
 // Every effect and tune here was made for STARHALT, so none needs a credit.
-import { Sfx } from './sfx.js?v=202612191200';
+import { Sfx } from './sfx.js?v=202612191300';
 export const laserSound = new Sfx('assets/sound_fx/laser.wav');
 export const hitSound = new Sfx('assets/sound_fx/hit.wav');
 hitSound.volume = 1.0;
@@ -25,7 +25,7 @@ lifeLostSound.volume = 1.0;
 export const titleMusic = new Audio('assets/sound_fx/ost/title.mp3?v=3');
 titleMusic.loop = true; // Loop during the title screen.
 titleMusic.volume = 0.4;
-queueMicrotask(() => import('./sfx.js?v=202612191200').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
+queueMicrotask(() => import('./sfx.js?v=202612191300').then((m) => { const g = m.gainFor(titleMusic); if (g) g.gain.value = 0; }));
 
 export const gameOverSound = new Audio('assets/sound_fx/game_over.mp3');
 gameOverSound.volume = 0.4;

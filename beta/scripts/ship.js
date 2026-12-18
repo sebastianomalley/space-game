@@ -1,7 +1,7 @@
 // The player's ship: which Mark it is, how big it's drawn, and how it fires.
-import { G } from './state.js?v=202612191200';
+import { G } from './state.js?v=202612191300';
 import { rateFactor, skinFor } from './economy.js';
-import { shipImages } from './art.js?v=202612191200';
+import { shipImages } from './art.js?v=202612191300';
 
 export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI', 'MARK VII'];
 export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest', 'Nightjar: Forecast shows where everything is going'];
@@ -24,7 +24,7 @@ export function shipSize(mark = shipMark()) {
 
 // Time between shots (ms): faster on later Marks and with Rapid Fire.
 export function fireInterval() {
-  const base = { 1: 150, 2: 150, 3: 150, 4: 130, 5: 125, 6: 115, 7: 115 }[shipMark()];
+  const base = { 1: 150, 2: 150, 3: 150, 4: 130, 5: 125, 6: 115, 7: 135 }[shipMark()];
   return (performance.now() < (G.rapidUntil || 0) ? base * 0.5 : base) * rateFactor();   // Fire Rate upgrade.
 }
 
@@ -36,6 +36,7 @@ export function shotPattern() {
   let shots;
   if (m === 1) shots = [{ dx: 0, a: 0 }];
   else if (m === 2) shots = [{ dx: -w * 0.36, a: 0 }, { dx: w * 0.36, a: 0 }];
+  else if (m === 7) shots = [{ dx: -w * 0.16, a: -2 * deg }, { dx: w * 0.16, a: 2 * deg }];   // Nightjar: twin lightning bolts.
   else shots = [{ dx: 0, a: 0 }, { dx: -w * 0.25, a: -5 * deg }, { dx: w * 0.25, a: 5 * deg }]; // A tight triple.
   // Spread Shot power-up (the only way to get the wide fan): two wide shots
   // on each side for a few seconds.
