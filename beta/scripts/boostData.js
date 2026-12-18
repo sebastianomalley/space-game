@@ -6,5 +6,5 @@ export const BOOSTS = {
   rockets: { rgb: '235, 45, 85', label: 'ROCKETS', info: 'Homing missiles for 8 seconds', weight: 14, world: 2 },
   twin: { rgb: '255, 110, 200', label: 'TWIN', info: 'A second ship fights beside you', weight: 10, world: 3 },
   flame: { rgb: '255, 70, 35', label: 'FLAME SHOT', info: 'Burning lasers for 10 seconds', weight: 12, world: 4 },
-  meteor: { rgb: '255, 145, 40', label: 'METEOR STRIKE', info: 'A meteor shower smashes everything', weight: 8, world: 5 },
+  meteor: { rgb: '210, 226, 250', label: 'METEOR STRIKE', info: 'A meteor shower smashes everything', weight: 8, world: 5 },
 };

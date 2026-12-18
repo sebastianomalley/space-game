@@ -26,6 +26,16 @@ export const powerupImages = {
   nova: load('powerups/nova'),
 };
 
+// Newer painted pieces (beta/artwork/pieces). Until one has loaded, the
+// game draws its own version instead.
+const piece = (name) => { const img = new Image(); const src = `/space-game/beta/artwork/pieces/${name}.webp`; retry(img, src); img.src = src; return img; };
+export const pieceImages = {
+  meteor: piece('capsule-meteor'),
+  twin: piece('capsule-twin'),
+  crystal: piece('crystal'),
+  station: piece('station'),
+};
+
 // Boss bodies (painted; the game adds the moving effects on top).
 const loadWebp = (path) => { const img = new Image(); const src = `assets/images/art/${path}.webp`; retry(img, src); img.src = src; return img; };
 export const bossImages = {

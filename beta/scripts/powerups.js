@@ -3,18 +3,18 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { G } from './state.js?v=202612182200';
+import { G } from './state.js?v=202612182300';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612182200';
-import { powerupImages } from './art.js?v=202612182200';
-import { glowSprite, drawGlow } from './sprites.js?v=202612182200';
-import { createExplosion } from './effects.js?v=202612182200';
-import { showLevelText } from './hud.js?v=202612182200';
-import { chime } from './sfx.js?v=202612182200';
-import { flashSound } from './sounds.js?v=202612182200';
-import { addScore } from './progress.js?v=202612182200';
-import { shipSize } from './ship.js?v=202612182200';
+import { canvas, ctx } from './canvas.js?v=202612182300';
+import { powerupImages, pieceImages, ready } from './art.js?v=202612182300';
+import { glowSprite, drawGlow } from './sprites.js?v=202612182300';
+import { createExplosion } from './effects.js?v=202612182300';
+import { showLevelText } from './hud.js?v=202612182300';
+import { chime } from './sfx.js?v=202612182300';
+import { flashSound } from './sounds.js?v=202612182300';
+import { addScore } from './progress.js?v=202612182300';
+import { shipSize } from './ship.js?v=202612182300';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
@@ -29,6 +29,7 @@ export const POWERUPS = {
 // The capsule picture for any kind (the newer ones are drawn, not loaded).
 let drawnIcons = null;
 function icon(kind) {
+  if (ready(pieceImages[kind])) return pieceImages[kind];   // Painted capsule.
   if (BOOSTS[kind]) return (drawnIcons ??= boostIcons())[kind];
   const img = powerupImages[kind];
   return img && img.complete && img.naturalWidth ? img : null;
@@ -151,7 +152,7 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-import {collision} from '/space-game/beta/plasma.js?v=202612182200';
+import {collision} from '/space-game/beta/plasma.js?v=202612182300';
 export function shieldBlocks(obj) {
   if (!G.shield) return false;
   collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');

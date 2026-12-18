@@ -39,7 +39,7 @@ to Claude to check in the game before making the rest.
 - **Skies:** the game zooms each sky slightly and crops it to the screen
   (iPhone shows about the middle 70% of the width), slides it slowly down
   during the level, darkens the top edge behind the score bar, and adds
-  drifting star dust. Keep the subject **between 13% and 40% from the top**
+  drifting star dust. Keep the subject **between 20% and 45% from the top** (higher sits behind the score bar)
   and **inside the middle 70% of the width**; nothing important in the outer
   edges. Delivered as PNG; Claude converts them for the game.
 - **Ship skins:** must match `mk1.png` exactly: same 294 × 373 canvas, same

@@ -1,9 +1,9 @@
-import { MODE } from './mode.js?v=202612182200'
+import { MODE } from './mode.js?v=202612182300'
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612182200';
-import { canvas, ctx } from './canvas.js?v=202612182200';
+import { G } from './state.js?v=202612182300';
+import { canvas, ctx } from './canvas.js?v=202612182300';
 
 // Saved under the game's old name on purpose, so players keep their scores.
 const campaign = new URLSearchParams(location.search).has('campaign');

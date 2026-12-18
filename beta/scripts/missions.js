@@ -1,15 +1,15 @@
-import {shipImages,art} from './art.js?v=202612182200'
-import {bubble,engines} from '/space-game/beta/plasma.js?v=202612182200'
-import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612182200'
+import {shipImages,art,pieceImages,ready} from './art.js?v=202612182300'
+import {bubble,engines} from '/space-game/beta/plasma.js?v=202612182300'
+import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612182300'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612182200'
-import {unlock} from './gamecenter.js?v=202612182200'
-import {canvas,ctx as c} from './canvas.js?v=202612182200'
-import {chime} from './sfx.js?v=202612182200'
-import {addScore,saveArtifact} from './progress.js?v=202612182200'
+import {G} from './state.js?v=202612182300'
+import {unlock} from './gamecenter.js?v=202612182300'
+import {canvas,ctx as c} from './canvas.js?v=202612182300'
+import {chime} from './sfx.js?v=202612182300'
+import {addScore,saveArtifact} from './progress.js?v=202612182300'
 import {notePoints} from './economy.js'
-import {drawGoal,drawMeter} from './hud.js?v=202612182200'
-import {createExplosion} from './effects.js?v=202612182200'
+import {drawGoal,drawMeter} from './hud.js?v=202612182300'
+import {createExplosion} from './effects.js?v=202612182300'
 import {dialTop} from './signatures.js'
 const tau=2*Math.PI
 export function beginMission(level,endless){
@@ -48,6 +48,9 @@ function iceCrystal(x,y,t,seed=0){
  c.setLineDash([r*.5,r*.32]);c.lineDashOffset=-t*40
  c.beginPath();c.arc(0,0,r*1.08,0,tau);c.stroke();c.setLineDash([])
  c.globalAlpha=1
+ if(ready(pieceImages.crystal)){    // The painted gem.
+  const S=r*2.15;c.save();c.rotate(.1*Math.sin(t*1.3+seed));c.drawImage(pieceImages.crystal,-S/2,-S/2,S,S);c.restore()
+ }else{
  c.save();c.rotate(.1*Math.sin(t*1.3+seed));c.translate(0,r*.55)
  // Three prisms from one point, each face a shifting rainbow color.
  for(const [a,L,W,k] of [[-.55,.95,.2,0],[.5,.85,.19,1],[.06,1.4,.27,2]]){
@@ -63,6 +66,7 @@ function iceCrystal(x,y,t,seed=0){
   c.restore()
  }
  c.restore()
+ }
  for(let i=0;i<4;i++){              // Sparkles that blink around it.
   const k=Math.pow(Math.max(0,Math.sin(t*2.6+i*1.7+seed)),6),s=3+9*k,a=i*1.57+seed
   c.save();c.translate(Math.cos(a)*r*.95,Math.sin(a)*r*.95-r*.2);c.globalAlpha=k;c.fillStyle='#fff'
@@ -177,6 +181,9 @@ function station(x,y,m){
  const halo=c.createRadialGradient(0,0,0,0,0,140)
  halo.addColorStop(0,hurt?'#ff3c5070':'#6fdcff38');halo.addColorStop(1,'#6fdcff00')
  c.fillStyle=halo;c.fillRect(-140,-140,280,280)
+ const painted=ready(pieceImages.station)
+ if(painted)c.drawImage(pieceImages.station,-125,-62.5,250,125)   // The painted station (hub at the center).
+ else{
  // Truss.
  const truss=c.createLinearGradient(0,-5,0,5);truss.addColorStop(0,'#e3e9f2');truss.addColorStop(1,'#6a7484')
  c.fillStyle=truss;c.fillRect(-118,-4,236,8)
@@ -203,14 +210,17 @@ function station(x,y,m){
  for(let i=0;i<6;i++){const a=i*tau/6;c.beginPath();c.arc(Math.cos(a)*11,Math.sin(a)*11,2.4,0,tau);c.fill()}
  c.shadowBlur=0
  c.fillStyle='#c9d3e2';c.fillRect(-2,-40,4,22)    // Antenna.
- const blink=Math.floor(t*2)%2
- c.fillStyle=blink?'#ff4b4b':'#5bff8a';c.beginPath();c.arc(0,-42,3.5,0,tau);c.fill()
- for(const sd of [-1,1]){c.fillStyle=blink?'#5bff8a':'#ff4b4b';c.beginPath();c.arc(sd*118,0,3,0,tau);c.fill()}
+ }
+ const blink=Math.floor(t*2)%2,tip=painted?-44:-42,wing=painted?121:118   // Blinking lights (antenna tip, wing tips).
+ c.shadowBlur=8
+ c.shadowColor=c.fillStyle=blink?'#ff4b4b':'#5bff8a';c.beginPath();c.arc(0,tip,3.5,0,tau);c.fill()
+ for(const sd of [-1,1]){c.shadowColor=c.fillStyle=blink?'#5bff8a':'#ff4b4b';c.beginPath();c.arc(sd*wing,0,3,0,tau);c.fill()}
+ c.shadowBlur=0
  if(hurt){c.globalAlpha=hurt*.5;c.fillStyle='#ff2840';c.globalCompositeOperation='lighter';c.beginPath();c.arc(0,0,60,0,tau);c.fill()}
  c.restore()
  // Hull bar under it: green when whole, yellow, then red.
  const r=Math.max(0,m.integrity)/3,cols=r>.67?['#57ff9a','#22d47a']:r>.34?['#ffe066','#ffab2e']:['#ff7a59','#ff3b5c']
- drawMeter(x,y+48,150,12,r,cols,r>.34?'120, 255, 170':'255, 90, 100',r<=.34)
+ drawMeter(x,y+(ready(pieceImages.station)?56:48),150,12,r,cols,r>.34?'120, 255, 170':'255, 90, 100',r<=.34)
  if(t<6){                               // A label at the start.
   c.save();c.globalAlpha=Math.min(1,t*3,(6-t)/1.2)
   c.font='600 18px system-ui, sans-serif';c.textAlign='center';c.letterSpacing='4px'

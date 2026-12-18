@@ -14,7 +14,9 @@ export const SKY_PACKS = [
 // unlocked by beating that world's boss. Add files as artwork/alt/<n>.webp
 // (n = 1-30: 1-5 are World 1, 6-10 World 2, ...) and list them here, e.g.
 // { n: 1, name: 'Aurora Veil' }. Empty until the art arrives: nothing shows.
-export const NEW_WORLD_SKIES = [];
+export const NEW_WORLD_SKIES = [
+  { n: 1, name: 'Earthrise' },
+];
 export const WORLD_PACKS = [
   { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: '5 new levels, a new boss and new skies', price: '$2.99', ready: false },
 ];
