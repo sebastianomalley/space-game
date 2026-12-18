@@ -1,13 +1,14 @@
-import {shipImages,art} from './art.js?v=202612171700'
-import {bubble,engines} from '/space-game/beta/plasma.js?v=202612171700'
-import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612171700'
+import {shipImages,art} from './art.js?v=202612172000'
+import {bubble,engines} from '/space-game/beta/plasma.js?v=202612172000'
+import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612172000'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612171700'
-import {canvas,ctx as c} from './canvas.js?v=202612171700'
-import {chime} from './sfx.js?v=202612171700'
-import {addScore,saveArtifact} from './progress.js?v=202612171700'
+import {G} from './state.js?v=202612172000'
+import {canvas,ctx as c} from './canvas.js?v=202612172000'
+import {chime} from './sfx.js?v=202612172000'
+import {addScore,saveArtifact} from './progress.js?v=202612172000'
 import {notePoints} from './economy.js'
-import {drawGoal} from './hud.js?v=202612171700'
+import {drawGoal} from './hud.js?v=202612172000'
+import {dialTop} from './signatures.js'
 const tau=2*Math.PI
 export function beginMission(level,endless){
  const def=atlas.find(a=>a.level===level)
@@ -28,39 +29,43 @@ function label(text,x,y,size,color='#fff'){
 // World 4 pickup: a small cluster of ice crystals, catching the light.
 function path(pts){c.beginPath();for(const q of pts)c.lineTo(...q);c.closePath()}
 function iceCrystal(x,y,t,seed=0){
- // A pickup, not a rock: the ice rocks in this world tumble and drift; a
- // crystal floats upright inside a glowing ring that pings outward, with a
- // bright light at its heart, so it reads as "collect me" at a glance.
- const r=36
+ // A treasure, not a rock: the ice rocks here are pale blue and tumble; a
+ // crystal is a rainbow-shimmering gem standing upright inside a turning
+ // gold ring that pings outward, with sparkles around it.
+ const r=36,hue=(t*60+seed*47)%360
  c.save();c.translate(x,y+3*Math.sin(t*2.2+seed))
  const g=c.createRadialGradient(0,0,0,0,0,r*2)
- g.addColorStop(0,'#e8fdffb0');g.addColorStop(.35,'#6fe6ff55');g.addColorStop(1,'#6fe6ff00')
+ g.addColorStop(0,'#fff6d8b0');g.addColorStop(.35,`hsla(${hue},100%,70%,.35)`);g.addColorStop(1,'#ffd66e00')
  c.fillStyle=g;c.fillRect(-r*2,-r*2,r*4,r*4)
- for(let i=0;i<2;i++){            // Pings.
+ for(let i=0;i<2;i++){            // Gold pings.
   const f=(t*.7+i*.5+seed*.13)%1
-  c.globalAlpha=(1-f)*.8;c.lineWidth=3*(1-f)+1;c.strokeStyle='#bdf6ff'
+  c.globalAlpha=(1-f)*.85;c.lineWidth=3*(1-f)+1;c.strokeStyle='#ffe08a'
   c.beginPath();c.arc(0,0,r*(1.05+f*.9),0,tau);c.stroke()
  }
- c.globalAlpha=.9;c.lineWidth=2.5;c.strokeStyle='#e9fdff'   // A ring of light turning around it.
+ c.globalAlpha=.95;c.lineWidth=2.5;c.strokeStyle='#ffd66e'   // A gold ring turning around it.
  c.setLineDash([r*.5,r*.32]);c.lineDashOffset=-t*40
  c.beginPath();c.arc(0,0,r*1.08,0,tau);c.stroke();c.setLineDash([])
  c.globalAlpha=1
- c.rotate(.14*Math.sin(t*1.3+seed));c.translate(0,r*.55)
- // Three ice prisms growing from one point: two short ones fanned out, a tall one in front.
- for(const [a,L,W] of [[-.55,.95,.2],[.5,.85,.19],[.06,1.4,.27]]){
+ c.save();c.rotate(.1*Math.sin(t*1.3+seed));c.translate(0,r*.55)
+ // Three prisms from one point, each face a shifting rainbow color.
+ for(const [a,L,W,k] of [[-.55,.95,.2,0],[.5,.85,.19,1],[.06,1.4,.27,2]]){
   c.save();c.rotate(a);c.scale(r,r)
-  const lit=c.createLinearGradient(-W,0,0,0);lit.addColorStop(0,'#ffffff');lit.addColorStop(1,'#a6f0ff')
+  const h=(hue+k*70)%360
+  const lit=c.createLinearGradient(-W,0,0,-L);lit.addColorStop(0,'#ffffff');lit.addColorStop(1,`hsl(${h},100%,80%)`)
   path([[0,0],[-W,-W*.4],[-W,-L+W],[0,-L]]);c.fillStyle=lit;c.fill()
-  const shade=c.createLinearGradient(0,0,W,0);shade.addColorStop(0,'#62d4f7');shade.addColorStop(1,'#2a7fc4')
+  const shade=c.createLinearGradient(0,0,W,-L);shade.addColorStop(0,`hsl(${(h+60)%360},95%,62%)`);shade.addColorStop(1,`hsl(${(h+130)%360},85%,45%)`)
   path([[0,0],[W,-W*.4],[W,-L+W],[0,-L]]);c.fillStyle=shade;c.fill()
   path([[0,0],[-W,-W*.4],[-W,-L+W],[0,-L],[W,-L+W],[W,-W*.4]])
-  c.lineWidth=.045;c.strokeStyle='#f0feff';c.stroke()
-  c.beginPath();c.moveTo(0,-L);c.lineTo(0,0);c.lineWidth=.03;c.strokeStyle='#ffffffc0';c.stroke()
+  c.lineWidth=.045;c.strokeStyle='#fffdf0';c.stroke()
+  c.beginPath();c.moveTo(0,-L);c.lineTo(0,0);c.lineWidth=.03;c.strokeStyle='#ffffffd0';c.stroke()
   c.restore()
  }
- const k=Math.pow(.5+.5*Math.sin(t*3.1+seed),3),s=4+10*k
- c.translate(r*.12,-r*1.38);c.globalAlpha=.4+.6*k;c.fillStyle='#fff'
- path([[0,-s],[s*.18,-s*.18],[s,0],[s*.18,s*.18],[0,s],[-s*.18,s*.18],[-s,0],[-s*.18,-s*.18]]);c.fill()
+ c.restore()
+ for(let i=0;i<4;i++){              // Sparkles that blink around it.
+  const k=Math.pow(Math.max(0,Math.sin(t*2.6+i*1.7+seed)),6),s=3+9*k,a=i*1.57+seed
+  c.save();c.translate(Math.cos(a)*r*.95,Math.sin(a)*r*.95-r*.2);c.globalAlpha=k;c.fillStyle='#fff'
+  path([[0,-s],[s*.18,-s*.18],[s,0],[s*.18,s*.18],[0,s],[-s*.18,s*.18],[-s,0],[-s*.18,-s*.18]]);c.fill();c.restore()
+ }
  c.restore()
 }
 // World 6 pickup: a signal beacon, pinging, with two little orbit rings.
@@ -159,12 +164,35 @@ function pickup(m,o){
  }else label('SOS',0,0,28,'#9efbff')
  c.restore()
 }
-function station(x,y){
+// World 3: the station you're defending. A glowing shield dome over it shows
+// how much hull is left (three segments; one goes dark for each hit), and a
+// small STATION tag floats above it at the start so it's clear what it is.
+function station(x,y,m){
+ const t=m.time||0,hurt=Math.max(0,(m.hurtAt??-9)+.6-t)/.6
+ c.save()
+ const halo=c.createRadialGradient(x,y,0,x,y,150)
+ halo.addColorStop(0,hurt?'#ff506055':'#6fdcff40');halo.addColorStop(1,'#6fdcff00')
+ c.fillStyle=halo;c.fillRect(x-150,y-150,300,300)
+ for(let i=0;i<3;i++){                 // The dome, in three segments.
+  const a0=Math.PI*(1.04+i*.31),a1=a0+.27,on=i<m.integrity
+  c.beginPath();c.arc(x,y+18,112,a0,a1)
+  c.lineWidth=on?6:3;c.lineCap='round'
+  c.strokeStyle=on?(hurt?'#ffd0d6':'#8fe8ff'):'#ff4a5e55'
+  c.shadowColor=on?'#4fd8ff':'transparent';c.shadowBlur=on?14:0;c.stroke()
+ }
+ c.shadowBlur=0
  c.fillStyle='#79cfff';c.fillRect(x-85,y-3,170,6)
  for(const s of [-1,1])for(let i=0;i<3;i++){
   const left=x+s*(38+19*i)-8;c.fillStyle='#184591';c.fillRect(left,y-18,16,36);c.strokeStyle='#8bddff';c.lineWidth=2;c.strokeRect(left,y-18,16,36)
  }
- circle(x,y,26,'#8299bb','#fff');circle(x,y,16,'#182963','#82eaff')
+ circle(x,y,26,'#8299bb','#fff');circle(x,y,16,hurt?'#6b1424':'#182963',hurt?'#ff8a96':'#82eaff')
+ if(t<6){                               // "STATION" tag at the start.
+  c.globalAlpha=Math.min(1,t*3,(6-t)/1.2)
+  c.font='600 20px system-ui, sans-serif';c.textAlign='center';c.letterSpacing='4px'
+  c.shadowColor='#000';c.shadowBlur=8;c.fillStyle='#bff3ff'
+  c.fillText('STATION',x,y-128);c.letterSpacing='0px'
+ }
+ c.restore()
 }
 function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
@@ -347,7 +375,9 @@ function escort(m,dt,W,top,span){
 export function runMission(dt){
  const m=G.mission
  if(!m||G.levelAdvancing||G.wreck||G.storyActive)return
- const W=canvas.width,H=canvas.height,k=m.world,top=Math.min(240,H*.3),floor=H-112,span=floor-top
+ const W=canvas.width,H=canvas.height,k=m.world,top=Math.min(240,H*.3)
+ // The station sits above the ability dial, so the two never overlap.
+ const floor=k===3?Math.min(H-112,dialTop()-70):H-112,span=floor-top
  const dist=(x,y)=>Math.hypot(G.targetX-x,G.targetY-y)
  m.time+=dt;m.wait-=dt;m.flash=Math.max(0,(m.flash||0)-dt)
  c.save()
@@ -361,7 +391,7 @@ export function runMission(dt){
    if(k===6){o.angle=m.serial*2.4}
    m.objects.push(o);m.wait=[0,2.6,3,2.4,2,0,2.8][k]
   }
-  if(k===3)station(W*.5,floor)
+  if(k===3)station(W*.5,floor,m)
   for(const o of m.objects){
    o.t+=dt
    if(k===1||k===4){
@@ -416,7 +446,7 @@ export function runMission(dt){
     threat(o,W*.5,floor)
     const ix=G.laserPositions.findIndex(l=>Math.hypot(l.x-o.x,l.y-o.y)<55)
     if(dt&&ix>=0){G.laserPositions.splice(ix,1);pass(m,o)}
-    else if(f>=1){o.done=true;m.integrity--;if(m.integrity<=0){reset(m,'Station lost · Retry');break}}
+    else if(f>=1){o.done=true;m.integrity--;m.hurtAt=m.time;if(m.integrity<=0){reset(m,'Station lost · Retry');break}}
    }else{
     // Falling in: slow at first, faster and smaller near the black hole.
     const center=G.well||{x:W/2,y:H*.4},f=Math.min(1,o.t/5.6),e=Math.pow(f,2.2)

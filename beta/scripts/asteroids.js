@@ -1,21 +1,21 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius} from './ship.js?v=202612171700';
-import {collision} from '/space-game/beta/plasma.js?v=202612171700';
+import {shieldRadius} from './ship.js?v=202612172000';
+import {collision} from '/space-game/beta/plasma.js?v=202612172000';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612171700';
-import { canvas, ctx } from './canvas.js?v=202612171700';
-import { targetRadius } from './config.js?v=202612171700';
-import { asteroidImages, satelliteImage } from './images.js?v=202612171700';
-import { flashTarget, loseLife } from './player.js?v=202612171700';
+import { G } from './state.js?v=202612172000';
+import { canvas, ctx } from './canvas.js?v=202612172000';
+import { targetRadius } from './config.js?v=202612172000';
+import { asteroidImages, satelliteImage } from './images.js?v=202612172000';
+import { flashTarget, loseLife } from './player.js?v=202612172000';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612171700';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612171700';
-import { hurtEffect } from './effects.js?v=202612171700';
-import { art } from './art.js?v=202612171700';
-import { createExplosion } from './effects.js?v=202612171700';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612171700';
-import { shieldBlocks } from './powerups.js?v=202612171700';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612171700';
+import { rocketHitSound } from './sounds.js?v=202612172000';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612172000';
+import { hurtEffect } from './effects.js?v=202612172000';
+import { art } from './art.js?v=202612172000';
+import { createExplosion } from './effects.js?v=202612172000';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612172000';
+import { shieldBlocks } from './powerups.js?v=202612172000';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612172000';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -100,7 +100,7 @@ export function spawnShards(parent) {
       kind: 'shard', x: parent.x, y: parent.y, radius,
       vx: (i - 1) * (2 + Math.random() * 1.5),
       speed: parent.speed + 2 + Math.random() * 2,
-      maxHits: 2, rotationSpeed: 0.02,
+      maxHits: 1, rotationSpeed: 0.02,   // One hit, like the pieces of any rock.
       image: ice ? art.ice : art.fragments[i % art.fragments.length],
     });
   }

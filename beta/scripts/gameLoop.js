@@ -3,39 +3,39 @@ import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission,drawLate} from './missions.js'
-import {signatureHUD,dialTop} from './signatures.js'
+import {signatureHUD} from './signatures.js'
 import {drawLoss} from './destruction.js';
-import {shieldRadius} from './ship.js?v=202612171700';
-import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612171700';
+import {shieldRadius} from './ship.js?v=202612172000';
+import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612172000';
 // The main loop that runs every frame during play.
-import { levelOpen } from './edition.js?v=202612171700';
-import { MODE } from './mode.js?v=202612171700';
-import { nextWave, finishSingle } from './runs.js?v=202612171700';
-import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612171700';
-import { endFreeGame, gameOver } from './screens.js?v=202612171700';
-import { G } from './state.js?v=202612171700';
-import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612171700';
-import { arcadeText } from './titleScreen.js?v=202612171700';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612171700';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612171700';
-import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612171700';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612171700';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612171700';
-import { loadLevel } from './levels.js?v=202612171700';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612171700';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612171700';
-import { displayVictoryScreen } from './screens.js?v=202612171700';
-import { drawTitleScreen } from './titleScreen.js?v=202612171700';
-import { updateHazards } from './hazards.js?v=202612171700';
-import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612171700';
-import { addScore, drawPopups } from './progress.js?v=202612171700';
-import { drawStory } from './story.js?v=202612171700';
-import { spawnIceWave } from './asteroids.js?v=202612171700';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612171700';
-import { drawCelebration } from './celebrate.js?v=202612171700';
-import { checkLevelMusic } from './levels.js?v=202612171700';
-import { audioState, musicLevel } from './sfx.js?v=202612171700';
-import { updateLasers } from './weapons.js?v=202612171700';
+import { levelOpen } from './edition.js?v=202612172000';
+import { MODE } from './mode.js?v=202612172000';
+import { nextWave, finishSingle } from './runs.js?v=202612172000';
+import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612172000';
+import { endFreeGame, gameOver } from './screens.js?v=202612172000';
+import { G } from './state.js?v=202612172000';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612172000';
+import { arcadeText } from './titleScreen.js?v=202612172000';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612172000';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612172000';
+import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612172000';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612172000';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612172000';
+import { loadLevel } from './levels.js?v=202612172000';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612172000';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612172000';
+import { displayVictoryScreen } from './screens.js?v=202612172000';
+import { drawTitleScreen } from './titleScreen.js?v=202612172000';
+import { updateHazards } from './hazards.js?v=202612172000';
+import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612172000';
+import { addScore, drawPopups } from './progress.js?v=202612172000';
+import { drawStory } from './story.js?v=202612172000';
+import { spawnIceWave } from './asteroids.js?v=202612172000';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612172000';
+import { drawCelebration } from './celebrate.js?v=202612172000';
+import { checkLevelMusic } from './levels.js?v=202612172000';
+import { audioState, musicLevel } from './sfx.js?v=202612172000';
+import { updateLasers } from './weapons.js?v=202612172000';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.
@@ -75,38 +75,43 @@ function drawFps(t) {
 // One frame of the game. If anything in a frame goes wrong, the game keeps
 // running (the next frame still comes) instead of freezing on screen, and on
 // the beta the error is shown small in the corner so it can be reported.
-// A one-time tip near the bottom of the screen (fades out at the end).
+// A short note (a medal, Stardust earned, a find): shown in the middle of
+// the screen, in the same style as the level's subtitle, where it can be
+// read while you watch what's coming. No box, so nothing is covered.
 function drawTip() {
   const t = G.tip;
   if (!t || G.paused || G.celebration || G.storyActive) return;
   const left = t.until - performance.now();
   if (left <= 0) { G.tip = null; return; }
-  // A small glass capsule (like the score box) that rises in and fades out.
   const now = performance.now();
   t.shownAt ??= now;
-  const enter = Math.min(1, (now - t.shownAt) / 220), ease = 1 - (1 - enter) ** 3;
-  const W = canvas.width, size = Math.round(Math.min(20, W / 38));
+  const enter = Math.min(1, (now - t.shownAt) / 260), ease = 1 - (1 - enter) ** 3;
+  const W = canvas.width, H = canvas.height;
+  let size = Math.round(Math.min(30, W / 24));
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / 500) * ease;
-  ctx.font = `${size}px "Starhalt Bold", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.letterSpacing = Math.round(size * 0.06) + 'px';
   const text = t.text.toUpperCase();
-  const tw = Math.min(ctx.measureText(text).width, W * 0.8);
-  const w = Math.round(tw + size * 3), h = Math.round(size * 2);
-  // Just above the ability dial (which sits higher on boss fights).
-  const x = Math.round(W / 2 - w / 2), y = Math.round(Math.min(canvas.height - h - 40, dialTop() - h - 18) + (1 - ease) * 12);
-  // See-through glass, like the score box: the game shows through.
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
-  ctx.fillStyle = 'rgba(6, 12, 32, 0.42)'; ctx.fill();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(111, 220, 255, 0.55)'; ctx.stroke();
-  ctx.fillStyle = '#ffd66e';
-  for (const ex of [x + h * 0.55, x + w - h * 0.55]) {
-    ctx.save(); ctx.translate(ex, y + h / 2); ctx.rotate(Math.PI / 4); ctx.fillRect(-3, -3, 6, 6); ctx.restore();
+  const font = () => { ctx.font = `${size}px "Starhalt Bold", sans-serif`; ctx.letterSpacing = Math.round(size * 0.12) + 'px'; };
+  font();
+  while (ctx.measureText(text).width > W * 0.78 && size > 14) { size -= 1; font(); }
+  // Above the level title while it shows; otherwise a little higher than
+  // the middle, clear of the ship.
+  const y = Math.round(H * (G.levelTextDisplayTime > 0 ? 0.3 : 0.36) - (1 - ease) * 10);
+  const half = ctx.measureText(text).width / 2;
+  ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.22; ctx.strokeStyle = 'rgba(2, 6, 22, 0.85)';
+  ctx.strokeText(text, W / 2, y);
+  ctx.shadowColor = '#ffcf5a'; ctx.shadowBlur = size * 0.5; ctx.fillStyle = '#fff3cf';
+  ctx.fillText(text, W / 2, y);
+  ctx.shadowBlur = 0; ctx.letterSpacing = '0px';
+  for (const side of [-1, 1]) {   // Gold diamonds with fading lines, like the subtitle.
+    ctx.save(); ctx.translate(W / 2 + side * (half + size * 0.8), y);
+    const line = ctx.createLinearGradient(0, 0, side * size * 2.2, 0);
+    line.addColorStop(0, '#ffd66e'); line.addColorStop(1, '#ffd66e00');
+    ctx.fillStyle = line; ctx.fillRect(side > 0 ? size * 0.35 : -size * 2.55, -1.5, size * 2.2, 3);
+    ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd66e'; ctx.fillRect(-size * 0.12, -size * 0.12, size * 0.24, size * 0.24);
+    ctx.restore();
   }
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.9)'; ctx.shadowBlur = 6;
-  ctx.fillStyle = '#e6f8ff';
-  ctx.fillText(text, Math.round(W / 2), y + h / 2 + 1, W * 0.8);
   ctx.restore();
 }
 

@@ -2,17 +2,17 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612171700';
-import { canvas, ctx } from './canvas.js?v=202612171700';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612171700';
-import { createExplosion } from './effects.js?v=202612171700';
-import { damageBoss } from './boss.js?v=202612171700';
-import { spawnShards } from './asteroids.js?v=202612171700';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612171700';
-import { POINTS, addScore } from './progress.js?v=202612171700';
-import { maybeDrop } from './powerups.js?v=202612171700';
-import { explodeMine } from './hazards.js?v=202612171700';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612171700';
+import { G } from './state.js?v=202612172000';
+import { canvas, ctx } from './canvas.js?v=202612172000';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612172000';
+import { createExplosion } from './effects.js?v=202612172000';
+import { damageBoss } from './boss.js?v=202612172000';
+import { spawnShards } from './asteroids.js?v=202612172000';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612172000';
+import { POINTS, addScore } from './progress.js?v=202612172000';
+import { maybeDrop } from './powerups.js?v=202612172000';
+import { explodeMine } from './hazards.js?v=202612172000';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612172000';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -79,6 +79,7 @@ export function updateLasers(deltaTime) {
       const v=Math.min(laserSpeed,Math.hypot(dx,dy)/Math.max(.01,deltaTime))
       const angle=Math.atan2(dy,dx);laser.vx=v*Math.cos(angle);laser.vy=v*Math.sin(angle)
     }
+    laser.px = laser.x; laser.py = laser.y;   // Where it was (hits are checked along the whole step).
     laser.x += (laser.vx || 0) * deltaTime;
     laser.y += (laser.vy === undefined ? -laserSpeed : laser.vy) * deltaTime;
     let hit = false;
@@ -115,7 +116,18 @@ export function drawLaser(laser) {
 
 // Check laser hit (collision with asteroid).
 export function checkLaserHit(laser, asteroid) {
-  const hit = Math.hypot(asteroid.x - laser.x, asteroid.y - laser.y) < asteroid.radius;
+  // Checked along the laser's whole path this frame, so small, fast pieces
+  // (shards from a split rock or an ice chunk) can't slip between frames.
+  // Small pieces also get a slightly bigger target than they look.
+  const r = asteroid.kind === 'shard' ? Math.max(asteroid.radius, 20) : asteroid.radius;
+  let d;
+  if (laser.px === undefined) d = Math.hypot(asteroid.x - laser.x, asteroid.y - laser.y);
+  else {
+    const sx = laser.x - laser.px, sy = laser.y - laser.py, L = sx * sx + sy * sy || 1;
+    const u = Math.max(0, Math.min(1, ((asteroid.x - laser.px) * sx + (asteroid.y - laser.py) * sy) / L));
+    d = Math.hypot(asteroid.x - (laser.px + sx * u), asteroid.y - (laser.py + sy * u));
+  }
+  const hit = d < r;
 
   if (hit) {
     // Asteroid, satellite, comet or shard (bosses are handled in boss.js).
