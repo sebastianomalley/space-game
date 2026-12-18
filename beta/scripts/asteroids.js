@@ -1,22 +1,22 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612191700';
-import {collision} from '/space-game/beta/plasma.js?v=202612191700';
+import {shieldRadius, shipSize} from './ship.js?v=202612191800';
+import {collision} from '/space-game/beta/plasma.js?v=202612191800';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612191700';
-import { canvas, ctx } from './canvas.js?v=202612191700';
-import { targetRadius } from './config.js?v=202612191700';
-import { asteroidImages, satelliteImage } from './images.js?v=202612191700';
-import { flashTarget, loseLife } from './player.js?v=202612191700';
+import { G } from './state.js?v=202612191800';
+import { canvas, ctx } from './canvas.js?v=202612191800';
+import { targetRadius } from './config.js?v=202612191800';
+import { asteroidImages, satelliteImage } from './images.js?v=202612191800';
+import { flashTarget, loseLife } from './player.js?v=202612191800';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612191700';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191700';
-import { hurtEffect } from './effects.js?v=202612191700';
-import { art, pieceImages, ready } from './art.js?v=202612191700';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612191700';
-import { createExplosion } from './effects.js?v=202612191700';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612191700';
-import { shieldBlocks } from './powerups.js?v=202612191700';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612191700';
+import { rocketHitSound } from './sounds.js?v=202612191800';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191800';
+import { hurtEffect } from './effects.js?v=202612191800';
+import { art, pieceImages, ready } from './art.js?v=202612191800';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612191800';
+import { createExplosion } from './effects.js?v=202612191800';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612191800';
+import { shieldBlocks } from './powerups.js?v=202612191800';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612191800';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);

@@ -7,14 +7,14 @@ import {showGalleryReward} from './galleryReward.js'
 // Each world has its own look: one font throughout so it all feels like one
 // game, but its own colors and a background touch (frost for the ice, gas
 // for the nebula, and so on).
-import { G } from './state.js?v=202612191700';
-import { canvas, ctx } from './canvas.js?v=202612191700';
-import { worlds } from './levels/index.js?v=202612191700';
-import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612191700';
-import {jump} from '/space-game/beta/plasma.js?v=202612191700';
-import { shipSize, MARK_NAMES, MARK_PERKS } from './ship.js?v=202612191700';
-import { glowSprite, drawGlow } from './sprites.js?v=202612191700';
-import { arrival } from './sfx.js?v=202612191700';
+import { G } from './state.js?v=202612191800';
+import { canvas, ctx } from './canvas.js?v=202612191800';
+import { worlds } from './levels/index.js?v=202612191800';
+import { shipImages, fxImages, drawFx, ready } from './art.js?v=202612191800';
+import {jump} from '/space-game/beta/plasma.js?v=202612191800';
+import { shipSize, MARK_NAMES, MARK_PERKS } from './ship.js?v=202612191800';
+import { glowSprite, drawGlow } from './sprites.js?v=202612191800';
+import { arrival } from './sfx.js?v=202612191800';
 
 // Colors per world: title gradient, accent (prompt and labels).
 const THEMES = {

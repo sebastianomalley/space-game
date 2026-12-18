@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612191700';
-import { canvas, ctx } from './canvas.js?v=202612191700';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191700';
-import { backgroundImage } from './images.js?v=202612191700';
+import { G } from './state.js?v=202612191800';
+import { canvas, ctx } from './canvas.js?v=202612191800';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191800';
+import { backgroundImage } from './images.js?v=202612191800';
 
 // ===========================
 // Explosion Effects
@@ -104,8 +104,8 @@ export function drawContain(img) {
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
 import {sky} from './sky.js';
-import { motionSky, drawMotion, behindSubject } from './skymotion.js?v=202612191700';
-import { skyLife, skyTiltFor } from './skylife.js?v=202612191700';
+import { motionSky, drawMotion, behindSubject } from './skymotion.js?v=202612191800';
+import { skyLife, skyTiltFor } from './skylife.js?v=202612191800';
 const dust = [];
 import {atmosphere} from './weather.js'
 let weatherTime=0
@@ -140,7 +140,7 @@ export function drawBackground() {
     const y = -ey * from * (1 - glide);
     const moving = motionSky(img);         // A moving sky: its empty background, with the subject gliding over it.
     ctx.drawImage(moving || img, x, y, w, h);
-    if (moving) drawMotion(ctx, W, H, G.paused ? 0 : dt);
+    if (moving) drawMotion(ctx, W, H, G.paused ? 0 : dt, x, y, w, h);
     if(!G.paused)weatherTime+=dt/1000
     if (!moving) atmosphere(ctx,img,x,y,w,h,weatherTime)
     if (!moving) skyLife(ctx,img,x,y,w,h,G.paused?0:dt)   // Moving fire on "action" skies.
