@@ -1,6 +1,6 @@
 // Daily missions (three new ones each day) and the Season Pass (30 tiers of
 // rewards, a free row for everyone and a premium row with the Season Pass).
-import { G } from './state.js?v=202612190100';
+import { G } from './state.js?v=202612190200';
 import { wallet, saveWallet, onWallet, has, addDust, addCrystals, SKINS, STYLES } from './economy.js';
 
 // ---------------------------------------------------------------------------
@@ -110,6 +110,9 @@ export const todayISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth
 export function currentSeason(day = todayISO()) {
   return SEASONS.find((s) => s.start <= day && day <= s.end) || (day < SEASONS[0].start ? SEASONS[0] : SEASONS[SEASONS.length - 1]);
 }
+// After the last season on the calendar (until new ones are added): no
+// season runs, no Season XP, and no pass is sold. Earned rewards stay.
+export const seasonOver = (day = todayISO()) => day > SEASONS[SEASONS.length - 1].end;
 export const SEASON_TIERS = 30, SEASON_XP = 300;
 // The current season, in the shape the Store uses.
 export const SEASON = new Proxy({}, { get: (_, k) => {
@@ -148,6 +151,7 @@ export function claimSeason(id = currentSeason().id) {
   saveWallet();
 }
 export function addXP(n, show = true) {
+  if (seasonOver()) return;
   const id = currentSeason().id, before = tierReached(id);
   season(id).xp += n * (doubleXP() ? 2 : 1); saveWallet();
   if (tierReached(id) > before) {

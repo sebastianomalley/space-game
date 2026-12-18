@@ -1,14 +1,14 @@
 // The Store: Hangar upgrades (Stardust), Looks (Crystals), and Crystals &
 // Offers (real money, through the App Store). Opened from the title menu
 // and from the Ship Hangar.
-import { G } from './state.js?v=202612190100';
-import { shipImages } from './art.js?v=202612190100';
+import { G } from './state.js?v=202612190200';
+import { shipImages } from './art.js?v=202612190200';
 import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
   equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, priceReady, TEST_STORE,
 } from './economy.js';
-import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO } from './daily.js';
-import { isNativeApp } from './pitch.js?v=202612190100';
+import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO, seasonOver } from './daily.js';
+import { isNativeApp } from './pitch.js?v=202612190200';
 import { has } from './economy.js';
 import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
@@ -131,14 +131,14 @@ function missionsTab() {
   const track = Array.from({ length: SEASON.tiers }, (_, i) => i + 1).map((n) => `<div class="st-col"><b class="${n <= t ? 'on' : ''}">${n}</b>${cell(n, false)}${cell(n, true)}</div>`).join('');
   return `<div class="st-h">DAILY MISSIONS · NEW ONES IN ${hoursLeft()}H</div>${rows}
     <p class="st-note">Finish all three for a bonus ${ALL_DONE_CRYSTALS} Crystals. Each mission also gives Season XP.</p>
-    <div class="st-h">${SEASON.name.toUpperCase()} · ENDS ${endDate.toUpperCase()}</div>
+    <div class="st-h">${seasonOver() ? SEASON.name.toUpperCase() + ' HAS ENDED · NEW SEASON COMING SOON' : SEASON.name.toUpperCase() + ' · ENDS ' + endDate.toUpperCase()}</div>
     ${doubleXP() ? `<p class="st-note" style="color:#ffd66e">${ev.name.toUpperCase()}: DOUBLE SEASON XP THROUGH ${evDate(ev.end).toUpperCase()}</p>` : ''}
     ${(() => {   // In a season's last three weeks: a look ahead at the next one.
       const next = SEASONS.find((x) => x.n === cur.n + 1), left = (new Date(cur.end + 'T23:59:59') - new Date(todayISO() + 'T00:00:00')) / 864e5;
       return next && left <= 21 ? `<p class="st-note" style="color:${next.color}">NEXT: SEASON ${next.n} · ${next.name.toUpperCase()} · STARTS ${evDate(next.start).toUpperCase()}</p>` : '';
     })()}
     <div class="st-row"><div class="st-ico">🏆</div><div class="st-txt"><b>Tier ${t} / ${SEASON.tiers}</b><div class="st-bar"><i style="width:${t >= SEASON.tiers ? 100 : Math.round(100 * into / SEASON.xpPer)}%"></i></div><small>${t >= SEASON.tiers ? 'Season complete!' : into + ' / ' + SEASON.xpPer + ' XP to the next tier'}</small></div>
-      <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : (canBuy() && priceReady(PRODUCTS.find((p) => p.id === pid)) ? `<button data-buy="${pid}">${PRODUCTS.find((p) => p.id === pid).price}</button>` : `<button class="alt" disabled>${isNativeApp() ? 'COMING SOON' : 'IN THE APP'}</button>`)}</div></div>
+      <div class="st-buy">${prem ? '<button class="own" disabled>PREMIUM ✓</button>' : seasonOver() ? '<button class="alt" disabled>ENDED</button>' : (canBuy() && priceReady(PRODUCTS.find((p) => p.id === pid)) ? `<button data-buy="${pid}">${PRODUCTS.find((p) => p.id === pid).price}</button>` : `<button class="alt" disabled>${isNativeApp() ? 'COMING SOON' : 'IN THE APP'}</button>`)}</div></div>
     <div class="st-rowlabels"><span>FREE</span><span>PREMIUM</span></div>
     <div class="st-track">${track}</div>
     <p class="st-note">Free row: everyone earns it by playing. Premium row (Season Pass): bigger Stardust and Crystal drops, plus looks only this season gives: ${cur.looks.map((l) => `${l.name} (tier ${l.tier})`).join(', ')}. Rewards already reached are given the moment you get the pass. Looks you earn are yours to keep. ${ev ? `Double XP during ${ev.name}, ${evDate(ev.start)}–${evDate(ev.end)}.` : ''}</p>`;
