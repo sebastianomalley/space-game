@@ -15,15 +15,15 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191400';
-import { canvas, ctx as c } from './canvas.js?v=202612191400';
-import { levelConfig } from './levels/index.js?v=202612191400';
-import { chime } from './sfx.js?v=202612191400';
-import { powerupImages, shipImages } from './art.js?v=202612191400';
-import { saveArtifact } from './progress.js?v=202612191400';
-import { showLevelText } from './hud.js?v=202612191400';
-import { backToTitle } from './runs.js?v=202612191400';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191400';
+import { G } from './state.js?v=202612191500';
+import { canvas, ctx as c } from './canvas.js?v=202612191500';
+import { levelConfig } from './levels/index.js?v=202612191500';
+import { chime } from './sfx.js?v=202612191500';
+import { powerupImages, shipImages } from './art.js?v=202612191500';
+import { saveArtifact } from './progress.js?v=202612191500';
+import { showLevelText } from './hud.js?v=202612191500';
+import { backToTitle } from './runs.js?v=202612191500';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191500';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
@@ -114,28 +114,39 @@ function looks(img) {
   for (let a = 0; a < 16; a++) r.drawImage(img, pad + Math.cos(a / 16 * tau) * 7, pad + Math.sin(a / 16 * tau) * 7);
   r.globalCompositeOperation = 'source-in'; r.fillStyle = `rgb(${MINT})`; r.fillRect(0, 0, rim.width, rim.height);
   r.globalCompositeOperation = 'destination-out'; r.drawImage(img, pad, pad);   // Only the rim remains.
-  const dark = document.createElement('canvas'); dark.width = w; dark.height = h;
-  const d = dark.getContext('2d'); d.drawImage(img, 0, 0);
-  d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(2, 5, 9, 0.93)'; d.fillRect(0, 0, w, h);   // Near-black skin.
-  // Glowing cracks through the dark skin, like lava through cooled rock:
-  // branching lines walked out from a few seeds, kept inside the ship's shape.
-  const cracks = document.createElement('canvas'); cracks.width = w; cracks.height = h;
-  const k = cracks.getContext('2d');
+  // The cloaked skin: dark cracked rock with molten lava glowing through a
+  // network of cracks (orange-yellow at the center, fading to red), built
+  // once per picture from a Voronoi pattern and kept inside the ship's shape.
+  const src = document.createElement('canvas'); src.width = w; src.height = h;
+  const sg = src.getContext('2d'); sg.drawImage(img, 0, 0);
+  const alpha = sg.getImageData(0, 0, w, h).data;
   let seed = w * 7 + h;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const paths = [];
-  const walk = (x, y, ang, len, depth) => {
-    const pts = [[x, y]];
-    for (let i = 0; i < len; i++) { ang += (rnd() - 0.5) * 1.1; x += Math.cos(ang) * w * 0.05; y += Math.sin(ang) * w * 0.05; pts.push([x, y]); if (depth < 2 && rnd() < 0.12) walk(x, y, ang + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), Math.round(len * 0.5), depth + 1); }
-    paths.push(pts);
-  };
-  for (let i = 0; i < 4; i++) walk(w * (0.3 + rnd() * 0.4), h * (0.3 + rnd() * 0.4), rnd() * tau, 5 + Math.round(rnd() * 6), 0);
-  const line = (width, color, blur) => { k.filter = blur ? `blur(${blur}px)` : 'none'; k.strokeStyle = color; k.lineWidth = width; k.lineJoin = 'round'; k.lineCap = 'round';
-    for (const pts of paths) { k.beginPath(); pts.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y))); k.stroke(); } };
-  line(w * 0.075, 'rgba(40, 255, 190, 0.5)', w * 0.018);  // The neon glow around each crack.
-  line(w * 0.04, 'rgb(90, 255, 210)', 0);                  // The crack.
-  line(w * 0.014, '#ffffff', 0);                           // Its white-hot center.
-  k.filter = 'none'; k.globalCompositeOperation = 'destination-in'; k.drawImage(img, 0, 0);   // Only on the ship.
+  const sites = Array.from({ length: 16 }, () => [w * (0.1 + rnd() * 0.8), h * (0.1 + rnd() * 0.8)]);
+  const dark = document.createElement('canvas'); dark.width = w; dark.height = h;
+  const cracks = document.createElement('canvas'); cracks.width = w; cracks.height = h;
+  const D = dark.getContext('2d').createImageData(w, h), C = cracks.getContext('2d').createImageData(w, h);
+  const crackW = w * 0.026, f = 6 / w;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4, a = alpha[o + 3];
+    if (!a) continue;
+    let d1 = 1e9, d2 = 1e9;
+    for (const [sx, sy] of sites) { const d = Math.hypot(x - sx, y - sy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    const edge = d2 - d1;                                   // 0 on a crack, larger inside a plate.
+    const n = ((Math.sin(x * f * 2.1 + 1.3) * Math.cos(y * f * 1.7) + Math.sin((x * 0.6 + y) * f * 3.3)) * 0.5 + 1) * 0.5;   // Rock grain.
+    const bevel = Math.min(1, edge / (crackW * 3));          // Plates darken toward their cracked edges.
+    const rock = 6 + 20 * n * bevel;
+    D.data[o] = rock + 4; D.data[o + 1] = rock; D.data[o + 2] = rock - 2; D.data[o + 3] = a;
+    const glow = Math.max(0, 1 - edge / crackW);            // The lava in the crack.
+    const halo = Math.max(0, 1 - edge / (crackW * 3.6)) * 0.6;
+    const k = Math.max(glow, halo);
+    if (k > 0) {
+      const hot = glow * glow;                              // Hottest at the very center.
+      C.data[o] = 255; C.data[o + 1] = Math.round(60 + 150 * hot + 30 * glow); C.data[o + 2] = Math.round(10 + 120 * hot * hot);
+      C.data[o + 3] = Math.round(255 * k * (a / 255));
+    }
+  }
+  dark.getContext('2d').putImageData(D, 0, 0); cracks.getContext('2d').putImageData(C, 0, 0);
   const out = { rim, dark, pad, cracks };
   cache.set(img, out);
   return out;
