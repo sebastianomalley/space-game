@@ -1,19 +1,19 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612180300'
+import {levelBackgroundDate} from './backgrounds.js?v=202612180400'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612180300';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612180300';
-import { maxRocketHealth } from './config.js?v=202612180300';
-import { targetImage } from './images.js?v=202612180300';
-import { isBossLevel } from './levels/index.js?v=202612180300';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612180300';
-import { shipImage, shipSize } from './ship.js?v=202612180300';
-import { rocketHitSound } from './sounds.js?v=202612180300';
-import { MODE } from './mode.js?v=202612180300';
-import { fmtScore } from './progress.js?v=202612180300';
-import { endBriefing } from './levels.js?v=202612180300';
-import { rushClock } from './runs.js?v=202612180300';
+import { G } from './state.js?v=202612180400';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612180400';
+import { maxRocketHealth } from './config.js?v=202612180400';
+import { targetImage } from './images.js?v=202612180400';
+import { isBossLevel } from './levels/index.js?v=202612180400';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612180400';
+import { shipImage, shipSize } from './ship.js?v=202612180400';
+import { rocketHitSound } from './sounds.js?v=202612180400';
+import { MODE } from './mode.js?v=202612180400';
+import { fmtScore } from './progress.js?v=202612180400';
+import { endBriefing } from './levels.js?v=202612180400';
+import { rushClock } from './runs.js?v=202612180400';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -248,7 +248,10 @@ export function drawLevelOverlayText() {
         if(G.briefing){
           // Nothing moves until you're ready.
           if(performance.now()>=G.spawnHoldUntil)endBriefing()
-          ctx.globalAlpha=.55+.45*Math.sin(performance.now()/260)
+          // "TAP TO START" appears only after a few seconds, so a quick
+          // habitual tap can't skip the briefing before it's been read.
+          const since=performance.now()-(G.briefingReadyAt||0)
+          ctx.globalAlpha=since<0?0:Math.min(1,since/400)*(.55+.45*Math.sin(performance.now()/260))
           ctx.font='600 '+Math.round(size*.8)+'px sans-serif';ctx.letterSpacing='3px';ctx.fillStyle='#bff3ff'
           ctx.fillText('TAP TO START',0,110+bh+size*1.6);ctx.letterSpacing='0px';ctx.globalAlpha=1
         }
