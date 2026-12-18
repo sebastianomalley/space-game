@@ -1,22 +1,22 @@
-import {MARK_NAMES} from './ship.js?v=202612180200'
+import {MARK_NAMES} from './ship.js?v=202612180300'
 import {beginMission} from './missions.js'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612180200';
-import { G } from './state.js?v=202612180200';
-import { preloadVictorySky } from './screens.js?v=202612180200';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612180200';
-import { spawnBossAsteroid } from './boss.js?v=202612180200';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612180200';
-import { showLevelText } from './hud.js?v=202612180200';
-import { backgroundImage } from './images.js?v=202612180200';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612180200';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612180200';
-import { resetHazards } from './hazards.js?v=202612180200';
-import { resetPowerups } from './powerups.js?v=202612180200';
-import { createExplosion } from './effects.js?v=202612180200';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612180200';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612180200';
-import { saveLevelReached } from './progress.js?v=202612180200';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612180300';
+import { G } from './state.js?v=202612180300';
+import { preloadVictorySky } from './screens.js?v=202612180300';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612180300';
+import { spawnBossAsteroid } from './boss.js?v=202612180300';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612180300';
+import { showLevelText } from './hud.js?v=202612180300';
+import { backgroundImage } from './images.js?v=202612180300';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612180300';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612180300';
+import { resetHazards } from './hazards.js?v=202612180300';
+import { resetPowerups } from './powerups.js?v=202612180300';
+import { createExplosion } from './effects.js?v=202612180300';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612180300';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612180300';
+import { saveLevelReached } from './progress.js?v=202612180300';
 
 // ===========================
 // Level Loading Function
@@ -80,7 +80,6 @@ export async function loadLevel(level) {
     if (level === 2) {
       let seen = true;
       try { seen = !!localStorage.getItem('starhalt-tip-photo'); localStorage.setItem('starhalt-tip-photo', '1'); } catch (e) { /* fine */ }
-      if (!seen) G.tip = { text: "BEAT THE STORM TO UNLOCK 5 SKIES", until: performance.now() + 6000 };
     }
     const chime = !settings.boss && levelUpSounds[(settings.world || 1) - 1];
     if (chime) { chime.volume=.23;chime.currentTime=0;chime.play(); }
