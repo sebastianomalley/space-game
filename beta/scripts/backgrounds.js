@@ -1,7 +1,8 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612191600'
-import {skyById} from './skies.js?v=202612191600'
-import {checkAllImagesLoaded} from './assets.js?v=202612191600'
+import {G} from './state.js?v=202612191700'
+import {testSky} from './skymotion.js?v=202612191700'
+import {skyById} from './skies.js?v=202612191700'
+import {checkAllImagesLoaded} from './assets.js?v=202612191700'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
@@ -16,6 +17,7 @@ export async function resolveBackground(id){
  return Number.isInteger(id)&&id>=1&&id<=42?art(id):null
 }
 export function levelBackgroundDate(index){
+ if(testSky!==null&&index<30)return testSky   // Test links: this sky on every level (skymotion.js).
  const n=index+1,id=read(pickKey)[n]
  if(n>30)return `w${Math.ceil(n/5)}-sky-${n}`   // World Packs: their own skies.
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&slotOpen(n))return id

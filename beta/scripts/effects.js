@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612191600';
-import { canvas, ctx } from './canvas.js?v=202612191600';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191600';
-import { backgroundImage } from './images.js?v=202612191600';
+import { G } from './state.js?v=202612191700';
+import { canvas, ctx } from './canvas.js?v=202612191700';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191700';
+import { backgroundImage } from './images.js?v=202612191700';
 
 // ===========================
 // Explosion Effects
@@ -104,7 +104,8 @@ export function drawContain(img) {
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
 import {sky} from './sky.js';
-import { skyLife, skyTiltFor } from './skylife.js?v=202612191600';
+import { motionSky, drawMotion, behindSubject } from './skymotion.js?v=202612191700';
+import { skyLife, skyTiltFor } from './skylife.js?v=202612191700';
 const dust = [];
 import {atmosphere} from './weather.js'
 let weatherTime=0
@@ -137,12 +138,15 @@ export function drawBackground() {
     const glide = Math.min(1, bgClock / 300);
     const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
     const y = -ey * from * (1 - glide);
-    ctx.drawImage(img, x, y, w, h);
+    const moving = motionSky(img);         // A moving sky: its empty background, with the subject gliding over it.
+    ctx.drawImage(moving || img, x, y, w, h);
+    if (moving) drawMotion(ctx, W, H, G.paused ? 0 : dt);
     if(!G.paused)weatherTime+=dt/1000
-    atmosphere(ctx,img,x,y,w,h,weatherTime)
-    skyLife(ctx,img,x,y,w,h,G.paused?0:dt)   // Moving fire on "action" skies.
+    if (!moving) atmosphere(ctx,img,x,y,w,h,weatherTime)
+    if (!moving) skyLife(ctx,img,x,y,w,h,G.paused?0:dt)   // Moving fire on "action" skies.
     G.skyTiltWant=skyTiltFor(img)          // Horizon skies: the ship tips forward a little.
-    visibility=sky(img,x,y,w,h);
+    const stars = sky(moving || img,x,y,w,h);
+    visibility = moving ? (px, py) => (behindSubject(px, py) ? 0 : stars(px, py)) : stars;
     ctx.save()
     const shade=ctx.createLinearGradient(0,0,0,H)
     for(const [stop,a] of [[0,.76],[.12,.36],[.32,.13],[.65,.05],[1,.18]])shade.addColorStop(stop,'rgba(0,3,12,'+a+')')
