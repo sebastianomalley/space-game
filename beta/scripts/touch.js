@@ -1,28 +1,28 @@
-import {useAbility} from './weapons.js?v=202612181600'
+import {useAbility} from './weapons.js?v=202612181700'
 // Touch controls for phones and tablets.
 // Drag anywhere on the screen and the rocket follows your finger's movement
 // (so your finger never covers it), while the laser fires on its own.
 // On the victory screen, tap to fire a laser toward where you tapped; hold to
 // keep firing and drag to sweep it left and right.
-import { G } from './state.js?v=202612181600';
+import { G } from './state.js?v=202612181700';
 import { jetFactor } from './boosts.js';
-import { canvas } from './canvas.js?v=202612181600';
-import { targetRadius } from './config.js?v=202612181600';
-import { levels, isBossLevel } from './levels/index.js?v=202612181600';
-import { decks, stingDeck, SILENT } from './levels/music.js?v=202612181600';
-import { fadeMusic } from './sfx.js?v=202612181600';
-import { unlockTitleMusic } from './audio.js?v=202612181600';
-import { startGame, chooseMenu } from './input.js?v=202612181600';
-import { shipBounds } from './player.js?v=202612181600';
-import { pauseTap } from './pause.js?v=202612181600';
-import { openGallery } from './galleryOverlay.js?v=202612181600';
-import { openPitch } from './pitch.js?v=202612181600';
-import { fireWeapon } from './weapons.js?v=202612181600';
-import { fireVictoryLaser } from './screens.js?v=202612181600';
-import { fireInterval } from './ship.js?v=202612181600';
-import { advanceStory } from './story.js?v=202612181600';
-import { initialsTap } from './scoreboard.js?v=202612181600';
-import * as sounds from './sounds.js?v=202612181600';
+import { canvas } from './canvas.js?v=202612181700';
+import { targetRadius } from './config.js?v=202612181700';
+import { levels, isBossLevel } from './levels/index.js?v=202612181700';
+import { decks, stingDeck, SILENT } from './levels/music.js?v=202612181700';
+import { fadeMusic } from './sfx.js?v=202612181700';
+import { unlockTitleMusic } from './audio.js?v=202612181700';
+import { startGame, chooseMenu } from './input.js?v=202612181700';
+import { shipBounds } from './player.js?v=202612181700';
+import { pauseTap } from './pause.js?v=202612181700';
+import { openGallery } from './galleryOverlay.js?v=202612181700';
+import { openPitch } from './pitch.js?v=202612181700';
+import { fireWeapon } from './weapons.js?v=202612181700';
+import { fireVictoryLaser } from './screens.js?v=202612181700';
+import { fireInterval } from './ship.js?v=202612181700';
+import { advanceStory } from './story.js?v=202612181700';
+import { initialsTap } from './scoreboard.js?v=202612181700';
+import * as sounds from './sounds.js?v=202612181700';
 
 const AUTO_FIRE_MS = 150; // Time between automatic shots.
 

@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612181600';
-import { canvas, ctx } from './canvas.js?v=202612181600';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612181600';
-import { backgroundImage } from './images.js?v=202612181600';
+import { G } from './state.js?v=202612181700';
+import { canvas, ctx } from './canvas.js?v=202612181700';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612181700';
+import { backgroundImage } from './images.js?v=202612181700';
 
 // ===========================
 // Explosion Effects

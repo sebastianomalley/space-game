@@ -8,7 +8,7 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { G } from './state.js?v=202612181600';
+import { G } from './state.js?v=202612181700';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';
@@ -52,12 +52,12 @@ const CSS = `
 .skies::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 26px);z-index:2;pointer-events:none;
   background:linear-gradient(rgba(4,2,12,.97) 55%,rgba(4,2,12,0))}
 .skies .pitch-card{margin-top:calc(env(safe-area-inset-top,0px) + 14px)}
-.sk-bar{position:sticky;bottom:-18px;margin:16px -16px -18px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));
+.sk-bar{position:sticky;bottom:-18px;margin:16px -16px -18px;padding:12px 0 max(12px,calc(env(safe-area-inset-bottom,0px) - 14px));
   background:#0a0820;border-top:1px solid rgba(159,240,255,.25);border-radius:0 0 22px 22px}
 .sk-bar b{display:block;padding:0 16px;font:600 13px/1.35 system-ui,sans-serif;color:#e6efff;min-height:18px}
 .sk-bar b.lk{color:#ffd66e}
 .sk-world{display:block;padding:10px 16px 0;font:10px "Arcade",monospace;letter-spacing:2px;color:#9ff0ff}
-.sk-levels{display:flex;gap:10px;overflow-x:auto;padding:8px 16px 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sk-levels{display:flex;gap:10px;overflow-x:auto;padding:12px 20px 16px;margin:-4px 0 -4px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sk-levels::-webkit-scrollbar{display:none}
 .sk-lv{flex:0 0 auto;width:44px;height:44px;border-radius:50%;scroll-snap-align:center;cursor:pointer;
   font:13px "Arcade",monospace;color:#cfe6ff;background:radial-gradient(circle at 50% 35%,#1b2450,#0a0f26);border:1px solid rgba(159,240,255,.35)}
