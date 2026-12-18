@@ -2,17 +2,18 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612190900';
-import { canvas, ctx } from './canvas.js?v=202612190900';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612190900';
-import { createExplosion } from './effects.js?v=202612190900';
-import { damageBoss } from './boss.js?v=202612190900';
-import { spawnShards } from './asteroids.js?v=202612190900';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612190900';
-import { POINTS, addScore } from './progress.js?v=202612190900';
-import { maybeDrop } from './powerups.js?v=202612190900';
-import { explodeMine } from './hazards.js?v=202612190900';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612190900';
+import { G } from './state.js?v=202612191000';
+import { canvas, ctx } from './canvas.js?v=202612191000';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612191000';
+import { createExplosion } from './effects.js?v=202612191000';
+import { damageBoss } from './boss.js?v=202612191000';
+import { spawnShards } from './asteroids.js?v=202612191000';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612191000';
+import { POINTS, addScore } from './progress.js?v=202612191000';
+import { maybeDrop } from './powerups.js?v=202612191000';
+import { explodeMine } from './hazards.js?v=202612191000';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612191000';
+import { w7Burst } from './w7.js?v=202612191000';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -141,6 +142,7 @@ export function checkLaserHit(laser, asteroid) {
       addScore(POINTS[asteroid.kind || 'rock'] || 10, asteroid.x, asteroid.y);
       maybeDrop(asteroid); // Sometimes leaves a power-up behind.
       if (asteroid.kind === 'mine') explodeMine(asteroid); // Takes out everything nearby.
+      if (asteroid.w7) w7Burst(asteroid);   // World 7's ships: a mint shockwave.
       if (asteroid.kind === 'splitter' || (asteroid.kind === 'ice' && !asteroid.wave)) spawnShards(asteroid); // Breaks into shards.
 
       // During a boss fight, every kill takes 1% off the boss.

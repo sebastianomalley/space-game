@@ -1,14 +1,14 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612190900'
+import { MODE } from './mode.js?v=202612191000'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612190900';
-import { G } from './state.js?v=202612190900';
-import { submitScore, unlock } from './gamecenter.js?v=202612190900';
-import { bestScore } from './scoreboard.js?v=202612190900';
-import { ctx } from './canvas.js?v=202612190900';
-import { isBossLevel } from './levels/index.js?v=202612190900';
-import { maxRocketHealth } from './config.js?v=202612190900';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612191000';
+import { G } from './state.js?v=202612191000';
+import { submitScore, unlock } from './gamecenter.js?v=202612191000';
+import { bestScore } from './scoreboard.js?v=202612191000';
+import { ctx } from './canvas.js?v=202612191000';
+import { isBossLevel } from './levels/index.js?v=202612191000';
+import { maxRocketHealth } from './config.js?v=202612191000';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
@@ -167,7 +167,7 @@ export function lockLoadout(first=0){
   MODE.fixed=MODE.kind==='story'&&!MODE.hard&&!replay?0:equipped()
   if(MODE.kind==='endless'&&!MODE.fixed)MODE.fixed=1
   if(MODE.kind==='rush'&&!MODE.fixed)MODE.fixed=6   // Boss Rush: the full-power ship unless you pick one.
-  if(MODE.kind==='pack'&&!MODE.fixed)MODE.fixed=6   // World Packs: the full-power ship unless you pick one.
+  if(MODE.kind==='pack')MODE.fixed=MODE.pack||7   // World Packs: the pack's own new ship (World 7: Mark VII).
 }
 export function records(mark){
   const p=read(), log=p.flightLog?.[mark]||{}

@@ -5,6 +5,8 @@ const load = (path) => { const img = new Image(); const src = `assets/images/art
 
 // Six marks of the STARHALT: one per world, upgraded after each boss.
 export const shipImages = [1, 2, 3, 4, 5, 6].map((n) => load(`ships/mk${n}`));
+// Mark VII "Nightjar" (World 7): from the World Pack's own folder.
+{ const img = new Image(), src = '/space-game/beta/artwork/w7/mk7.webp'; retry(img, src); img.src = src; shipImages.push(img); }
 
 export const art = {
   rocks: [load('hazards/rock1'), load('hazards/rock2'), load('hazards/rock3')],

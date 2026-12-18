@@ -1,15 +1,15 @@
 import {galleryBadge,placeGalaxy} from './galleryBadge.js'
 // The title screen: drifting starfield, chrome STARHALT logo, blinking prompt.
-import { testLevel, APP_STORE_URL } from './edition.js?v=202612190900';
-import { showPitch, isNativeApp } from './pitch.js?v=202612190900';
-import { G } from './state.js?v=202612190900';
-import { canvas, ctx, fitFont, pixelScale } from './canvas.js?v=202612190900';
-import { drawCover } from './effects.js?v=202612190900';
-import { highScore, savedWorld, routeWorld } from './progress.js?v=202612190900';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190900';
-import { drawBoard } from './scoreboard.js?v=202612190900';
-import { titleBackgroundImage } from './images.js?v=202612190900';
-import { destroySound } from './sounds.js?v=202612190900';
+import { testLevel, APP_STORE_URL } from './edition.js?v=202612191000';
+import { showPitch, isNativeApp } from './pitch.js?v=202612191000';
+import { G } from './state.js?v=202612191000';
+import { canvas, ctx, fitFont, pixelScale } from './canvas.js?v=202612191000';
+import { drawCover } from './effects.js?v=202612191000';
+import { highScore, savedWorld, routeWorld } from './progress.js?v=202612191000';
+import { glowSprite, drawGlow } from './sprites.js?v=202612191000';
+import { drawBoard } from './scoreboard.js?v=202612191000';
+import { titleBackgroundImage } from './images.js?v=202612191000';
+import { destroySound } from './sounds.js?v=202612191000';
 
 // Draw and update stars.
 import {sky} from './sky.js';

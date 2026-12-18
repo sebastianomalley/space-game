@@ -1,17 +1,17 @@
 // The player's ship: which Mark it is, how big it's drawn, and how it fires.
-import { G } from './state.js?v=202612190900';
+import { G } from './state.js?v=202612191000';
 import { rateFactor, skinFor } from './economy.js';
-import { shipImages } from './art.js?v=202612190900';
+import { shipImages } from './art.js?v=202612191000';
 
-export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI'];
-export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest'];
+export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI', 'MARK VII'];
+export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest', 'Nightjar: Forecast shows where everything is going'];
 // Damage each laser does to a boss: later Marks fire more lasers, each a
 // bit weaker, so boss fights stay a fight (rocks still pop in the usual hits).
-export const LASER_DAMAGE = [0, 1, 0.6, 0.45, 0.45, 0.55, 0.6];
+export const LASER_DAMAGE = [0, 1, 0.6, 0.45, 0.45, 0.55, 0.6, 0.6];
 // Laser color for each Mark.
-export const LASER_COLORS = ['', '#7CFC00', '#ffd23f', '#3fd8ff', '#bff6ff', '#ff5cf0', '#ffcf4a'];
+export const LASER_COLORS = ['', '#7CFC00', '#ffd23f', '#3fd8ff', '#bff6ff', '#ff5cf0', '#ffcf4a', '#82e6cd'];
 
-export const shipMark = () => Math.min(6, Math.max(1, G.shipMark || 1));
+export const shipMark = () => Math.min(7, Math.max(1, G.shipMark || 1));   // (7: Mark VII, World 7's ship.)
 export const shipImage = () => skinFor(shipMark());   // With the chosen skin, if any.
 
 // Drawn size of the current ship (all about the same height; later Marks a bit bigger).
@@ -24,7 +24,7 @@ export function shipSize(mark = shipMark()) {
 
 // Time between shots (ms): faster on later Marks and with Rapid Fire.
 export function fireInterval() {
-  const base = { 1: 150, 2: 150, 3: 150, 4: 130, 5: 125, 6: 115 }[shipMark()];
+  const base = { 1: 150, 2: 150, 3: 150, 4: 130, 5: 125, 6: 115, 7: 115 }[shipMark()];
   return (performance.now() < (G.rapidUntil || 0) ? base * 0.5 : base) * rateFactor();   // Fire Rate upgrade.
 }
 
