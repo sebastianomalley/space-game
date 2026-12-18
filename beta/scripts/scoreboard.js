@@ -1,9 +1,9 @@
-import { MODE } from './mode.js?v=202612181000'
+import { MODE } from './mode.js?v=202612181100'
 // The TOP 5 board: arcade-style high scores with three-letter initials,
 // saved on this device. When a run earns a spot, the player enters their
 // initials (tap the arrows, or use the arrow keys and Enter).
-import { G } from './state.js?v=202612181000';
-import { canvas, ctx } from './canvas.js?v=202612181000';
+import { G } from './state.js?v=202612181100';
+import { canvas, ctx } from './canvas.js?v=202612181100';
 
 // Saved under the game's old name on purpose, so players keep their scores.
 const campaign = new URLSearchParams(location.search).has('campaign');
@@ -67,7 +67,14 @@ const METALS = [
 function rankFill(i, x0, x1) {
   const m = METALS[i];
   if (m) {
-    const t = ((performance.now() / 2600) + i * 0.33) % 1, w = x1 - x0;
+    // The shine runs down the board in order: 1st, then 2nd, then 3rd, a
+    // short pause, and again. Between shines each row is plain metal.
+    const cycle = (performance.now() / 1000) % 3.6, t = (cycle - i * 0.9) / 0.9, w = x1 - x0;
+    if (t < 0 || t > 1) {
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, m[0]); g.addColorStop(0.5, m[1]); g.addColorStop(1, m[0]);
+      return g;
+    }
     const g = ctx.createLinearGradient(x0 - w + t * 2 * w, 0, x0 + t * 2 * w, 0);
     g.addColorStop(0, m[0]); g.addColorStop(0.42, m[1]); g.addColorStop(0.5, m[2]);
     g.addColorStop(0.58, m[1]); g.addColorStop(1, m[0]);

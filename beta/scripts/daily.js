@@ -1,6 +1,6 @@
 // Daily missions (three new ones each day) and the Season Pass (30 tiers of
 // rewards, a free row for everyone and a premium row with the Season Pass).
-import { G } from './state.js?v=202612181000';
+import { G } from './state.js?v=202612181100';
 import { wallet, saveWallet, onWallet, has, addDust, addCrystals, SKINS, STYLES } from './economy.js';
 
 // ---------------------------------------------------------------------------
@@ -61,42 +61,42 @@ export function hoursLeft() { const n = new Date(), m = new Date(n); m.setHours(
 // The plan and how to add seasons: docs/SEASONS.md.
 // ---------------------------------------------------------------------------
 export const SEASONS = [
-  { n: 1, id: 'season1', name: 'Northern Lights', start: '2026-12-01', end: '2027-02-28', color: '#5dffc4',
+  { n: 1, id: 'season1', theme: { a: '#5dffc4', b: '#b18cff', bg: 'rgba(8,40,44,.9)' }, name: 'Northern Lights', start: '2026-12-01', end: '2027-02-28', color: '#5dffc4',
     event: { name: 'Aurora Weekend', start: '2027-01-15', end: '2027-01-17' },
     looks: [
       { id: 'aurora', name: 'Aurora Trail', kind: 'style', engine: '#5dffc4', laser: '#9dfff0', tier: 10 },
       { id: 'crimson', name: 'Crimson Ace', kind: 'skin', swatch: '#ff3b4a', tier: 20 },
       { id: 'chrome', name: 'Chrome Legend', kind: 'skin', swatch: '#e8ecf4', tier: 30 },
     ] },
-  { n: 2, id: 'season2', name: 'Ice Rings', start: '2027-03-01', end: '2027-04-30', color: '#9fe8ff',
+  { n: 2, id: 'season2', theme: { a: '#8fe3ff', b: '#c9f2ff', bg: 'rgba(10,30,52,.9)' }, name: 'Ice Rings', start: '2027-03-01', end: '2027-04-30', color: '#9fe8ff',
     event: { name: 'Crystal Rush', start: '2027-03-26', end: '2027-03-28' },
     looks: [
       { id: 'frost', name: 'Frost Trail', kind: 'style', engine: '#9fe8ff', laser: '#e6fbff', tier: 10 },
       { id: 'glacier', name: 'Glacier Ace', kind: 'skin', swatch: '#7fd0ff', tint: [0.55, 0.85, 1.1], lift: 40, tier: 20 },
       { id: 'crystal', name: 'Crystal Legend', kind: 'skin', swatch: '#d9c8ff', tint: [0.9, 0.85, 1.15], lift: 60, tier: 30 },
     ] },
-  { n: 3, id: 'season3', name: 'Nebula Bloom', start: '2027-05-01', end: '2027-06-30', color: '#ff8be6',
+  { n: 3, id: 'season3', theme: { a: '#ffc2f2', b: '#c77dff', bg: 'rgba(44,12,48,.9)' }, name: 'Nebula Bloom', start: '2027-05-01', end: '2027-06-30', color: '#ff8be6',
     event: { name: 'Bloom Weekend', start: '2027-05-21', end: '2027-05-23' },
     looks: [
       { id: 'bloom', name: 'Bloom Trail', kind: 'style', engine: '#ff8be6', laser: '#ffc2f2', tier: 10 },
       { id: 'orchid', name: 'Orchid Ace', kind: 'skin', swatch: '#c77dff', tint: [0.95, 0.55, 1.15], lift: 25, tier: 20 },
       { id: 'starborn', name: 'Starborn Legend', kind: 'skin', swatch: '#ffd6f5', tint: [1.15, 0.9, 1.05], lift: 45, tier: 30 },
     ] },
-  { n: 4, id: 'season4', name: 'Solar Flare', start: '2027-07-01', end: '2027-08-31', color: '#ffb020',
+  { n: 4, id: 'season4', theme: { a: '#ffe07a', b: '#ff7a1a', bg: 'rgba(50,20,6,.9)' }, name: 'Solar Flare', start: '2027-07-01', end: '2027-08-31', color: '#ffb020',
     event: { name: 'Heatwave Weekend', start: '2027-07-23', end: '2027-07-25' },
     looks: [
       { id: 'corona', name: 'Corona Trail', kind: 'style', engine: '#ff7a1a', laser: '#ffe07a', tier: 10 },
       { id: 'ember', name: 'Ember Ace', kind: 'skin', swatch: '#ff6a2a', tint: [1.2, 0.55, 0.25], lift: 30, tier: 20 },
       { id: 'sunforge', name: 'Sunforge Legend', kind: 'skin', swatch: '#fff0b0', tint: [1.2, 1.05, 0.6], lift: 50, tier: 30 },
     ] },
-  { n: 5, id: 'season5', name: 'Dark Star', start: '2027-09-01', end: '2027-10-31', color: '#b18cff',
+  { n: 5, id: 'season5', theme: { a: '#c9a6ff', b: '#ffcf5a', bg: 'rgba(16,8,30,.92)' }, name: 'Dark Star', start: '2027-09-01', end: '2027-10-31', color: '#b18cff',
     event: { name: 'Eclipse Weekend', start: '2027-10-29', end: '2027-10-31' },
     looks: [
       { id: 'eclipse', name: 'Eclipse Trail', kind: 'style', engine: '#7a3cff', laser: '#c9a6ff', tier: 10 },
       { id: 'shadow', name: 'Shadow Ace', kind: 'skin', swatch: '#3a2a4a', tint: [0.42, 0.3, 0.55], lift: 6, tier: 20 },
       { id: 'horizon', name: 'Event Horizon Legend', kind: 'skin', swatch: '#1c1c24', tint: [0.35, 0.3, 0.25], lift: 4, glow: '#ffcf5a', tier: 30 },
     ] },
-  { n: 6, id: 'season6', name: 'Holiday Comet', start: '2027-11-01', end: '2027-12-31', color: '#ff5a6a',
+  { n: 6, id: 'season6', theme: { a: '#ff6a7a', b: '#5bff9a', bg: 'rgba(40,10,18,.9)' }, name: 'Holiday Comet', start: '2027-11-01', end: '2027-12-31', color: '#ff5a6a',
     event: { name: 'Comet Weekend', start: '2027-12-17', end: '2027-12-19' },
     looks: [
       { id: 'comet', name: 'Comet Trail', kind: 'style', engine: '#bff6ff', laser: '#ffffff', tier: 10 },

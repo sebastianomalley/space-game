@@ -1,9 +1,9 @@
 import {atlas} from '/space-game/beta/atlas.js'
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612181000'
-import {ctx as c,canvas} from './canvas.js?v=202612181000'
-import {chime} from './sfx.js?v=202612181000'
+import {G} from './state.js?v=202612181100'
+import {ctx as c,canvas} from './canvas.js?v=202612181100'
+import {chime} from './sfx.js?v=202612181100'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return

@@ -9,9 +9,9 @@
 // news.json is read from the website first (so news and events can change
 // any day, without an App Store update), then the copy the game shipped with
 // (works offline). How to edit it: docs/LIVE-OPS.md.
-import { G } from './state.js?v=202612181000';
+import { G } from './state.js?v=202612181100';
 import { openStore } from './store.js';
-import { currentSeason, todayISO } from './daily.js';
+import { currentSeason, todayISO, SEASONS } from './daily.js';
 
 const LIVE = 'https://sebastianomalley.github.io/space-game/beta/news.json';
 let news = null, shown = false;
@@ -59,24 +59,51 @@ function pickCard() {
   if (w?.id && store.get('starhalt-news-seen') !== w.id)
     return { kicker: "WHAT'S NEW", title: w.title || 'UPDATE', items: w.items || [], seen: () => store.set('starhalt-news-seen', w.id) };
   if (store.get('starhalt-season-seen') !== s.id)
-    return { kicker: `SEASON ${s.n} IS HERE`, title: s.name.toUpperCase(), color: s.color, store: 'missions',
-      items: ['A new reward bar to fill by playing', '3 new looks: ' + s.looks.map((l) => l.name).join(', '), 'Runs until ' + fmt(s.end)],
-      seen: () => store.set('starhalt-season-seen', s.id) };
+    return { ...seasonCard(s), seen: () => store.set('starhalt-season-seen', s.id) };
   if (ev && store.get('starhalt-event-seen') !== ev.id)
-    return { kicker: 'EVENT', title: ev.title, items: ev.text ? [ev.text] : [], store: ev.store, seen: () => store.set('starhalt-event-seen', ev.id) };
+    return { kicker: 'EVENT', title: ev.title, items: ev.text ? [ev.text] : [], store: ev.store, theme: s.theme, seen: () => store.set('starhalt-event-seen', ev.id) };
   return null;
+}
+
+// A season's card: its own colors, and the new looks picked out.
+function seasonCard(s) {
+  return { kicker: `SEASON ${s.n} IS HERE`, title: s.name.toUpperCase(), store: 'missions', theme: s.theme,
+    items: ['A new reward bar to fill by playing',
+      { html: '3 new looks: ' + s.looks.map((l) => `<b>${esc(l.name)}</b>`).join(', ') },
+      'Runs until ' + fmt(s.end)] };
+}
+const DEFAULT_THEME = { a: '#9ff0ff', b: '#ff4fd8', bg: 'rgba(20, 10, 48, .9)' };
+function cardStyle() {
+  if (document.getElementById('news-css')) return;
+  const st = document.createElement('style'); st.id = 'news-css';
+  st.textContent = `
+  .news-card{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--b) 22%,transparent),transparent 60%),linear-gradient(180deg,var(--bg),rgba(4,2,14,.95));
+    border:1px solid color-mix(in srgb,var(--b) 60%,transparent);box-shadow:0 0 44px color-mix(in srgb,var(--b) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
+  .news-card .pitch-kicker{color:var(--a);letter-spacing:3px}
+  .news-card .pitch-title{margin:12px 0 10px;background:linear-gradient(180deg,var(--a) 0%,#fff 46%,var(--b) 54%,color-mix(in srgb,var(--a) 70%,#fff) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--b) 70%,transparent)) drop-shadow(0 0 2px #0a0620)}
+  .news-rule{height:2px;margin:0 auto 6px;width:70%;background:linear-gradient(90deg,transparent,var(--a),transparent);opacity:.8}
+  .news-list{list-style:none;margin:10px 0 8px;padding:0}
+  .news-list li{font:600 16px/1.5 "Starhalt",system-ui,sans-serif;letter-spacing:.03em;color:#e6efff;padding:11px 8px;border-top:1px solid rgba(255,255,255,.08)}
+  .news-list li:first-child{border-top:0}
+  .news-list li::before{content:"";display:inline-block;width:7px;height:7px;margin:0 12px 2px 0;transform:rotate(45deg);background:var(--a);box-shadow:0 0 8px var(--a)}
+  .news-list b{color:var(--a);font-weight:700}`;
+  document.head.append(st);
 }
 
 function showCard(c, next) {
   shown = true;
+  cardStyle();
   G.pitchOpen = true;   // Keeps game input off while the card is up.
+  const t = c.theme || DEFAULT_THEME;
   const box = document.createElement('div');
   box.className = 'pitch';
   box.innerHTML = `
-    <div class="pitch-card" role="dialog" aria-label="${esc(c.kicker)}">
-      <div class="pitch-kicker"${c.color ? ` style="color:${c.color}"` : ''}>${esc(c.kicker)}</div>
+    <div class="pitch-card news-card" role="dialog" aria-label="${esc(c.kicker)}" style="--a:${t.a};--b:${t.b};--bg:${t.bg}">
+      <div class="pitch-kicker">${esc(c.kicker)}</div>
       <h1 class="pitch-title">${esc(c.title)}</h1>
-      <ul class="pitch-list">${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+      <div class="news-rule"></div>
+      <ul class="news-list">${c.items.map((i) => `<li>${typeof i === 'string' ? esc(i) : i.html}</li>`).join('')}</ul>
       ${c.store ? '<button class="pitch-close" type="button" data-look style="margin-right:8px">SEE REWARDS</button>' : ''}
       <button class="pitch-close" type="button" data-go>CONTINUE</button>
     </div>`;
@@ -106,12 +133,12 @@ export async function startNews() {
 // Preview (?cards in the address): every kind of opening card, one after
 // another, as a returning player would see them across several openings.
 function walkthrough() {
-  const s = currentSeason(), w = news?.whatsNew;
+  const pick = +new URLSearchParams(location.search).get('season');
+  const s = SEASONS.find((x) => x.n === pick) || currentSeason(), w = news?.whatsNew;
   const list = [];
   if (w) list.push({ kicker: "WHAT'S NEW", title: w.title || 'UPDATE', items: w.items || [] });
-  list.push({ kicker: `SEASON ${s.n} IS HERE`, title: s.name.toUpperCase(), color: s.color, store: 'missions',
-    items: ['A new reward bar to fill by playing', '3 new looks: ' + s.looks.map((l) => l.name).join(', '), 'Runs until ' + fmt(s.end)] });
-  if (s.event) list.push({ kicker: 'EVENT', title: s.event.name.toUpperCase(), store: 'missions',
+  list.push(seasonCard(s));
+  if (s.event) list.push({ kicker: 'EVENT', title: s.event.name.toUpperCase(), store: 'missions', theme: s.theme,
     items: [`Double Season XP through ${fmt(s.event.end)}`] });
   const step = () => { const c = list.shift(); if (c) showCard({ ...c, seen: () => {} }, step); };
   step();
