@@ -2,10 +2,10 @@
 // BACKGROUNDS, or the pause menu's CHANGE THIS LEVEL'S PHOTO). It's the same
 // gallery page, shown full screen in a frame; it tells the game when the
 // player closes it or sets a level's photo.
-import { G } from './state.js?v=202612180010';
-import { fullGame } from './edition.js?v=202612180010';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612180010';
-import { backgroundImage } from './images.js?v=202612180010';
+import { G } from './state.js?v=202612180100';
+import { fullGame } from './edition.js?v=202612180100';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612180100';
+import { backgroundImage } from './images.js?v=202612180100';
 
 const GALLERY = '/space-game/beta/gallery/index.html';
 let returnToReward = null

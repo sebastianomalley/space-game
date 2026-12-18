@@ -1,22 +1,22 @@
-import {MARK_NAMES} from './ship.js?v=202612180010'
+import {MARK_NAMES} from './ship.js?v=202612180100'
 import {beginMission} from './missions.js'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612180010';
-import { G } from './state.js?v=202612180010';
-import { preloadVictorySky } from './screens.js?v=202612180010';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612180010';
-import { spawnBossAsteroid } from './boss.js?v=202612180010';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612180010';
-import { showLevelText } from './hud.js?v=202612180010';
-import { backgroundImage } from './images.js?v=202612180010';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612180010';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612180010';
-import { resetHazards } from './hazards.js?v=202612180010';
-import { resetPowerups } from './powerups.js?v=202612180010';
-import { createExplosion } from './effects.js?v=202612180010';
-import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612180010';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612180010';
-import { saveLevelReached } from './progress.js?v=202612180010';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612180100';
+import { G } from './state.js?v=202612180100';
+import { preloadVictorySky } from './screens.js?v=202612180100';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612180100';
+import { spawnBossAsteroid } from './boss.js?v=202612180100';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612180100';
+import { showLevelText } from './hud.js?v=202612180100';
+import { backgroundImage } from './images.js?v=202612180100';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612180100';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612180100';
+import { resetHazards } from './hazards.js?v=202612180100';
+import { resetPowerups } from './powerups.js?v=202612180100';
+import { createExplosion } from './effects.js?v=202612180100';
+import { levels, levelConfig, isFinalLevel } from './levels/index.js?v=202612180100';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612180100';
+import { saveLevelReached } from './progress.js?v=202612180100';
 
 // ===========================
 // Level Loading Function
@@ -113,7 +113,15 @@ export function showLevelBanner(level) {
   // (No 'MARK N EQUIPPED' note: you can see which ship you're flying.)
   const settings = levelConfig(level);
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
-  if(G.mission){showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),330);return}   // (Long enough to read the briefing.)   // (A hint that rescue streaks pay more.)
+  if(G.mission){
+    // Mission levels open with a briefing. Nothing comes at you while it's up:
+    // read it, then tap (or wait) to start.
+    showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),99999)
+    const hold=performance.now()+12000
+    G.briefing=true;G.spawnHoldUntil=hold;G.safeUntil=hold;G.asteroids=[]
+    G.targetY=G.prevShipY=document.getElementById('gameCanvas').height*.8   // The ship waits below the text.
+    return
+  }   // (Long enough to read the briefing.)   // (A hint that rescue streaks pay more.)
   // Bosses are announced by name, not as a numbered level.
   if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `BOSS RUSH · ${level / 5} OF 6` : `WORLD ${settings.world} BOSS`); return; }
   const goal = settings.boss ? `BOSS: ${settings.bossName}`
@@ -257,3 +265,15 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => {
   [titleMusic, victoryMusic, ...decks, stingDeck].forEach((a) => { try { a.pause(); } catch (e) { /* fine */ } });
 });
+
+// Ends a mission briefing: on a tap or key press, or after 12 seconds.
+export function endBriefing(){
+  if(!G.briefing)return
+  G.briefing=false
+  const now=performance.now()
+  G.spawnHoldUntil=now;G.safeUntil=now+800
+  G.levelTextDisplayTime=Math.min(G.levelTextDisplayTime,30)   // The banner fades out.
+}
+const tapToStart=(e)=>{ if(G.briefing&&!G.paused){ endBriefing() } }
+document.addEventListener('pointerdown',tapToStart,true)
+document.addEventListener('keydown',tapToStart,true)

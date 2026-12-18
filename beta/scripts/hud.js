@@ -1,18 +1,19 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612180010'
+import {levelBackgroundDate} from './backgrounds.js?v=202612180100'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612180010';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612180010';
-import { maxRocketHealth } from './config.js?v=202612180010';
-import { targetImage } from './images.js?v=202612180010';
-import { isBossLevel } from './levels/index.js?v=202612180010';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612180010';
-import { shipImage, shipSize } from './ship.js?v=202612180010';
-import { rocketHitSound } from './sounds.js?v=202612180010';
-import { MODE } from './mode.js?v=202612180010';
-import { fmtScore } from './progress.js?v=202612180010';
-import { rushClock } from './runs.js?v=202612180010';
+import { G } from './state.js?v=202612180100';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612180100';
+import { maxRocketHealth } from './config.js?v=202612180100';
+import { targetImage } from './images.js?v=202612180100';
+import { isBossLevel } from './levels/index.js?v=202612180100';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612180100';
+import { shipImage, shipSize } from './ship.js?v=202612180100';
+import { rocketHitSound } from './sounds.js?v=202612180100';
+import { MODE } from './mode.js?v=202612180100';
+import { fmtScore } from './progress.js?v=202612180100';
+import { endBriefing } from './levels.js?v=202612180100';
+import { rushClock } from './runs.js?v=202612180100';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -244,6 +245,13 @@ export function drawLevelOverlayText() {
         ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=8;ctx.fillStyle='#ecf8ff'
         lines.forEach((line,i)=>ctx.fillText(line,0,120+size*(1+i*1.23)))
         ctx.shadowBlur=0
+        if(G.briefing){
+          // Nothing moves until you're ready.
+          if(performance.now()>=G.spawnHoldUntil)endBriefing()
+          ctx.globalAlpha=.55+.45*Math.sin(performance.now()/260)
+          ctx.font='600 '+Math.round(size*.8)+'px sans-serif';ctx.letterSpacing='3px';ctx.fillStyle='#bff3ff'
+          ctx.fillText('TAP TO START',0,110+bh+size*1.6);ctx.letterSpacing='0px';ctx.globalAlpha=1
+        }
       }
     }
     ctx.restore();
