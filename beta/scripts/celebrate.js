@@ -6,7 +6,7 @@ import {launchSpiral} from '/space-game/beta/plasma.js?v=202612171200';
 import { G } from './state.js?v=202612171200';
 import { canvas, ctx } from './canvas.js?v=202612171200';
 import { glowSprite, drawGlow } from './sprites.js?v=202612171200';
-import { fireworkPop } from './sfx.js?v=202612171200';
+import { fireworkPop, fireworkWhistle } from './sfx.js?v=202612171200';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
@@ -39,7 +39,14 @@ export function drawCelebration(dt) {
   const out = 1 - fade(t, CELEBRATION_MS / 1000 - 0.5, 0.5); // Fades away at the end.
 
   // Fireworks for the first few seconds.
-  if (t < 3.8 && t >= c.nextBurst) { burst(c); c.nextBurst = t + 0.28 + Math.random() * 0.2; }
+  if (t < 3.8 && t >= c.nextBurst) {
+    burst(c);
+    // Bursts a little further apart than before, so each boom can ring out;
+    // about every third one is announced by a whistle.
+    const gap = 0.36 + Math.random() * 0.24;
+    c.nextBurst = t + gap;
+    if (t + gap < 3.8 && Math.random() < 0.35) fireworkWhistle(gap, Math.max(0.6, 1 - (c.pops || 0) * 0.04));
+  }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   c.sparks = c.sparks.filter((p) => {

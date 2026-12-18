@@ -512,7 +512,7 @@ html, body { overscroll-behavior-x: none; overflow-x: clip; }
 .slide-track,.photo-panel,.slide-backdrop { position:absolute; inset:0; pointer-events:none; }
 .slide-track { will-change:transform; }
 .photo-panel { width:100%; height:100%; grid-template: minmax(0,1fr) / minmax(0,1fr); background:#000; overflow:hidden; display:grid; place-items:center; }
-.slide-backdrop { inset:-40px; background:center/cover; filter:blur(30px) brightness(.5); }
+.slide-backdrop { inset:-40px; background:center/cover no-repeat; filter:blur(30px) brightness(.5) saturate(1.2); }
 .photo-panel img { position:relative; width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; }
 #viewer .photo-panel img { width:auto; height:auto; max-width:100%; max-height:100%; }
 #viewer-close,.viewer-hint,.expand-hint { z-index:2; }

@@ -2,8 +2,8 @@ import {journey} from './journey.js'
 import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {updateBoosts,drawTwin} from './boosts.js'
-import {runMission} from './missions.js'
-import {signatureHUD} from './signatures.js'
+import {runMission,drawLate} from './missions.js'
+import {signatureHUD,dialTop} from './signatures.js'
 import {drawLoss} from './destruction.js';
 import {shieldRadius} from './ship.js?v=202612171200';
 import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612171200';
@@ -85,7 +85,7 @@ function drawTip() {
   const now = performance.now();
   t.shownAt ??= now;
   const enter = Math.min(1, (now - t.shownAt) / 220), ease = 1 - (1 - enter) ** 3;
-  const W = canvas.width, size = Math.round(Math.min(26, W / 30));
+  const W = canvas.width, size = Math.round(Math.min(20, W / 38));
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / 500) * ease;
   ctx.font = `${size}px "Starhalt Bold", sans-serif`;
@@ -93,20 +93,18 @@ function drawTip() {
   ctx.letterSpacing = Math.round(size * 0.06) + 'px';
   const text = t.text.toUpperCase();
   const tw = Math.min(ctx.measureText(text).width, W * 0.8);
-  const w = Math.round(tw + size * 3.4), h = Math.round(size * 2.1);
-  // Sits above the ability badge in the bottom corner.
-  const badge = 2 * Math.round(Math.max(40, Math.min(58, W * 0.062))) + 30;
-  const x = Math.round(W / 2 - w / 2), y = Math.round(canvas.height - badge - h - 26 + (1 - ease) * 14);
+  const w = Math.round(tw + size * 3), h = Math.round(size * 2);
+  // Just above the ability dial (which sits higher on boss fights).
+  const x = Math.round(W / 2 - w / 2), y = Math.round(Math.min(canvas.height - h - 40, dialTop() - h - 18) + (1 - ease) * 12);
+  // See-through glass, like the score box: the game shows through.
   ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
-  const fill = ctx.createLinearGradient(0, y, 0, y + h);
-  fill.addColorStop(0, 'rgba(18, 36, 68, 0.92)'); fill.addColorStop(1, 'rgba(5, 10, 28, 0.92)');
-  ctx.fillStyle = fill; ctx.shadowColor = 'rgba(111, 220, 255, 0.45)'; ctx.shadowBlur = 16; ctx.fill();
-  ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(111, 220, 255, 0.75)'; ctx.stroke();
-  // Little diamond accents at each end.
+  ctx.fillStyle = 'rgba(6, 12, 32, 0.42)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(111, 220, 255, 0.55)'; ctx.stroke();
   ctx.fillStyle = '#ffd66e';
-  for (const ex of [x + h * 0.6, x + w - h * 0.6]) {
-    ctx.save(); ctx.translate(ex, y + h / 2); ctx.rotate(Math.PI / 4); ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore();
+  for (const ex of [x + h * 0.55, x + w - h * 0.55]) {
+    ctx.save(); ctx.translate(ex, y + h / 2); ctx.rotate(Math.PI / 4); ctx.fillRect(-3, -3, 6, 6); ctx.restore();
   }
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.9)'; ctx.shadowBlur = 6;
   ctx.fillStyle = '#e6f8ff';
   ctx.fillText(text, Math.round(W / 2), y + h / 2 + 1, W * 0.8);
   ctx.restore();
@@ -249,6 +247,7 @@ function frame(timestamp) {
 
     updateLasers(deltaTime);
     updateAsteroids(debrisTime);
+    drawLate();
   }
   updateEnemyShots(debrisTime);
   if(!G.wreck) updatePowerups(deltaTime);

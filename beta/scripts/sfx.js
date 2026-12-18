@@ -248,51 +248,77 @@ export function engineSound(kind){
  node.connect(ctx.destination);node.start()
 }
 
-// Fireworks after a boss: a soft pop as each burst opens, then a scatter of
-// tiny crackles as the sparks fall. Quiet, so it sits under the win music.
-let noiseBuf = null;
+// Fireworks after a boss: a rising whistle now and then, a deep boom with
+// a bright crack on top and an echo rolling off into the distance, then a
+// long shower of crackles as the sparks fall. All made in code.
+let noiseBuf = null, fwBus = null;
 function noise() {
   if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   return noiseBuf;
 }
+function bus() {
+  // One shared path: a gentle limiter (so overlapping bursts never distort)
+  // and an echo that makes each boom sound big and far away.
+  if (fwBus) return fwBus;
+  const input = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
+  const delay = ctx.createDelay(1), fb = ctx.createGain(), tone = ctx.createBiquadFilter(), wet = ctx.createGain();
+  delay.delayTime.value = 0.21; fb.gain.value = 0.38; tone.type = 'lowpass'; tone.frequency.value = 1400; wet.gain.value = 0.55;
+  input.connect(comp);
+  input.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(wet); wet.connect(comp);
+  comp.connect(ctx.destination);
+  fwBus = input;
+  return input;
+}
+function burstNoise(at, len, type, freq, q, peak, decay, out) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+  s.buffer = noise(); f.type = type; f.frequency.setValueAtTime(freq, at); if (q) f.Q.value = q;
+  v.gain.setValueAtTime(0.0001, at);
+  v.gain.exponentialRampToValueAtTime(peak, at + 0.004);
+  v.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+  s.connect(f).connect(v).connect(out);
+  s.start(at, Math.random() * 0.5, len); s.stop(at + len);
+  return f;
+}
 export function fireworkPop(level = 1) {
   if (!ctx || ctx.state !== 'running') return;
   const t0 = ctx.currentTime, out = ctx.createGain();
-  out.gain.value = 1.1 * level;
-  out.connect(ctx.destination);
-  // The pop: a punchy thump with a bright snap on top (phone speakers can't
-  // play deep bass, so the snap is what you actually hear).
+  out.gain.value = level;
+  out.connect(bus());
+  // The boom: a low thump plus a rumble that rolls down in pitch.
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(320, t0);
-  o.frequency.exponentialRampToValueAtTime(70, t0 + 0.2);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(120, t0);
+  o.frequency.exponentialRampToValueAtTime(38, t0 + 0.5);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.8, t0 + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
-  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.3);
-  const snap = ctx.createBufferSource(), sf = ctx.createBiquadFilter(), sg = ctx.createGain();
-  snap.buffer = noise(); sf.type = 'bandpass'; sf.frequency.value = 1800; sf.Q.value = 0.7;
-  sg.gain.setValueAtTime(0.0001, t0);
-  sg.gain.exponentialRampToValueAtTime(0.9, t0 + 0.003);
-  sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
-  snap.connect(sf).connect(sg).connect(out); snap.start(t0, 0, 0.1); snap.stop(t0 + 0.1);
-  // The crackle: 26 sharp ticks spread over most of a second, in the range
-  // phone speakers play well.
-  for (let i = 0; i < 26; i++) {
-    const at = t0 + 0.1 + Math.pow(Math.random(), 0.7) * 0.9;
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
-    s.buffer = noise();
-    f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3000; f.Q.value = 1.2;
-    const peak = 0.35 + Math.random() * 0.45;
-    v.gain.setValueAtTime(0.0001, at);
-    v.gain.exponentialRampToValueAtTime(peak, at + 0.002);
-    v.gain.exponentialRampToValueAtTime(0.0001, at + 0.025 + Math.random() * 0.03);
-    s.connect(f).connect(v).connect(out);
-    s.start(at, Math.random() * 0.02, 0.06); s.stop(at + 0.07);
+  g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.65);
+  const rumble = burstNoise(t0, 0.9, 'lowpass', 900, 0.5, 0.9, 0.8, out);
+  rumble.frequency.exponentialRampToValueAtTime(160, t0 + 0.7);
+  // The crack: what phone speakers carry best.
+  burstNoise(t0, 0.15, 'bandpass', 1600, 0.6, 1.0, 0.12, out);
+  // The crackle: a long, thinning shower of sharp ticks.
+  for (let i = 0; i < 44; i++) {
+    const at = t0 + 0.25 + Math.pow(Math.random(), 1.6) * 1.5;
+    burstNoise(at, 0.06, 'bandpass', 1800 + Math.random() * 3500, 1.4, 0.25 + Math.random() * 0.5, 0.02 + Math.random() * 0.03, out);
   }
-  setTimeout(() => out.disconnect(), 1500);
+  setTimeout(() => out.disconnect(), 2600);
+}
+// A rising whistle that ends right as the next burst opens (lead = seconds).
+export function fireworkWhistle(lead, level = 1) {
+  if (!ctx || ctx.state !== 'running' || lead < 0.25) return;
+  const t0 = ctx.currentTime, len = Math.min(0.7, lead), start = t0 + lead - len;
+  const o = ctx.createOscillator(), g = ctx.createGain(), out = bus();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(900, start);
+  o.frequency.exponentialRampToValueAtTime(2600, start + len);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(0.16 * level, start + len * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+  o.connect(g).connect(out); o.start(start); o.stop(start + len + 0.02);
 }

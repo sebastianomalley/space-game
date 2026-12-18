@@ -110,7 +110,7 @@ export async function loadLevel(level) {
 
 // The banner: level number, then the goal or the boss's name.
 export function showLevelBanner(level) {
-  if(MODE.fixed&&MODE.kind!=='endless')G.tip={text:MARK_NAMES[G.shipMark]+' EQUIPPED',until:performance.now()+2200};
+  // (No 'MARK N EQUIPPED' note: you can see which ship you're flying.)
   const settings = levelConfig(level);
   if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
   if(G.mission){showLevelText(G.mission.mission,G.mission.goal+(G.mission.world===1?'  ·  in a row scores more':''),165);return}   // (A hint that rescue streaks pay more.)

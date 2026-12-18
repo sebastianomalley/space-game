@@ -1,6 +1,6 @@
 import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
 import {engines,bubble} from '/space-game/beta/plasma.js?v=202612171200';
-import { jetFactor, jetFlames } from './boosts.js';
+import { jetFactor, jetFlames, twinGap } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
 import { G } from './state.js?v=202612171200';
 import { canvas, ctx } from './canvas.js?v=202612171200';
@@ -234,6 +234,13 @@ export function keepShipInBounds() {
   const { top, bottom } = shipBounds();
   G.targetY = Math.min(bottom, Math.max(top, G.targetY));
   G.targetX = Math.min(canvas.width, Math.max(0, G.targetX));
+  // With the Twin beside you, the pair stops when the twin reaches the wall.
+  const tw = G.twin;
+  if (tw && tw.fade > 0) {
+    const out = 1 - Math.pow(1 - tw.fade, 3), reach = twinGap() * out, m = shipSize().w * 0.45;
+    if (tw.side > 0) G.targetX = Math.min(G.targetX, canvas.width - m - reach);
+    else G.targetX = Math.max(G.targetX, m + reach);
+  }
 }
 
 // Draw target (rocket) with separate width and height scaling.

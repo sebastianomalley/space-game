@@ -229,10 +229,19 @@ export function drawLevelOverlayText() {
           if(ctx.measureText(s).width>W*.81)lines.push(word)
           else lines[n]=s
         }
-        ctx.fillStyle='#040917e6'
-        ctx.fillRect(-W*.44,110,W*.88,lines.length*size*1.23+22)
-        ctx.fillStyle='#ecf8ff'
+        // Light see-through shading that fades out at the sides, framed by
+        // two thin glowing lines, so the background stays visible.
+        const bh=lines.length*size*1.23+22,half=W*.46
+        const band=ctx.createLinearGradient(-half,0,half,0)
+        band.addColorStop(0,'rgba(4,9,23,0)');band.addColorStop(.2,'rgba(4,9,23,.38)')
+        band.addColorStop(.8,'rgba(4,9,23,.38)');band.addColorStop(1,'rgba(4,9,23,0)')
+        ctx.fillStyle=band;ctx.fillRect(-half,110,half*2,bh)
+        const rule=ctx.createLinearGradient(-half,0,half,0)
+        rule.addColorStop(0,'rgba(114,233,255,0)');rule.addColorStop(.5,'rgba(114,233,255,.7)');rule.addColorStop(1,'rgba(114,233,255,0)')
+        ctx.fillStyle=rule;ctx.fillRect(-half,110,half*2,1.5);ctx.fillRect(-half,110+bh-1.5,half*2,1.5)
+        ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=8;ctx.fillStyle='#ecf8ff'
         lines.forEach((line,i)=>ctx.fillText(line,0,120+size*(1+i*1.23)))
+        ctx.shadowBlur=0
       }
     }
     ctx.restore();
@@ -245,7 +254,9 @@ export function drawLevelOverlayText() {
 // a little pop when points come in. Tapping it pauses the game.
 export function drawScore() {
   const score = G.score || 0;
-  if (score !== G.scoreShown) { if (score > (G.scoreShown || 0)) G.scorePop = 1; G.scoreShown = score; }
+  // It pulses only for a big moment (a level bonus, a boss, a rescue streak),
+  // not for every 10 points, so it doesn't keep pumping during play.
+  if (score !== G.scoreShown) { if (G.scoreShown != null && score - G.scoreShown >= 200) G.scorePop = 1; G.scoreShown = score; }
   G.scorePop = Math.max(0, (G.scorePop || 0) - 0.06);
   const num = fmtScore(score);   // (A minus sign if below zero.)
   const px = canvas.width < 1000 ? 22 : 30, tag = Math.round(px * 0.5);
@@ -263,7 +274,7 @@ export function drawScore() {
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillStyle = '#6fdcff';
   ctx.fillText('SCORE', x + pd, cy + 1);
-  const s = 1 + 0.18 * G.scorePop;
+  const s = 1 + 0.14 * G.scorePop;
   ctx.translate(x + pd + tw + gap, cy + 2); ctx.scale(s, s);
   ctx.font = `${px}px "Arcade", monospace`;
   ctx.fillStyle = '#000'; ctx.fillText(num, 2, 2);

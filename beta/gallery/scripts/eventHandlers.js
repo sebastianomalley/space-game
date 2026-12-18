@@ -1,4 +1,4 @@
-import {drag,settle,cancelSlide} from './slide.js';
+import {drag,settle,cancelSlide} from './slide.js?v=48';
 import {textDays} from './archive.js?v=44';
 // eventHandlers.js
 

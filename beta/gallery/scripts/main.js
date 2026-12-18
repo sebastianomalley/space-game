@@ -2,7 +2,7 @@
 
 // Import necessary functions and state variables from other modules.
 import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=44';
-import { updateLikedImagesList } from './eventHandlers.js?v=46'; // Move the UI update logic there.
+import { updateLikedImagesList } from './eventHandlers.js?v=48'; // Move the UI update logic there.
 import { fetchAndDisplayAPOD } from './api.js?v=46';
 import { showNoImageState } from './ui.js?v=44';
 import './tips.js?v=44'; // First visit: the swipe and Set background tips.

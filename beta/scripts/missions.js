@@ -28,11 +28,23 @@ function label(text,x,y,size,color='#fff'){
 // World 4 pickup: a small cluster of ice crystals, catching the light.
 function path(pts){c.beginPath();for(const q of pts)c.lineTo(...q);c.closePath()}
 function iceCrystal(x,y,t,seed=0){
- const r=30
- c.save();c.translate(x,y)
- const g=c.createRadialGradient(0,0,0,0,0,r*1.9)
- g.addColorStop(0,'#bff8ff70');g.addColorStop(.5,'#6fe6ff30');g.addColorStop(1,'#6fe6ff00')
- c.fillStyle=g;c.fillRect(-r*1.9,-r*1.9,r*3.8,r*3.8)
+ // A pickup, not a rock: the ice rocks in this world tumble and drift; a
+ // crystal floats upright inside a glowing ring that pings outward, with a
+ // bright light at its heart, so it reads as "collect me" at a glance.
+ const r=36
+ c.save();c.translate(x,y+3*Math.sin(t*2.2+seed))
+ const g=c.createRadialGradient(0,0,0,0,0,r*2)
+ g.addColorStop(0,'#e8fdffb0');g.addColorStop(.35,'#6fe6ff55');g.addColorStop(1,'#6fe6ff00')
+ c.fillStyle=g;c.fillRect(-r*2,-r*2,r*4,r*4)
+ for(let i=0;i<2;i++){            // Pings.
+  const f=(t*.7+i*.5+seed*.13)%1
+  c.globalAlpha=(1-f)*.8;c.lineWidth=3*(1-f)+1;c.strokeStyle='#bdf6ff'
+  c.beginPath();c.arc(0,0,r*(1.05+f*.9),0,tau);c.stroke()
+ }
+ c.globalAlpha=.9;c.lineWidth=2.5;c.strokeStyle='#e9fdff'   // A ring of light turning around it.
+ c.setLineDash([r*.5,r*.32]);c.lineDashOffset=-t*40
+ c.beginPath();c.arc(0,0,r*1.08,0,tau);c.stroke();c.setLineDash([])
+ c.globalAlpha=1
  c.rotate(.14*Math.sin(t*1.3+seed));c.translate(0,r*.55)
  // Three ice prisms growing from one point: two short ones fanned out, a tall one in front.
  for(const [a,L,W] of [[-.55,.95,.2],[.5,.85,.19],[.06,1.4,.27]]){
@@ -115,7 +127,7 @@ crew.src='/space-game/assets/images/art/crew.png'
 let sprite
 function pickup(m,o){
  const {x,y}=o
- if(m.world===4){iceCrystal(x,y,o.t,o.seed);return}
+ if(m.world===4){const t=o.t,sd=o.seed;(G.lateDraw||(G.lateDraw=[])).push(()=>iceCrystal(x,y,t,sd));return}   // Drawn over the rocks (see drawLate).
  if(m.world!==1){beacon(x,y,o.t);return}
  if(!sprite&&crew.naturalWidth){
   sprite=document.createElement('canvas')
@@ -436,4 +448,10 @@ export function missionHUD(){
  const sub=m.world===4?'TIME '+Math.ceil(m.remaining):m.world===3?'HULL '+m.integrity+'/3':''
  const warn=(m.world===4&&m.remaining<=10)||(m.world===3&&m.integrity<=1)
  drawGoal(m.unit+': '+n,sub,!!m.flash,warn)
+}
+
+// Things drawn after the rocks, so pickups are never hidden behind one.
+export function drawLate(){
+ const q=G.lateDraw;if(!q||!q.length)return
+ G.lateDraw=[];c.save();for(const f of q)f();c.restore()
 }

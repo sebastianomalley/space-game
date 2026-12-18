@@ -19,6 +19,7 @@ import { checkLaserHit } from './weapons.js?v=202612171200';
 import { damageBoss } from './boss.js?v=202612171200';
 import { levelConfig } from './levels/index.js?v=202612171200';
 import { MODE } from './mode.js?v=202612171200';
+import { drawBankedShip } from './player.js?v=202612171200';
 
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 export { BOOSTS };
@@ -110,7 +111,7 @@ export function collectBoost(kind) {
   const f = cellsFactor();   // Power Cells upgrade.
   if (kind === 'jet') G.jetUntil = Math.max(t, G.jetUntil || 0) + JET_MS * f;
   else if (kind === 'rockets') { G.rocketsUntil = Math.max(t, G.rocketsUntil || 0) + ROCKET_MS * f; G.nextRocketAt = 0; }
-  else if (kind === 'twin') { if (!active('twinUntil')) G.twin = { x: G.targetX, y: G.targetY, side: G.targetX > canvas.width * 0.6 ? -1 : 1, fade: 0 }; G.twinUntil = Math.max(t, G.twinUntil || 0) + TWIN_MS * f; }
+  else if (kind === 'twin') { if (!active('twinUntil')) G.twin = { x: G.targetX, y: G.targetY, side: G.targetX > canvas.width * 0.5 ? -1 : 1, fade: 0 }; G.twinUntil = Math.max(t, G.twinUntil || 0) + TWIN_MS * f; }
   else if (kind === 'flame') G.flameUntil = Math.max(t, G.flameUntil || 0) + FLAME_MS * f;
   else if (kind === 'meteor') meteorStrike();
 }
@@ -271,24 +272,51 @@ function drawMeteor(m) {
   ctx.restore();
 }
 
-// Twin: a see-through copy that follows beside the ship.
+// Twin: a holographic copy locked beside the ship. It mirrors every move,
+// including the bank into a turn. It keeps to one side; at the wall the pair
+// stops together (see keepShipInBounds in player.js), like a wider ship.
+export const twinGap = () => shipSize().w * 1.25;
+const holo = new WeakMap();
+function hologram(img) {
+  // The ship's shape, filled with a cyan-to-pink glow: drawn a touch larger
+  // behind the twin, it makes a soft glowing edge.
+  let c = holo.get(img);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  const grad = g.createLinearGradient(0, 0, c.width, c.height);
+  grad.addColorStop(0, '#6fdcff'); grad.addColorStop(1, '#ff6ec8');
+  g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+  c.naturalWidth = c.width; c.naturalHeight = c.height;
+  holo.set(img, c);
+  return c;
+}
 export function drawTwin(dt) {
   const tw = G.twin; if (!tw) return;
   const on = active('twinUntil');
   tw.fade = Math.max(0, Math.min(1, tw.fade + (on ? 1 : -1) * dt / 30));
   if (!on && tw.fade <= 0) { G.twin = null; return; }
-  const { w, h } = shipSize(), gap = w * 1.25;
-  if (G.targetX + gap > canvas.width - w * 0.4) tw.side = -1; else if (G.targetX - gap < w * 0.4) tw.side = 1;
-  const k = 1 - Math.pow(0.82, dt);
-  tw.x += (G.targetX + tw.side * gap - tw.x) * k; tw.y += (G.targetY + h * 0.12 - tw.y) * k;
-  const img = shipImage();
+  const { w, h } = shipSize();
+  // It slides out from your ship when it appears (and back in when it ends).
+  const out = 1 - Math.pow(1 - tw.fade, 3);
+  tw.x = G.targetX + tw.side * twinGap() * out; tw.y = G.targetY;
+  const img = shipImage(), tilt = G.shipTilt || 0;
   const left = ((G.twinUntil || 0) - now()) / 1000;
   const blink = on && left < 2.5 && Math.floor(now() / 140) % 2 === 0;
   ctx.save();
-  ctx.globalAlpha = tw.fade * (blink ? 0.3 : 0.7);
-  engines(ctx, tw.x, tw.y, w, h, shipMark(), 0, jetFlames());
-  if (img.naturalWidth) ctx.drawImage(img, tw.x - w / 2, tw.y - h / 2, w, h);
+  ctx.globalAlpha = tw.fade * (blink ? 0.35 : 0.9);
+  engines(ctx, tw.x, tw.y, w, h, shipMark(), tilt, jetFlames());
+  if (img.naturalWidth) {
+    const edge = hologram(img), k = 1.09, flick = 0.62 + 0.12 * Math.sin(now() / 90);
+    ctx.save(); ctx.globalAlpha *= flick; ctx.globalCompositeOperation = 'lighter';
+    drawBankedShip(edge, tw.x, tw.y, w * k, h * k, tilt);
+    ctx.restore();
+    drawBankedShip(img, tw.x, tw.y, w, h, tilt);
+  }
   ctx.globalCompositeOperation = 'lighter';
-  drawGlow(ctx, glowSprite('255, 110, 200', 0.6), tw.x, tw.y, Math.max(w, h) * 0.55, 0.35 * tw.fade);
+  drawGlow(ctx, glowSprite('255, 110, 200', 0.6), tw.x, tw.y, Math.max(w, h) * 0.55, 0.25 * tw.fade);
   ctx.restore();
 }

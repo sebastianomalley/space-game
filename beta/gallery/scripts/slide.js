@@ -15,6 +15,10 @@ function prepare(day, direction) {
     image.alt = '';
     image.draggable = false;
     image.src = previewSrc(entry.url);
+    // The blurred border uses the same small copy as the main page's border,
+    // so nothing changes when the slide hands over.
+    item.bg = previewSrc(entry.url);
+    const warm = new Image(); warm.src = item.bg; item.bgReady = warm.decode().catch(() => {});
     raceImage(entry.url).then(src => { image.src = src; }).catch(() => {});
     return entry;
   }).catch(() => null);
@@ -27,13 +31,13 @@ document.addEventListener('apod:shown', () => {
   if (day) for (const d of [-1,1]) neighbors.set(d,prepare(day,d));
 });
 
-function panel(image, full) {
+function panel(image, full, bgSrc) {
   const box = document.createElement('div');
   box.className = 'photo-panel';
   if (!full) {
     const bg = document.createElement('div');
     bg.className = 'slide-backdrop';
-    bg.style.backgroundImage = 'url("' + image.src + '")';
+    bg.style.backgroundImage = bgSrc ? 'url("' + bgSrc + '")' : 'url("' + image.src + '")';
     box.append(bg);
   }
   box.append(image);
@@ -60,12 +64,13 @@ export function drag(surface, image, dx) {
     photo.removeAttribute('id');
     photo.removeAttribute('style');
     photo.className = '';
-    track.append(panel(photo,full));
+    const shownBg = document.getElementById('apod-backdrop')?.style.backgroundImage.replace(/^url\(["']?|["']?\)$/g, '');
+    track.append(panel(photo,full,shownBg));
     surface.append(track);
     const state = active = {surface,track,direction,item,width:surface.clientWidth};
     const attach = () => {
       if (state !== active || !item.image) return;
-      const next = panel(item.image,full);
+      const next = panel(item.image,full,item.bg);
       next.style.left = direction * 100 + '%';
       track.append(next);
     };
@@ -93,5 +98,15 @@ export async function settle(surface,image,dx,commit) {
     {duration,easing:'cubic-bezier(.2,.68,.26,1)',fill:'forwards'});
   const update = commit ? changeDate(a.direction) : Promise.resolve();
   await Promise.all([animation.finished.catch(()=>{}),update]);
+  // Hand over only once the page's own photo and blurred border are ready
+  // underneath (so they don't pop in after), then fade the slide away.
+  if (entry) {
+    const img = surface.querySelector('#apod-image,#viewer-image');
+    const ready = [a.item.bgReady, img && img.decode ? img.decode().catch(()=>{}) : null].filter(Boolean);
+    await Promise.race([Promise.all(ready), new Promise(r => setTimeout(r, 600))]);
+  }
+  if (active !== a) return;
+  const fade = a.track.animate([{opacity:1},{opacity:0}],{duration:entry?140:0,fill:'forwards'});
+  await fade.finished.catch(()=>{});
   if (active === a) discard();
 }

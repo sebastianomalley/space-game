@@ -19,8 +19,14 @@ function dial(){
  const R=Math.round(Math.max(40,Math.min(58,canvas.width*.062)))
  // Boss fights have the health bar along the bottom: sit above it.
  const lift=G.bossAsteroid&&!G.bossAsteroid.isDestroyed?178:30
- return {R,cx:canvas.width-R-26,cy:canvas.height-R-lift}
+ // A quick shake when tapped before it's charged (the dial already shows
+ // how far along it is, so no words needed).
+ const n=(performance.now()-(G.sigNudge||-1e9))/1000
+ const shake=n<.35?Math.sin(n*60)*7*(1-n/.35):0
+ return {R,cx:canvas.width-R-26+shake,cy:canvas.height-R-lift}
 }
+// Where the dial's top sits (other messages keep clear of it).
+export const dialTop=()=>{const {R,cy}=dial();return cy-R}
 function button(){
  const {R,cx,cy}=dial(),w=R*2+Math.min(250,canvas.width*.3)
  return {w,h:R*2+8,x:cx+R-w,y:cy-R-4}
@@ -30,11 +36,11 @@ export function activate(releaseNow,x,y){
  if(x!==undefined&&(x<b.x||y<b.y||x>b.x+b.w||y>b.y+b.h))return false
  if(!G.gameStarted||G.coach||G.paused||G.storyActive||G.levelAdvancing||G.celebration||G.wreck||G.isGameOver||G.gameOverFlag||G.galleryOpen||G.victoryScreenActive||G.initials)return false
  if(!(G.charge>=1)){
-  G.tip={text:'20 marks · Destroy targets or hit a boss',until:performance.now()+2300}
+  G.sigNudge=performance.now()
   return true
  }
  releaseNow()
- if(G.charge>=1)G.tip={text:'Wait for a target',until:performance.now()+1400}
+ if(G.charge>=1)G.sigNudge=performance.now()   // Nothing to hit yet: it stays ready.
  return true
 }
 export function release(speed,damage,hit){
