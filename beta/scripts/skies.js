@@ -8,7 +8,7 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { G } from './state.js?v=202612182300';
+import { G } from './state.js?v=202612190000';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';
@@ -29,7 +29,7 @@ export function catalog() {
     list.push({ id: 'alt-' + s.n, src: `/space-game/beta/artwork/alt/${s.n}.webp`, name: s.name, open: slotOpen(world * 5, p), hint: 'Defeat ' + atlas[world - 1].boss, group: 'new' });
   }
   for (const pack of SKY_PACKS) if (pack.ready) pack.images.forEach((file, i) => {
-    list.push({ id: `pack-${pack.id}-${i + 1}`, src: `/space-game/beta/artwork/packs/${pack.id}/${file}`, name: pack.name + ' ' + (i + 1), open: owns(pack.id), hint: 'Store → Looks', group: 'pack' });
+    list.push({ id: `pack-${pack.id}-${i + 1}`, src: `/space-game/beta/artwork/packs/${pack.id}/${file}`, name: (pack.names && pack.names[i]) || pack.name + ' ' + (i + 1), open: owns(pack.id), hint: 'Store → Looks', group: 'pack' });
   });
   return list;
 }

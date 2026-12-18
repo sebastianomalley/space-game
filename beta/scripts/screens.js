@@ -1,24 +1,24 @@
-import {shipSize as launchSize} from './ship.js?v=202612182300';
+import {shipSize as launchSize} from './ship.js?v=202612190000';
 import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612182300';
-import { MODE } from './mode.js?v=202612182300';
-import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612182300';
-import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612182300';
-import { APP_STORE_URL } from './edition.js?v=202612182300';
-import { openPitch, showPitch } from './pitch.js?v=202612182300';
-import { G } from './state.js?v=202612182300';
-import { stopTitleMusic } from './audio.js?v=202612182300';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612182300';
+import { showStory } from './story.js?v=202612190000';
+import { MODE } from './mode.js?v=202612190000';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612190000';
+import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612190000';
+import { APP_STORE_URL } from './edition.js?v=202612190000';
+import { openPitch, showPitch } from './pitch.js?v=202612190000';
+import { G } from './state.js?v=202612190000';
+import { stopTitleMusic } from './audio.js?v=202612190000';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612190000';
 import {paintEarth,preloadRoute} from './homecoming.js?v=45';
-import { fireCooldown } from './config.js?v=202612182300';
-import { shipImages } from './art.js?v=202612182300';
-import { glowSprite, drawGlow } from './sprites.js?v=202612182300';
-import { highScore, saveScore, fmtScore } from './progress.js?v=202612182300';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612182300';
+import { fireCooldown } from './config.js?v=202612190000';
+import { shipImages } from './art.js?v=202612190000';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190000';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612190000';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612190000';
 
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612182300';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612190000';
 
 // ===========================
 // Game Over Handling

@@ -6,9 +6,10 @@
 // the App Store. Both are placeholders until the art is made: set
 // `ready: true` and fill in `images` (see docs/CONTENT-PACKS.md).
 export const SKY_PACKS = [
-  { id: 'sky-nebula', name: 'Nebula Sky Pack', note: '6 glowing nebula skies', cost: 150, ready: false, images: [] },
-  { id: 'sky-ice', name: 'Frozen Moons Pack', note: '6 icy moon and ring skies', cost: 150, ready: false, images: [] },
-  { id: 'sky-deep', name: 'Deep Space Pack', note: '6 distant galaxy skies', cost: 150, ready: false, images: [] },
+  { id: 'sky-wonders', name: 'Celestial Wonders', note: '6 skies of distant galaxies', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp', '4.webp', '5.webp', '6.webp'],
+    names: ['Grand Spiral', 'Galactic Embrace', 'Deep Field', 'Knife Edge', 'Golden Core', 'Milky Way'] },
+  { id: 'sky-frozen', name: 'Frozen Worlds', note: '6 skies of ice volcanoes, canyons and frozen seas', cost: 150, ready: false, images: [] },
+  { id: 'sky-phenomena', name: 'Cosmic Phenomena', note: '6 skies of pulsars, supernovas and stellar storms', cost: 150, ready: false, images: [] },
 ];
 // New world skies: 5 extra painted backgrounds per world (30 in all), each
 // unlocked by beating that world's boss. Add files as artwork/alt/<n>.webp
@@ -16,6 +17,10 @@ export const SKY_PACKS = [
 // { n: 1, name: 'Aurora Veil' }. Empty until the art arrives: nothing shows.
 export const NEW_WORLD_SKIES = [
   { n: 1, name: 'Earthrise' },
+  { n: 2, name: 'Silver Clouds' },
+  { n: 3, name: 'Sprite Storm' },
+  { n: 4, name: 'Golden Coast' },
+  { n: 5, name: 'Far Crescent' },
 ];
 export const WORLD_PACKS = [
   { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: '5 new levels, a new boss and new skies', price: '$2.99', ready: false },

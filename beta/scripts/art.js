@@ -28,10 +28,14 @@ export const powerupImages = {
 
 // Newer painted pieces (beta/artwork/pieces). Until one has loaded, the
 // game draws its own version instead.
-const piece = (name) => { const img = new Image(); const src = `/space-game/beta/artwork/pieces/${name}.webp`; retry(img, src); img.src = src; return img; };
+const PIECES_V = 2;   // Raise when a painted piece is replaced, so phones fetch the new one.
+const piece = (name) => { const img = new Image(); const src = `/space-game/beta/artwork/pieces/${name}.webp?v=${PIECES_V}`; retry(img, src); img.src = src; return img; };
 export const pieceImages = {
-  meteor: piece('capsule-meteor'),
+  jet: piece('capsule-jet'),
+  rockets: piece('capsule-rockets'),
   twin: piece('capsule-twin'),
+  flame: piece('capsule-flame'),
+  meteor: piece('capsule-meteor'),
   crystal: piece('crystal'),
   station: piece('station'),
 };

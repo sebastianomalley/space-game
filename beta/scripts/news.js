@@ -9,7 +9,7 @@
 // news.json is read from the website first (so news and events can change
 // any day, without an App Store update), then the copy the game shipped with
 // (works offline). How to edit it: docs/LIVE-OPS.md.
-import { G } from './state.js?v=202612182300';
+import { G } from './state.js?v=202612190000';
 import { openStore } from './store.js';
 import { currentSeason, todayISO, SEASONS } from './daily.js';
 
