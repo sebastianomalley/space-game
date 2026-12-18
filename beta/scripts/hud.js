@@ -1,21 +1,22 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612192000'
+import {levelBackgroundDate} from './backgrounds.js?v=202612192100'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
-import {w7Counter} from './w7.js?v=202612192000'
-import {w8Counter} from './w8.js?v=202612192000'
+import {w7Counter} from './w7.js?v=202612192100'
+import {w9Counter} from './w9.js?v=202612192100'
+import {w8Counter} from './w8.js?v=202612192100'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612192000';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612192000';
-import { maxRocketHealth } from './config.js?v=202612192000';
-import { targetImage } from './images.js?v=202612192000';
-import { isBossLevel } from './levels/index.js?v=202612192000';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612192000';
-import { shipImage, shipSize } from './ship.js?v=202612192000';
-import { rocketHitSound } from './sounds.js?v=202612192000';
-import { MODE } from './mode.js?v=202612192000';
-import { fmtScore } from './progress.js?v=202612192000';
-import { endBriefing } from './levels.js?v=202612192000';
-import { rushClock } from './runs.js?v=202612192000';
+import { G } from './state.js?v=202612192100';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612192100';
+import { maxRocketHealth } from './config.js?v=202612192100';
+import { targetImage } from './images.js?v=202612192100';
+import { isBossLevel } from './levels/index.js?v=202612192100';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612192100';
+import { shipImage, shipSize } from './ship.js?v=202612192100';
+import { rocketHitSound } from './sounds.js?v=202612192100';
+import { MODE } from './mode.js?v=202612192100';
+import { fmtScore } from './progress.js?v=202612192100';
+import { endBriefing } from './levels.js?v=202612192100';
+import { rushClock } from './runs.js?v=202612192100';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -155,7 +156,7 @@ export function drawCounters() {
     return;
   }
   if (G.mission) return missionHUD();
-  const w8 = w8Counter(); if (w8) { drawGoal(w8[0], w8[1], false, w8[2]); return; }
+  const w8 = w8Counter() || w9Counter(); if (w8) { drawGoal(w8[0], w8[1], false, w8[2]); return; }
   const w7 = w7Counter(); if (w7) { drawGoal(w7); return; }
   const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
   const wave = MODE.kind === 'endless' ? `WAVE ${MODE.wave}` : '';

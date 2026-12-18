@@ -3,13 +3,16 @@ import {atlas} from '/space-game/beta/atlas.js'
 // Forecast shows where every enemy and shot is about to go, for 4 seconds.
 const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows where every enemy and shot is about to go for 4 seconds.'},
  // Mark VIII, Kestrel (World 8).
- 8:{world:8,ability:'Vector brake',color:'#ffd471',detail:'Holds the scenery still for 2 seconds while you keep steering. Gates and enemy fire carry on.'}}
+ 8:{world:8,ability:'Vector brake',color:'#ffd471',detail:'Holds the scenery still for 2 seconds while you keep steering. Gates and enemy fire carry on.'},
+ // Mark IX, Wraith (World 9).
+ 9:{world:9,ability:'Ghost buoy',color:'#d7b0ff',detail:'Leaves a decoy for 5 seconds. Anything that aims, aims at the decoy.'}}
 export const markDef=k=>atlas[k-1]||PACK_MARKS[k]
+import { shipImage } from './ship.js?v=202612192100';
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612192000'
-import {ctx as c,canvas} from './canvas.js?v=202612192000'
-import {chime} from './sfx.js?v=202612192000'
+import {G} from './state.js?v=202612192100'
+import {ctx as c,canvas} from './canvas.js?v=202612192100'
+import {chime} from './sfx.js?v=202612192100'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return
@@ -61,6 +64,7 @@ export function release(speed,damage,hit){
  // Mark VII: Forecast works any time (it predicts; it doesn't fire).
  if(k===7){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.forecastUntil=performance.now()+4000;return}
  if(k===8){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.brakeUntil=performance.now()+2000;return}
+ if(k===9){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.buoy={x:G.targetX,y:G.targetY,until:performance.now()+5000,img:shipImage()};return}
  if(!targets.length&&!boss&&!incoming.length)return
  if((k===3||k===5)&&!boss&&!targets.length)return
  G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special')
@@ -156,6 +160,7 @@ function icon(k,color){
  else if(k===5){const p=[[-.75,.55],[-.2,-.15],[.15,.4],[.72,-.6]];c.beginPath();p.forEach(q=>c.lineTo(...q));c.stroke();for(const q of p){c.beginPath();c.arc(q[0],q[1],.17,0,tau);c.fill()}}
  else if(k===7){c.beginPath();c.moveTo(-.9,0);c.quadraticCurveTo(0,-.75,.9,0);c.quadraticCurveTo(0,.75,-.9,0);c.stroke();c.beginPath();c.arc(0,0,.28,0,tau);c.fill()}   // An eye: Forecast.
  else if(k===8){for(const x of [-.34,.34]){c.beginPath();c.moveTo(x,-.6);c.lineTo(x,.6);c.lineWidth=.26;c.stroke()}}   // Two bars, held: Vector Brake.
+ else if(k===9){c.beginPath();c.arc(0,0,.26,0,tau);c.fill();for(const a of [-.75,Math.PI-.75]){c.beginPath();c.arc(0,0,.66,a,a+1.5);c.stroke()}}   // A beacon: Ghost Buoy.
  else{c.beginPath();c.arc(0,0,.3,0,tau);c.fill();for(const r of [.58,.86]){c.globalAlpha*=.8;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}}
  c.restore()
 }

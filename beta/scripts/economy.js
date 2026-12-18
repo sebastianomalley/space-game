@@ -8,11 +8,11 @@
 //   restore()     -> Promise<[id, ...]>         products this Apple ID owns
 // On the website, paid items say "In the STARHALT app". With ?debug or
 // ?storetest in the address, purchases are simulated (no money) for testing.
-import { G } from './state.js?v=202612192000';
-import { shipImages } from './art.js?v=202612192000';
-import { setEngineColor } from '/space-game/beta/plasma.js?v=202612192000';
-import { unlockAll } from './edition.js?v=202612192000';
-import { MODE } from './mode.js?v=202612192000';
+import { G } from './state.js?v=202612192100';
+import { shipImages } from './art.js?v=202612192100';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612192100';
+import { unlockAll } from './edition.js?v=202612192100';
+import { MODE } from './mode.js?v=202612192100';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);

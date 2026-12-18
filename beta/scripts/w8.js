@@ -11,15 +11,15 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { G } from './state.js?v=202612192000';
-import { canvas, ctx as c } from './canvas.js?v=202612192000';
-import { levelConfig } from './levels/index.js?v=202612192000';
-import { chime } from './sfx.js?v=202612192000';
-import { shipSize } from './ship.js?v=202612192000';
-import { powerupImages } from './art.js?v=202612192000';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192000';
-import { hurtRocket } from './asteroids.js?v=202612192000';
-import { createExplosion } from './effects.js?v=202612192000';
+import { G } from './state.js?v=202612192100';
+import { canvas, ctx as c } from './canvas.js?v=202612192100';
+import { levelConfig } from './levels/index.js?v=202612192100';
+import { chime } from './sfx.js?v=202612192100';
+import { shipSize } from './ship.js?v=202612192100';
+import { powerupImages } from './art.js?v=202612192100';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192100';
+import { hurtRocket } from './asteroids.js?v=202612192100';
+import { createExplosion } from './effects.js?v=202612192100';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';
@@ -29,13 +29,15 @@ export const W8 = Object.fromEntries(Object.entries({ girderL: 'w8-girder-l', gi
 powerupImages.key = W8.key;
 // Solid shapes: row-by-row boxes in each picture's own pixels, from its center.
 const FILES = { girderL: 'w8-girder-l.png', girderR: 'w8-girder-r.png', gateL: 'w8-gate-l.png', gateR: 'w8-gate-r.png', stop: 'w8-bay-backstop.png' };
-const shapes = {};
-fetch(dir + 'structures.json').then((r) => r.json()).then(({ sprites }) => {
-  for (const [k, f] of Object.entries(FILES)) {
+const shapes = {}, pics = {};
+// (Later worlds add their own pieces from their own folders.)
+export function addPieces(folder, files, images) { Object.assign(pics, images); return fetch(folder + 'structures.json').then((r) => r.json()).then(({ sprites }) => {
+  for (const [k, f] of Object.entries(files)) {
     const s = sprites[f];
     shapes[k] = { w: s.width, h: s.height, boxes: s.convex.map((p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [Math.min(...xs) - s.anchor[0], Math.min(...ys) - s.anchor[1], Math.max(...xs) - s.anchor[0], Math.max(...ys) - s.anchor[1]]; }) };
   }
-}).catch(() => {});
+}).catch(() => {}); }
+addPieces(dir, FILES, W8);
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const cfg = () => levelConfig(G.currentLevel);
 const hull = () => shipSize().w;
@@ -51,7 +53,7 @@ export const pop = (x, y, text, size = 32, t = 1.4, rgb = GOLD) => G.popups.push
 const framedCache = new Map();
 function framed(key, k) {
   const id = key + k; if (framedCache.has(id)) return framedCache.get(id);
-  const img = W8[key], s = shapes[key]; if (!img.complete || !img.naturalWidth) return null;
+  const img = pics[key], s = shapes[key]; if (!img.complete || !img.naturalWidth) return null;
   const w = s.w * k * 2, h = s.h * k * 2, pad = 40, cv = document.createElement('canvas'); cv.width = Math.round(w + pad * 2); cv.height = Math.round(h + pad * 2);   // (Twice the size, for sharp screens.)
   const g = cv.getContext('2d'); g.shadowColor = 'rgba(2, 4, 14, 0.95)'; g.shadowBlur = 26;
   for (let i = 0; i < 3; i++) g.drawImage(img, pad, pad, w, h);
@@ -60,14 +62,16 @@ function framed(key, k) {
 export function drawPiece(p, alpha = 1) {
   const s = shapes[p.key], img = s && framed(p.key, p.k);
   if (!img) return;
-  c.save(); c.globalAlpha = alpha; c.translate(p.x, p.y); if (p.turn) c.rotate(Math.PI / 2);
+  c.save(); c.globalAlpha = alpha; c.translate(p.x, p.y); if (p.turn) c.rotate(Math.PI / 2); else if (p.rot) c.rotate(p.rot);
   c.drawImage(img, -img.width / 4, -img.height / 4, img.width / 2, img.height / 2); c.restore();
 }
 function boxesOf(p) {
   const s = shapes[p.key]; if (!s) return [];
   return s.boxes.map(([a, b, d, e]) => (p.turn ? [p.x - e * p.k, p.y + a * p.k, p.x - b * p.k, p.y + d * p.k] : [p.x + a * p.k, p.y + b * p.k, p.x + d * p.k, p.y + e * p.k]));
 }
-const inside = (x, y, p) => { const s = shapes[p.key]; if (!s) return false; const R = Math.max(s.w, s.h) * p.k / 2; if (Math.abs(x - p.x) > R || Math.abs(y - p.y) > R) return false; return boxesOf(p).some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); };
+// A point in a tumbling piece's own pixels.
+const local = (x, y, p) => { const a = -p.rot, dx = (x - p.x) / p.k, dy = (y - p.y) / p.k; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
+export const inside = (x, y, p) => { const s = shapes[p.key]; if (!s) return false; const R = Math.max(s.w, s.h) * p.k / 2; if (Math.abs(x - p.x) > R * 1.3 || Math.abs(y - p.y) > R * 1.3) return false; if (p.rot) { const [lx, ly] = local(x, y, p); return s.boxes.some((b) => lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3]); } return boxesOf(p).some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); };
 // The ship (an oval a little smaller than it looks) against boxes, along its whole move.
 export function shipTouches(boxes, dx = 0, dy = 0) {
   const { w, h } = shipSize(), rx = w * 0.27, ry = h * 0.36;
@@ -79,10 +83,20 @@ export function shipTouches(boxes, dx = 0, dy = 0) {
   }
   return false;
 }
-function solidHit(p) {
+export function solidHit(p) {
   const s = shapes[p.key]; if (!s) return false;
   const R = Math.max(s.w, s.h) * p.k / 2 + 120;
   if (Math.abs(G.targetX - p.x) > R || Math.abs(G.targetY - p.y) > R) return false;
+  if (p.rot) {   // Tumbling: the ship as a circle, in the piece's own frame, along the whole move.
+    const { w, h } = shipSize(), r = (w * 0.27 + h * 0.36) / 2 / p.k, q = { ...p };
+    const px = G.w8ShipX ?? G.targetX, py = G.w8ShipY ?? G.targetY, ox = p.px ?? p.x, oy = p.py ?? p.y, n = Math.min(10, Math.max(1, Math.ceil(Math.hypot(G.targetX - px - p.x + ox, G.targetY - py - p.y + oy) / 14)));
+    for (let i = 1; i <= n; i++) {
+      const u = i / n; q.x = ox + (p.x - ox) * u; q.y = oy + (p.y - oy) * u;
+      const [lx, ly] = local(px + (G.targetX - px) * u, py + (G.targetY - py) * u, q);
+      for (const b of s.boxes) { const ex = clamp(lx, b[0], b[2]) - lx, ey = clamp(ly, b[1], b[3]) - ly; if (ex * ex + ey * ey < r * r) return true; }
+    }
+    return false;
+  }
   return shipTouches(boxesOf(p), p.x - (p.px ?? p.x), p.y - (p.py ?? p.y));
 }
 const keepPrev = (p) => { p.px = p.x; p.py = p.y; };

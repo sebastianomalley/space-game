@@ -1,14 +1,15 @@
 // All 30 levels: six worlds of five (four levels, then a boss).
 // To change a level, edit its world file; to add a world, add a file here.
-import world1 from './world1.js?v=202612192000';
-import world2 from './world2.js?v=202612192000';
-import world3 from './world3.js?v=202612192000';
-import world4 from './world4.js?v=202612192000';
-import world5 from './world5.js?v=202612192000';
-import world6 from './world6.js?v=202612192000';
-import world7 from './world7.js?v=202612192000';
-import world8 from './world8.js?v=202612192000';
-import { MODE, adjust } from '../mode.js?v=202612192000';
+import world1 from './world1.js?v=202612192100';
+import world2 from './world2.js?v=202612192100';
+import world3 from './world3.js?v=202612192100';
+import world4 from './world4.js?v=202612192100';
+import world5 from './world5.js?v=202612192100';
+import world6 from './world6.js?v=202612192100';
+import world7 from './world7.js?v=202612192100';
+import world8 from './world8.js?v=202612192100';
+import world9 from './world9.js?v=202612192100';
+import { MODE, adjust } from '../mode.js?v=202612192100';
 
 export const worlds = [world1, world2, world3, world4, world5, world6];
 
@@ -16,7 +17,7 @@ export const worlds = [world1, world2, world3, world4, world5, world6];
 export const levels = worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world, worldName: w.name })));
 
 // World Packs (sold separately, played on their own): World 7 is levels 31-35.
-export const packWorlds = [world7, world8];
+export const packWorlds = [world7, world8, world9];
 export const packLevels = packWorlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world, worldName: w.name, pack: true })));
 export const CAMPAIGN_LEVELS = levels.length;   // 30
 export const levelAt = (n) => levels[n - 1] || packLevels[n - 1 - CAMPAIGN_LEVELS] || null;

@@ -1,24 +1,25 @@
-import {MARK_NAMES} from './ship.js?v=202612192000'
+import {MARK_NAMES} from './ship.js?v=202612192100'
 import {beginMission} from './missions.js'
-import {beginW7} from './w7.js?v=202612192000'
-import {beginW8} from './w8.js?v=202612192000'
+import {beginW7} from './w7.js?v=202612192100'
+import {beginW9} from './w9.js?v=202612192100'
+import {beginW8} from './w8.js?v=202612192100'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612192000';
-import { G } from './state.js?v=202612192000';
-import { preloadVictorySky } from './screens.js?v=202612192000';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612192000';
-import { spawnBossAsteroid } from './boss.js?v=202612192000';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612192000';
-import { showLevelText } from './hud.js?v=202612192000';
-import { backgroundImage } from './images.js?v=202612192000';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612192000';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612192000';
-import { resetHazards } from './hazards.js?v=202612192000';
-import { resetPowerups } from './powerups.js?v=202612192000';
-import { createExplosion } from './effects.js?v=202612192000';
-import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612192000';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612192000';
-import { saveLevelReached } from './progress.js?v=202612192000';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612192100';
+import { G } from './state.js?v=202612192100';
+import { preloadVictorySky } from './screens.js?v=202612192100';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612192100';
+import { spawnBossAsteroid } from './boss.js?v=202612192100';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612192100';
+import { showLevelText } from './hud.js?v=202612192100';
+import { backgroundImage } from './images.js?v=202612192100';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612192100';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612192100';
+import { resetHazards } from './hazards.js?v=202612192100';
+import { resetPowerups } from './powerups.js?v=202612192100';
+import { createExplosion } from './effects.js?v=202612192100';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612192100';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612192100';
+import { saveLevelReached } from './progress.js?v=202612192100';
 
 // ===========================
 // Level Loading Function
@@ -28,6 +29,7 @@ export async function loadLevel(level) {
   G.currentLevel = level;
   G.engineDamage=null;
   beginMission(level,MODE.kind==='endless');
+  beginW9(level);   // World 9's.
   beginW8(level);   // World 8's.
   beginW7(level);   // World 7's rules (no-op elsewhere).
   G.packBrief = settings.brief && !G.mission ? { mission: settings.title, goal: settings.briefGoal || 'Scan with the probe  ·  destroy what it finds', brief: settings.brief } : null;

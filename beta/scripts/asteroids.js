@@ -1,23 +1,24 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612192000';
-import {collision} from '/space-game/beta/plasma.js?v=202612192000';
+import {shieldRadius, shipSize} from './ship.js?v=202612192100';
+import {collision} from '/space-game/beta/plasma.js?v=202612192100';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612192000';
-import { canvas, ctx } from './canvas.js?v=202612192000';
-import { targetRadius } from './config.js?v=202612192000';
-import { asteroidImages, satelliteImage } from './images.js?v=202612192000';
-import { flashTarget, loseLife } from './player.js?v=202612192000';
+import { G } from './state.js?v=202612192100';
+import { canvas, ctx } from './canvas.js?v=202612192100';
+import { targetRadius } from './config.js?v=202612192100';
+import { asteroidImages, satelliteImage } from './images.js?v=202612192100';
+import { flashTarget, loseLife } from './player.js?v=202612192100';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612192000';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192000';
-import { hurtEffect } from './effects.js?v=202612192000';
-import { art, pieceImages, ready } from './art.js?v=202612192000';
-import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612192000';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612192000';
-import { createExplosion } from './effects.js?v=202612192000';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612192000';
-import { shieldBlocks } from './powerups.js?v=202612192000';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612192000';
+import { rocketHitSound } from './sounds.js?v=202612192100';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192100';
+import { hurtEffect } from './effects.js?v=202612192100';
+import { art, pieceImages, ready } from './art.js?v=202612192100';
+import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612192100';
+import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612192100';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612192100';
+import { createExplosion } from './effects.js?v=202612192100';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612192100';
+import { shieldBlocks } from './powerups.js?v=202612192100';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612192100';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -253,6 +254,7 @@ export function updateAsteroids(deltaTime) {
     // Mines arm and blow; drones hover, chase and fire.
     if (asteroid.kind === 'mine' || asteroid.kind === 'drone') updateHazardObject(asteroid, deltaTime);
     if (asteroid.w7) updateW7Object(asteroid, deltaTime);
+    if (asteroid.w9) updateW9Object(asteroid, deltaTime);
     if (asteroid.w8) updateW8Object(asteroid, deltaTime);
 
     // Armed satellites shoot at the rocket while they're in view.
@@ -274,7 +276,8 @@ export function updateAsteroids(deltaTime) {
 // Enemy fire
 // ===========================
 export function fireEnemyShot(x, y, angleOffset = 0, speed = 7, color = 'red') {
-  const angle = Math.atan2(G.targetY - y, G.targetX - x) + angleOffset;
+  const at = decoy() || { x: G.targetX, y: G.targetY };   // (A Ghost Buoy draws aimed fire.)
+  const angle = Math.atan2(at.y - y, at.x - x) + angleOffset;
   G.enemyShots.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color });
 }
 
@@ -365,6 +368,7 @@ const gunLight = () => sprite('gunLight', 30, 30, (c) => {
 
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
+  if (asteroid.w9) { if (!asteroid.isDestroyed) drawW9Object(asteroid); return; }   // World 9's scavengers and harpoons.
   if (asteroid.w8) { if (!asteroid.isDestroyed) drawW8Object(asteroid); return; }   // World 8's machines.
   if (asteroid.w7) { if (!asteroid.isDestroyed) drawW7Object(asteroid); return; }   // World 7's hidden ships.
   if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);

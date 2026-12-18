@@ -1,20 +1,20 @@
 import {selectCraft} from './launchCue.js'
-import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612192000'
-import {MARK_NAMES} from './ship.js?v=202612192000'
-import {equipped,savedWorld} from './progress.js?v=202612192000'
+import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612192100'
+import {MARK_NAMES} from './ship.js?v=202612192100'
+import {equipped,savedWorld} from './progress.js?v=202612192100'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
-import { G } from './state.js?v=202612192000';
-import { fullGame } from './edition.js?v=202612192000';
-import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612192000';
-import { rushClock } from './runs.js?v=202612192000';
-import { FREE_WAVES } from './mode.js?v=202612192000';
-import { openPitch, showPitch } from './pitch.js?v=202612192000';
-import { chooseMenu } from './input.js?v=202612192000';
-import { primeAll } from './touch.js?v=202612192000';
-import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612192000';
-import { ownsPack, playPack } from './packplay.js?v=202612192000';
-import { openCredits } from './credits.js?v=202612192000';
+import { G } from './state.js?v=202612192100';
+import { fullGame } from './edition.js?v=202612192100';
+import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612192100';
+import { rushClock } from './runs.js?v=202612192100';
+import { FREE_WAVES } from './mode.js?v=202612192100';
+import { openPitch, showPitch } from './pitch.js?v=202612192100';
+import { chooseMenu } from './input.js?v=202612192100';
+import { primeAll } from './touch.js?v=202612192100';
+import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612192100';
+import { ownsPack, playPack } from './packplay.js?v=202612192100';
+import { openCredits } from './credits.js?v=202612192100';
 
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -57,6 +57,10 @@ export function openModes() {
       <button class="md-tile" data-mode="pack8">
         <span class="md-name">WORLD 8</span>
         <span class="md-note">${ownsPack(8) ? 'THE COLONY · 5 NEW LEVELS · PLAY' : 'THE COLONY · WORLD PACK · IN THE STORE'}</span>
+      </button>
+      <button class="md-tile" data-mode="pack9">
+        <span class="md-name">WORLD 9</span>
+        <span class="md-note">${ownsPack(9) ? 'THE GRAVEYARD · 5 NEW LEVELS · PLAY' : 'THE GRAVEYARD · WORLD PACK · IN THE STORE'}</span>
       </button>
       <div class="md-links">
         ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
