@@ -1,7 +1,7 @@
-import {G} from './state.js?v=202612172300'
-import {maxRocketHealth} from './config.js?v=202612172300'
-import {engineSound} from './sfx.js?v=202612172300'
-import {nozzle} from '/space-game/beta/plasma.js?v=202612172300'
+import {G} from './state.js?v=202612180010'
+import {maxRocketHealth} from './config.js?v=202612180010'
+import {engineSound} from './sfx.js?v=202612180010'
+import {nozzle} from '/space-game/beta/plasma.js?v=202612180010'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 // Independent from combat RNG so cosmetic sparks can't alter spawning.
