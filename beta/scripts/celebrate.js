@@ -1,12 +1,12 @@
 import {startRepair} from './engineDamage.js'
-import { isFinalLevel } from './levels/index.js?v=202612190400';
+import { isFinalLevel } from './levels/index.js?v=202612190500';
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import {launchSpiral} from '/space-game/beta/plasma.js?v=202612190400';
-import { G } from './state.js?v=202612190400';
-import { canvas, ctx } from './canvas.js?v=202612190400';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190400';
-import { fireworkPop, fireworkWhistle } from './sfx.js?v=202612190400';
+import {launchSpiral} from '/space-game/beta/plasma.js?v=202612190500';
+import { G } from './state.js?v=202612190500';
+import { canvas, ctx } from './canvas.js?v=202612190500';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190500';
+import { fireworkPop, fireworkWhistle } from './sfx.js?v=202612190500';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];

@@ -1,20 +1,20 @@
 import {registerImpact,damageTrail,repairSweep} from './engineDamage.js'
-import {engines,bubble} from '/space-game/beta/plasma.js?v=202612190400';
+import {engines,bubble,tippedShip} from '/space-game/beta/plasma.js?v=202612190500';
 import { jetFactor, jetFlames, twinGap } from './boosts.js';
 // The rocket: movement, drawing, freezing, flashing and losing lives.
-import { G } from './state.js?v=202612190400';
-import { canvas, ctx } from './canvas.js?v=202612190400';
-import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612190400';
-import { targetImage } from './images.js?v=202612190400';
-import { isBossLevel } from './levels/index.js?v=202612190400';
+import { G } from './state.js?v=202612190500';
+import { canvas, ctx } from './canvas.js?v=202612190500';
+import { flashDuration, maxRocketHealth, moveStep, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612190500';
+import { targetImage } from './images.js?v=202612190500';
+import { isBossLevel } from './levels/index.js?v=202612190500';
 import {destroyShip} from './destruction.js';
-import { fireVictoryLaser } from './screens.js?v=202612190400';
-import { sprite } from './sprites.js?v=202612190400';
-import { hurtEffect } from './effects.js?v=202612190400';
-import { shipImage, shipMark, shipSize } from './ship.js?v=202612190400';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190400';
-import { shieldBlocks } from './powerups.js?v=202612190400';
-import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612190400';
+import { fireVictoryLaser } from './screens.js?v=202612190500';
+import { sprite } from './sprites.js?v=202612190500';
+import { hurtEffect } from './effects.js?v=202612190500';
+import { shipImage, shipMark, shipSize } from './ship.js?v=202612190500';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190500';
+import { shieldBlocks } from './powerups.js?v=202612190500';
+import { flashSound, freezeSound, rocketHitSound } from './sounds.js?v=202612190500';
 
 
 export function freezeRocket(duration = 1, impact) {
@@ -288,7 +288,7 @@ export function drawShield() {
 export function drawBankedShip(img, cx, cy, w, h, r) {
   const a = Math.min(1, Math.abs(r || 0) / 0.32);
   if (a < 0.02) { ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); return; }
-  const iw = img.naturalWidth, ih = img.naturalHeight, half = iw / 2;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, half = iw / 2;
   const up = 1 - 0.06 * a, down = 1 - 0.5 * a;      // Width of the raised and the dipped wing.
   const rightDips = r > 0;
   const lw = (w / 2) * (rightDips ? up : down), rw = (w / 2) * (rightDips ? down : up);
@@ -323,9 +323,13 @@ export function drawTargetNormal() {
     ctx.globalAlpha *= e;
     ctx.translate(0, (1 - e) * canvas.height * 0.35);
   }
-  drawEngines(w, h);
+  // Over a horizon sky the ship flies tipped slightly forward, easing in and out.
+  G.skyTilt = (G.skyTilt || 0) + ((G.skyTiltWant || 0) - (G.skyTilt || 0)) * 0.06;
+  const tip = G.skyTilt > 0.01 ? G.skyTilt : 0;
+  const dw = w * (1 + 0.22 * tip), dh = h * Math.cos(tip * 0.82);
+  drawEngines(dw, dh);
   const ship = shipImage();
-  if (ship.complete && ship.naturalWidth) drawBankedShip(ship, G.targetX, G.targetY, w, h, G.shipTilt);
+  if (ship.complete && ship.naturalWidth) drawBankedShip(tip ? tippedShip(ship, tip) : ship, G.targetX, G.targetY, dw, dh, G.shipTilt);
   else drawGlow(ctx, glowSprite('120, 220, 255', 0.9), G.targetX, G.targetY, 40); // Still loading: a bright marker.
   repairSweep(ctx,w,h);
   ctx.restore();

@@ -154,6 +154,19 @@ function pitched(img,p){
  return deck
 }
 
+// The player's ship tipped forward by p over horizon skies (its own cache,
+// apart from the warp's): a canvas holding just the tipped picture.
+let shipDeck=null
+export function tippedShip(img,p){
+ p=Math.round(p*50)/50
+ if(shipDeck&&shipDeck.img===img&&shipDeck.p===p)return shipDeck
+ const src=pitched(img,p),height=Math.round(DECK*Math.cos(p*.82))
+ shipDeck??=document.createElement('canvas');shipDeck.width=DECK;shipDeck.height=height
+ shipDeck.getContext('2d').clearRect(0,0,DECK,height);shipDeck.getContext('2d').drawImage(src,0,0,DECK,height,0,0,DECK,height)
+ shipDeck.img=img;shipDeck.p=p;deck.img=null   // (The warp's cache is reused, so mark it stale.)
+ return shipDeck
+}
+
 // Each clear emits from the ship's position at that instant.
 let clearPulse
 const timings={level:1,boss:1.22,final:1.68}

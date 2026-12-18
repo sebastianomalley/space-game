@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612190400';
-import { canvas, ctx } from './canvas.js?v=202612190400';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190400';
-import { backgroundImage } from './images.js?v=202612190400';
+import { G } from './state.js?v=202612190500';
+import { canvas, ctx } from './canvas.js?v=202612190500';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190500';
+import { backgroundImage } from './images.js?v=202612190500';
 
 // ===========================
 // Explosion Effects
@@ -104,6 +104,7 @@ export function drawContain(img) {
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
 import {sky} from './sky.js';
+import { skyLife, skyTiltFor } from './skylife.js?v=202612190500';
 const dust = [];
 import {atmosphere} from './weather.js'
 let weatherTime=0
@@ -139,6 +140,8 @@ export function drawBackground() {
     ctx.drawImage(img, x, y, w, h);
     if(!G.paused)weatherTime+=dt/1000
     atmosphere(ctx,img,x,y,w,h,weatherTime)
+    skyLife(ctx,img,x,y,w,h,G.paused?0:dt)   // Moving fire on "action" skies.
+    G.skyTiltWant=skyTiltFor(img)          // Horizon skies: the ship tips forward a little.
     visibility=sky(img,x,y,w,h);
     ctx.save()
     const shade=ctx.createLinearGradient(0,0,0,H)
