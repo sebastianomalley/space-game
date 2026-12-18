@@ -1,7 +1,7 @@
 import {atlas} from '/space-game/beta/atlas.js'
 import {names,art} from '/space-game/beta/collection.js'
 import {mountGalaxy} from '/space-game/beta/galaxy.js'
-import {openGallery} from './galleryOverlay.js?v=202612190300'
+import {openGallery} from './galleryOverlay.js?v=202612190400'
 
 // Reuse one dialog and galaxy texture across the whole campaign.
 let panel

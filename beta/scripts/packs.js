@@ -8,9 +8,9 @@
 export const SKY_PACKS = [
   { id: 'sky-wonders', name: 'Celestial Wonders', note: '6 skies of distant galaxies', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp?v=2', '4.webp', '5.webp', '6.webp'],
     names: ['Grand Spiral', 'Galactic Embrace', 'Deep Field', 'Knife Edge', 'Golden Core', 'Milky Way'] },
-  { id: 'sky-frozen', name: 'Frozen Worlds', note: '6 skies of ice volcanoes, canyons and frozen seas', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp', '4.webp', '5.webp', '6.webp'],
+  { id: 'sky-frozen', name: 'Frozen Worlds', note: '6 skies of ice volcanoes, canyons and frozen seas', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp', '4.webp?v=2', '5.webp', '6.webp?v=2'],
     names: ['Ice Volcano', 'Blue Canyon', 'Frozen Sea', 'Geyser Field', 'Frost Aurora', 'Glacier Sky'] },
-  { id: 'sky-phenomena', name: 'Cosmic Phenomena', note: '6 skies of pulsars, supernovas and stellar storms', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp', '4.webp', '5.webp', '6.webp'],
+  { id: 'sky-phenomena', name: 'Cosmic Phenomena', note: '6 skies of pulsars, supernovas and stellar storms', cost: 150, ready: true, images: ['1.webp', '2.webp', '3.webp', '4.webp?v=2', '5.webp', '6.webp'],
     names: ['Pulsar', 'Shockwave', 'Star Flare', 'Magnetic Storm', 'Star Merger', 'Star Bubble'] },
 ];
 // New world skies: 5 extra painted backgrounds per world (30 in all), each
@@ -34,7 +34,7 @@ export const NEW_WORLD_SKIES = [
   { n: 14, name: 'Blue Tempest' },
   { n: 15, name: 'Tilted Giant' },
   { n: 16, name: 'Hexagon Storm' },
-  { n: 17, name: 'Ring Shadow' },
+  { n: 17, name: 'Ring Shadow', v: 2 },
   { n: 18, name: 'Ring Waves' },
   { n: 19, name: 'Great Crater' },
   { n: 20, name: 'Haze Moon' },
@@ -43,8 +43,8 @@ export const NEW_WORLD_SKIES = [
   { n: 23, name: 'Dark Horse' },
   { n: 24, name: 'Blue Cluster' },
   { n: 25, name: 'Ancient Veil' },
-  { n: 26, name: 'Twin Jets' },
-  { n: 27, name: 'Star Eater' },
+  { n: 26, name: 'Twin Jets', v: 2 },
+  { n: 27, name: 'Star Eater', v: 2 },
   { n: 28, name: 'Bent Galaxy' },
   { n: 29, name: 'Dark Waltz' },
   { n: 30, name: 'Galactic Heart' },

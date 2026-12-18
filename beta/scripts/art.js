@@ -38,6 +38,11 @@ export const pieceImages = {
   meteor: piece('capsule-meteor'),
   crystal: piece('crystal'),
   station: piece('station'),
+  boulder: piece('split-boulder'),      // Asteroid Belt: the rock that splits in two.
+  fragL: piece('split-fragment-l'),
+  fragR: piece('split-fragment-r'),
+  wedgeL: piece('ice-wedge-l'),         // Ice Rings: the wall pieces (spikes point left / right).
+  wedgeR: piece('ice-wedge-r'),
 };
 
 // Boss bodies (painted; the game adds the moving effects on top).

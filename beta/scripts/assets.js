@@ -1,7 +1,7 @@
 // Images the game draws, and tracking when they have loaded.
-import { G } from './state.js?v=202612190300';
-import { gameLoop } from './gameLoop.js?v=202612190300';
-import { asteroidImages, targetImage } from './images.js?v=202612190300';
+import { G } from './state.js?v=202612190400';
+import { gameLoop } from './gameLoop.js?v=202612190400';
+import { asteroidImages, targetImage } from './images.js?v=202612190400';
 
 // Load images.
 export function loadImage(img, src, key) {

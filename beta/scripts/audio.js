@@ -1,7 +1,7 @@
 // Sound effects and music.
-import { G } from './state.js?v=202612190300';
-import { titleMusic } from './sounds.js?v=202612190300';
-import { fadeMusic, softStart } from './sfx.js?v=202612190300';
+import { G } from './state.js?v=202612190400';
+import { titleMusic } from './sounds.js?v=202612190400';
+import { fadeMusic, softStart } from './sfx.js?v=202612190400';
 
 // ===========================
 // Music Control Functions

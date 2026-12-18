@@ -1,7 +1,7 @@
 import {atlas} from '/space-game/beta/atlas.js'
-import {canvas,ctx as c} from './canvas.js?v=202612190300'
-import {G} from './state.js?v=202612190300'
-import {shipImages} from './art.js?v=202612190300'
+import {canvas,ctx as c} from './canvas.js?v=202612190400'
+import {G} from './state.js?v=202612190400'
+import {shipImages} from './art.js?v=202612190400'
 import {planet,loadPlanet} from '/space-game/beta/planets.js'
 atlas.forEach((d,i)=>loadPlanet(i))
 const ease=n=>{n=Math.min(1,Math.max(0,n));return n*n*(3-2*n)}

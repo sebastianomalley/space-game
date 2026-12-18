@@ -1,21 +1,21 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612190300';
-import {collision} from '/space-game/beta/plasma.js?v=202612190300';
+import {shieldRadius, shipSize} from './ship.js?v=202612190400';
+import {collision} from '/space-game/beta/plasma.js?v=202612190400';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612190300';
-import { canvas, ctx } from './canvas.js?v=202612190300';
-import { targetRadius } from './config.js?v=202612190300';
-import { asteroidImages, satelliteImage } from './images.js?v=202612190300';
-import { flashTarget, loseLife } from './player.js?v=202612190300';
+import { G } from './state.js?v=202612190400';
+import { canvas, ctx } from './canvas.js?v=202612190400';
+import { targetRadius } from './config.js?v=202612190400';
+import { asteroidImages, satelliteImage } from './images.js?v=202612190400';
+import { flashTarget, loseLife } from './player.js?v=202612190400';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612190300';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190300';
-import { hurtEffect } from './effects.js?v=202612190300';
-import { art } from './art.js?v=202612190300';
-import { createExplosion } from './effects.js?v=202612190300';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612190300';
-import { shieldBlocks } from './powerups.js?v=202612190300';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612190300';
+import { rocketHitSound } from './sounds.js?v=202612190400';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612190400';
+import { hurtEffect } from './effects.js?v=202612190400';
+import { art, pieceImages, ready } from './art.js?v=202612190400';
+import { createExplosion } from './effects.js?v=202612190400';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612190400';
+import { shieldBlocks } from './powerups.js?v=202612190400';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612190400';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -34,8 +34,8 @@ function addObject(o) {
     rotation: Math.random() * Math.PI * 2,
     rotationSpeed: (Math.random() * 0.005) - 0.002,
     ...o,
-    width: radius * 2,
-    height: radius * 2,
+    width: o.size || radius * 2,     // (size: a picture drawn larger than its hit area)
+    height: o.size || radius * 2,
   });
 }
 
@@ -83,7 +83,8 @@ export function spawnAsteroid(count = 1) {
       addObject({ kind, x, y: -radius, radius, speed: speed * 0.85, maxHits: 4, image: art.ice, rotationSpeed: spin() * 2 });
     } else if (kind === 'splitter') {
       radius = Math.random() * 10 + 30;
-      addObject({ kind, x, y: -radius, radius, speed: speed * 0.8, maxHits: 6, image: art.molten });
+      if (ready(pieceImages.boulder)) addObject({ kind, x, y: -radius, radius, speed: speed * 0.8, maxHits: 6, image: pieceImages.boulder, size: radius * 2.5, rotation: (Math.random() - 0.5) * 0.4, rotationSpeed: (Math.random() - 0.5) * 0.004 });
+      else addObject({ kind, x, y: -radius, radius, speed: speed * 0.8, maxHits: 6, image: art.molten });
     } else {
       addObject({ x, y: -radius, radius, speed });
     }
@@ -94,6 +95,19 @@ export function spawnAsteroid(count = 1) {
 export function spawnShards(parent) {
   // Molten rocks break into rock shards, ice into small ice chips.
   const ice = parent.kind === 'ice';
+  // The painted split boulder breaks along its glowing seam into its two halves.
+  if (parent.kind === 'splitter' && parent.image === pieceImages.boulder) {
+    const c = Math.cos(parent.rotation || 0), sn = Math.sin(parent.rotation || 0);
+    [[-1, pieceImages.fragL], [1, pieceImages.fragR]].forEach(([side, image]) => {
+      const radius = 17;
+      addObject({
+        kind: 'shard', x: parent.x + side * c * parent.radius * 0.45, y: parent.y + side * sn * parent.radius * 0.45, radius,
+        vx: side * (2.6 + Math.random() * 0.8), speed: parent.speed + 1.6 + Math.random(),
+        maxHits: 1, image, size: radius * 2.6, rotation: parent.rotation || 0, rotationSpeed: side * 0.02,
+      });
+    });
+    return;
+  }
   for (let i = 0; i < 3; i++) {
     const radius = Math.random() * 4 + 11;
     addObject({
@@ -113,6 +127,11 @@ export function spawnIceWave() {
   const gap = Math.floor(Math.random() * (n - 2)) + 1; // Never at the very edge.
   for (let i = 0; i < n; i++) {
     if (i === gap || i === gap + 1) continue; // Two-chunk-wide gap.
+    // Painted ice wedges, spikes pointing at the gap, standing still so the wall reads as a wall.
+    if (ready(pieceImages.wedgeL) && ready(pieceImages.wedgeR)) {
+      addObject({ kind: 'ice', x: step * (i + 0.5), y: -50, radius: 30, speed: 1.6, maxHits: 3, image: i < gap ? pieceImages.wedgeR : pieceImages.wedgeL, size: step * 1.12, rotation: 0, rotationSpeed: 0, wave: true });
+      continue;
+    }
     addObject({ kind: 'ice', x: step * (i + 0.5), y: -40, radius: 30, speed: 1.6, maxHits: 3, image: art.ice, rotationSpeed: (Math.random() - 0.5) * 0.02, wave: true });
   }
 }
@@ -382,8 +401,8 @@ export function drawAsteroid(asteroid) {
     // Draw the asteroid image centered at (0, 0) after rotation.
     ctx.drawImage(
       asteroid.image,
-      -asteroid.radius, // Offset to center the image.
-      -asteroid.radius,
+      -asteroid.width / 2, // Offset to center the image.
+      -asteroid.height / 2,
       asteroid.width,
       asteroid.height
     );
@@ -395,7 +414,7 @@ export function drawAsteroid(asteroid) {
       if (red) {
         ctx.globalAlpha = 0.85 * k;
         ctx.shadowColor = 'rgba(255, 40, 20, 0.9)'; ctx.shadowBlur = 22 * k;
-        ctx.drawImage(red, -asteroid.radius, -asteroid.radius, asteroid.width, asteroid.height);
+        ctx.drawImage(red, -asteroid.width / 2, -asteroid.height / 2, asteroid.width, asteroid.height);
       }
     }
 
