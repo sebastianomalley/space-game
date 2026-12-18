@@ -1,20 +1,21 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612191900'
+import {levelBackgroundDate} from './backgrounds.js?v=202612192000'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
-import {w7Counter} from './w7.js?v=202612191900'
+import {w7Counter} from './w7.js?v=202612192000'
+import {w8Counter} from './w8.js?v=202612192000'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612191900';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612191900';
-import { maxRocketHealth } from './config.js?v=202612191900';
-import { targetImage } from './images.js?v=202612191900';
-import { isBossLevel } from './levels/index.js?v=202612191900';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612191900';
-import { shipImage, shipSize } from './ship.js?v=202612191900';
-import { rocketHitSound } from './sounds.js?v=202612191900';
-import { MODE } from './mode.js?v=202612191900';
-import { fmtScore } from './progress.js?v=202612191900';
-import { endBriefing } from './levels.js?v=202612191900';
-import { rushClock } from './runs.js?v=202612191900';
+import { G } from './state.js?v=202612192000';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612192000';
+import { maxRocketHealth } from './config.js?v=202612192000';
+import { targetImage } from './images.js?v=202612192000';
+import { isBossLevel } from './levels/index.js?v=202612192000';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612192000';
+import { shipImage, shipSize } from './ship.js?v=202612192000';
+import { rocketHitSound } from './sounds.js?v=202612192000';
+import { MODE } from './mode.js?v=202612192000';
+import { fmtScore } from './progress.js?v=202612192000';
+import { endBriefing } from './levels.js?v=202612192000';
+import { rushClock } from './runs.js?v=202612192000';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -154,6 +155,7 @@ export function drawCounters() {
     return;
   }
   if (G.mission) return missionHUD();
+  const w8 = w8Counter(); if (w8) { drawGoal(w8[0], w8[1], false, w8[2]); return; }
   const w7 = w7Counter(); if (w7) { drawGoal(w7); return; }
   const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
   const wave = MODE.kind === 'endless' ? `WAVE ${MODE.wave}` : '';

@@ -51,4 +51,5 @@ export const NEW_WORLD_SKIES = [
 ];
 export const WORLD_PACKS = [
   { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: 'Beyond Neptune: Kite scouts, Veils, scan cones and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
+  { id: 'world8', product: 'starhalt.world8', name: 'World 8: The Colony', note: 'A shipyard city: moving gates, Clamp bots, cargo lanes and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
 ];

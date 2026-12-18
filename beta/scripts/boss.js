@@ -2,39 +2,40 @@ import {charge} from './signatures.js'
 import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
-import {collision} from '/space-game/beta/plasma.js?v=202612191900';
+import {collision} from '/space-game/beta/plasma.js?v=202612192000';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612191900';
-import { submitScore, unlock } from './gamecenter.js?v=202612191900';
+import { G } from './state.js?v=202612192000';
+import { submitScore, unlock } from './gamecenter.js?v=202612192000';
 import { showGalleryReward } from './galleryReward.js';
-import { canvas, ctx } from './canvas.js?v=202612191900';
-import { freezeDuration, targetRadius } from './config.js?v=202612191900';
-import { createExplosion } from './effects.js?v=202612191900';
-import { freezeRocket } from './player.js?v=202612191900';
-import { displayVictoryScreen } from './screens.js?v=202612191900';
-import { bossExplosionSound } from './sounds.js?v=202612191900';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612191900';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612191900';
-import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612191900';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191900';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612191900';
-import { backgroundImage } from './images.js?v=202612191900';
-import { art, bossImages } from './art.js?v=202612191900';
-import { spawnDroneAt } from './asteroids.js?v=202612191900';
-import { addScore } from './progress.js?v=202612191900';
-import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612191900';
-import { MODE } from './mode.js?v=202612191900';
-import { finishSingle, rushBossDown } from './runs.js?v=202612191900';
-import { briefing, showStory, upgradeSequence } from './story.js?v=202612191900';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612191900';
-import { chime, fadeMusic } from './sfx.js?v=202612191900';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612191900';
-import { music } from './levels/music.js?v=202612191900';
-import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612191900';
-import { finishPack } from './runs.js?v=202612191900';
-import { resetHazards } from './hazards.js?v=202612191900';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612191900';
+import { canvas, ctx } from './canvas.js?v=202612192000';
+import { freezeDuration, targetRadius } from './config.js?v=202612192000';
+import { createExplosion } from './effects.js?v=202612192000';
+import { freezeRocket } from './player.js?v=202612192000';
+import { displayVictoryScreen } from './screens.js?v=202612192000';
+import { bossExplosionSound } from './sounds.js?v=202612192000';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612192000';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612192000';
+import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612192000';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192000';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612192000';
+import { backgroundImage } from './images.js?v=202612192000';
+import { art, bossImages } from './art.js?v=202612192000';
+import { spawnDroneAt } from './asteroids.js?v=202612192000';
+import { addScore } from './progress.js?v=202612192000';
+import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612192000';
+import { MODE } from './mode.js?v=202612192000';
+import { finishSingle, rushBossDown } from './runs.js?v=202612192000';
+import { briefing, showStory, upgradeSequence } from './story.js?v=202612192000';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612192000';
+import { chime, fadeMusic } from './sfx.js?v=202612192000';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612192000';
+import { music } from './levels/music.js?v=202612192000';
+import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612192000';
+import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612192000';
+import { finishPack } from './runs.js?v=202612192000';
+import { resetHazards } from './hazards.js?v=202612192000';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612192000';
 
 const TOP = 182; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -108,6 +109,7 @@ export function spawnBossAsteroid() {
   if (kind === 'comet') boss.modeTime = 3;
   if (kind === 'final') { boss.mode = 'storm'; boss.modeTime = 8; }
   if (kind === 'occulter') startOcculter(boss);
+  if (kind === 'dockmaster') startDockmaster(boss);
   G.bossAsteroid = boss;
 }
 
@@ -544,6 +546,7 @@ export function drawBossAsteroid() {
   const boss = G.bossAsteroid;
   if (!boss || boss.isDestroyed) return;
   if (boss.kind === 'occulter') { drawOcculter(boss); return; }
+  if (boss.kind === 'dockmaster') { drawDockmaster(boss); return; }
   if (boss.kind === 'twin' && alive().length === 2) {
     // Energy tether between the twins.
     const [a, c] = boss.bodies;
@@ -897,12 +900,13 @@ export function updateBossAsteroid(deltaTime) {
   else if (boss.kind === 'twin') updateTwins(boss, deltaTime);
   else if (boss.kind === 'final') updateDarkStar(boss, deltaTime);
   else if (boss.kind === 'occulter') updateOcculter(boss, deltaTime);
+  else if (boss.kind === 'dockmaster') updateDockmaster(boss, deltaTime);
   else updateStorm(boss, deltaTime);
 
   // Running into a boss hurts (half-second cooldown so it isn't instant death).
   if (boss.contactCooldown > 0) boss.contactCooldown -= sec(deltaTime);
   for (const b of alive()) {
-    if (boss.contactCooldown <= 0 && (boss.kind === 'occulter' ? occulterTouch(boss, G.targetX, G.targetY, targetRadius * 0.5) : Math.hypot(G.targetX - b.x, G.targetY - b.y) < b.radius + targetRadius)) {
+    if (boss.contactCooldown <= 0 && (boss.kind === 'dockmaster' ? dockmasterTouch(boss) : boss.kind === 'occulter' ? occulterTouch(boss, G.targetX, G.targetY, targetRadius * 0.5) : Math.hypot(G.targetX - b.x, G.targetY - b.y) < b.radius + targetRadius)) {
       boss.contactCooldown = 0.5;
       hurtRocket(30,b);
       if (G.isGameOver) return;
@@ -911,6 +915,10 @@ export function updateBossAsteroid(deltaTime) {
 
   // Lasers that reach a boss body.
   G.laserPositions = G.laserPositions.filter((laser) => {
+    if (boss.kind === 'dockmaster') {
+      if (boss.isDestroyed) return true;
+      return !dockmasterShot(boss, laser, (n) => { charge(laser, true); boss.shielded = false; damageBoss(n); boss.shielded = true; });
+    }
     if (boss.kind === 'occulter') {
       const where = boss.isDestroyed ? '' : occulterShot(boss, laser);
       if (!where) return true;

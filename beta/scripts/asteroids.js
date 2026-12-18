@@ -1,22 +1,23 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612191900';
-import {collision} from '/space-game/beta/plasma.js?v=202612191900';
+import {shieldRadius, shipSize} from './ship.js?v=202612192000';
+import {collision} from '/space-game/beta/plasma.js?v=202612192000';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612191900';
-import { canvas, ctx } from './canvas.js?v=202612191900';
-import { targetRadius } from './config.js?v=202612191900';
-import { asteroidImages, satelliteImage } from './images.js?v=202612191900';
-import { flashTarget, loseLife } from './player.js?v=202612191900';
+import { G } from './state.js?v=202612192000';
+import { canvas, ctx } from './canvas.js?v=202612192000';
+import { targetRadius } from './config.js?v=202612192000';
+import { asteroidImages, satelliteImage } from './images.js?v=202612192000';
+import { flashTarget, loseLife } from './player.js?v=202612192000';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612191900';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612191900';
-import { hurtEffect } from './effects.js?v=202612191900';
-import { art, pieceImages, ready } from './art.js?v=202612191900';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612191900';
-import { createExplosion } from './effects.js?v=202612191900';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612191900';
-import { shieldBlocks } from './powerups.js?v=202612191900';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612191900';
+import { rocketHitSound } from './sounds.js?v=202612192000';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192000';
+import { hurtEffect } from './effects.js?v=202612192000';
+import { art, pieceImages, ready } from './art.js?v=202612192000';
+import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612192000';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612192000';
+import { createExplosion } from './effects.js?v=202612192000';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612192000';
+import { shieldBlocks } from './powerups.js?v=202612192000';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612192000';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -252,6 +253,7 @@ export function updateAsteroids(deltaTime) {
     // Mines arm and blow; drones hover, chase and fire.
     if (asteroid.kind === 'mine' || asteroid.kind === 'drone') updateHazardObject(asteroid, deltaTime);
     if (asteroid.w7) updateW7Object(asteroid, deltaTime);
+    if (asteroid.w8) updateW8Object(asteroid, deltaTime);
 
     // Armed satellites shoot at the rocket while they're in view.
     if (asteroid.kind === 'gunsat' && asteroid.y > 0 && asteroid.y < canvas.height * 0.7) {
@@ -363,6 +365,7 @@ const gunLight = () => sprite('gunLight', 30, 30, (c) => {
 
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
+  if (asteroid.w8) { if (!asteroid.isDestroyed) drawW8Object(asteroid); return; }   // World 8's machines.
   if (asteroid.w7) { if (!asteroid.isDestroyed) drawW7Object(asteroid); return; }   // World 7's hidden ships.
   if (asteroid.kind === 'comet' && !asteroid.isDestroyed) drawComet(asteroid);
   // Splitting rocks glow orange; meteors and thrown rocks leave a short streak.
@@ -479,6 +482,7 @@ export function checkTargetCollision() {
     const ex = (asteroid.x - G.targetX) / (w * 0.3 + ar * 0.85), ey = (asteroid.y - G.targetY) / (h * 0.4 + ar * 0.85);
     const touching = G.shield ? Math.hypot(asteroid.x - G.targetX, asteroid.y - G.targetY) < ar + shieldRadius() : ex * ex + ey * ey < 1;
     if (touching) {
+      if (asteroid.w8 && w8Touch(asteroid)) return;   // (A Clamp bot grabs on instead.)
       asteroid.isDestroyed = true; // Destroy the asteroid after collision.
       if(G.shield || isBossLevel(G.currentLevel)) createExplosion(asteroid.x, asteroid.y, asteroid.radius, 15, 25);
       if (asteroid.kind === 'mine') explodeMine(asteroid);

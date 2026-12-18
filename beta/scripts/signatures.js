@@ -1,13 +1,15 @@
 import {atlas} from '/space-game/beta/atlas.js'
 // Ships beyond the six campaign Marks (World Packs). Mark VII, Nightjar:
 // Forecast shows where every enemy and shot is about to go, for 4 seconds.
-const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows where every enemy and shot is about to go for 4 seconds.'}}
+const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows where every enemy and shot is about to go for 4 seconds.'},
+ // Mark VIII, Kestrel (World 8).
+ 8:{world:8,ability:'Vector brake',color:'#ffd471',detail:'Holds the scenery still for 2 seconds while you keep steering. Gates and enemy fire carry on.'}}
 export const markDef=k=>atlas[k-1]||PACK_MARKS[k]
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612191900'
-import {ctx as c,canvas} from './canvas.js?v=202612191900'
-import {chime} from './sfx.js?v=202612191900'
+import {G} from './state.js?v=202612192000'
+import {ctx as c,canvas} from './canvas.js?v=202612192000'
+import {chime} from './sfx.js?v=202612192000'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return
@@ -58,6 +60,7 @@ export function release(speed,damage,hit){
  const incoming=[...(G.enemyShots||[]),...(G.bossProjectiles||[])]
  // Mark VII: Forecast works any time (it predicts; it doesn't fire).
  if(k===7){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.forecastUntil=performance.now()+4000;return}
+ if(k===8){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.brakeUntil=performance.now()+2000;return}
  if(!targets.length&&!boss&&!incoming.length)return
  if((k===3||k===5)&&!boss&&!targets.length)return
  G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special')
@@ -152,6 +155,7 @@ function icon(k,color){
  else if(k===4){for(let i=0;i<3;i++){c.save();c.rotate(i*Math.PI/3);c.beginPath();c.moveTo(0,-.9);c.lineTo(0,.9);c.moveTo(-.22,-.62);c.lineTo(0,-.42);c.lineTo(.22,-.62);c.moveTo(-.22,.62);c.lineTo(0,.42);c.lineTo(.22,.62);c.stroke();c.restore()}}
  else if(k===5){const p=[[-.75,.55],[-.2,-.15],[.15,.4],[.72,-.6]];c.beginPath();p.forEach(q=>c.lineTo(...q));c.stroke();for(const q of p){c.beginPath();c.arc(q[0],q[1],.17,0,tau);c.fill()}}
  else if(k===7){c.beginPath();c.moveTo(-.9,0);c.quadraticCurveTo(0,-.75,.9,0);c.quadraticCurveTo(0,.75,-.9,0);c.stroke();c.beginPath();c.arc(0,0,.28,0,tau);c.fill()}   // An eye: Forecast.
+ else if(k===8){for(const x of [-.34,.34]){c.beginPath();c.moveTo(x,-.6);c.lineTo(x,.6);c.lineWidth=.26;c.stroke()}}   // Two bars, held: Vector Brake.
  else{c.beginPath();c.arc(0,0,.3,0,tau);c.fill();for(const r of [.58,.86]){c.globalAlpha*=.8;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}}
  c.restore()
 }
