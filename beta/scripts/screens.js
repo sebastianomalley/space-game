@@ -1,24 +1,24 @@
-import {shipSize as launchSize} from './ship.js?v=202612190600';
+import {shipSize as launchSize} from './ship.js?v=202612190700';
 import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612190600';
-import { MODE } from './mode.js?v=202612190600';
-import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612190600';
-import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612190600';
-import { APP_STORE_URL } from './edition.js?v=202612190600';
-import { openPitch, showPitch } from './pitch.js?v=202612190600';
-import { G } from './state.js?v=202612190600';
-import { stopTitleMusic } from './audio.js?v=202612190600';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612190600';
+import { showStory } from './story.js?v=202612190700';
+import { MODE } from './mode.js?v=202612190700';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612190700';
+import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612190700';
+import { APP_STORE_URL } from './edition.js?v=202612190700';
+import { openPitch, showPitch } from './pitch.js?v=202612190700';
+import { G } from './state.js?v=202612190700';
+import { stopTitleMusic } from './audio.js?v=202612190700';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612190700';
 import {paintEarth,preloadRoute} from './homecoming.js?v=45';
-import { fireCooldown } from './config.js?v=202612190600';
-import { shipImages } from './art.js?v=202612190600';
-import { glowSprite, drawGlow } from './sprites.js?v=202612190600';
-import { highScore, saveScore, fmtScore } from './progress.js?v=202612190600';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612190600';
+import { fireCooldown } from './config.js?v=202612190700';
+import { shipImages } from './art.js?v=202612190700';
+import { glowSprite, drawGlow } from './sprites.js?v=202612190700';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612190700';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612190700';
 
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612190600';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612190700';
 
 // ===========================
 // Game Over Handling
@@ -30,7 +30,26 @@ import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } f
 // Back to the title after a game ends: a fresh page with any test-level
 // link removed, so the next tap can't drop you into a level by surprise.
 // (In LEVEL SELECT runs, the list opens again there.)
-const backToTitle = () => goTitle(MODE.kind === 'single' ? `levels:${G.currentLevel}` : '');
+const backToTitle = () => { if (!retried) goTitle(MODE.kind === 'single' ? `levels:${G.currentLevel}` : ''); };
+
+// Game over: one big RETRY straight back into flight (the campaign picks up
+// at the start of the world, like Continue), and a small MENU link.
+let retried = false;
+function retryButton() {
+  const then = MODE.kind === 'single' ? `retry:single:${G.currentLevel}` : MODE.kind === 'endless' ? 'retry:endless' : MODE.kind === 'rush' ? 'rush' : 'retry:continue';
+  const box = document.createElement('div');
+  box.className = 'go-retry';
+  box.innerHTML = `<style>.go-retry{position:fixed;left:0;right:0;bottom:max(13vh,calc(env(safe-area-inset-bottom) + 60px));display:flex;flex-direction:column;align-items:center;gap:14px;z-index:950;animation:go-in .5s ease-out}
+    .go-retry button{font:20px "Arcade",monospace;letter-spacing:2px;color:#fff;border:0;border-radius:999px;padding:18px 64px;cursor:pointer;background:linear-gradient(90deg,#ff2ec8,#7a3cff 55%,#38d8ff);box-shadow:0 0 24px rgba(122,60,255,.55)}
+    .go-retry a{font:13px "Arcade",monospace;letter-spacing:2px;color:#9fb3cc;text-decoration:none;cursor:pointer;padding:8px}
+    @keyframes go-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}</style>
+    <button type="button">RETRY</button><a role="button">MENU</a>`;
+  const go = (t) => { retried = true; box.remove(); goTitle(t); };
+  box.querySelector('button').onclick = () => go(then);
+  box.querySelector('a').onclick = () => go(MODE.kind === 'single' ? `levels:${G.currentLevel}` : '');
+  ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  document.body.appendChild(box);
+}
 
 // End of the free version, after its last free level: on the website, the
 // full-game page (scripts/pitch.js); in the app, two short pages. Then (for a top
@@ -156,14 +175,18 @@ export function gameOver() {
   requestAnimationFrame(paint);
   setTimeout(paint, 300);
 
-  if (MODE.kind !== 'story') { setTimeout(backToTitle, 6000); return; }
+  // A top-5 score goes to the initials first; otherwise RETRY is offered.
+  const toBoard = MODE.kind === 'story' && qualifies(G.score);
+  if (!toBoard) setTimeout(retryButton, 1200);
+  if (MODE.kind !== 'story') { setTimeout(backToTitle, 12000); return; }
 
   // A top-5 score: enter initials, see the board, then back to the title.
   if (qualifies(G.score)) {
     setTimeout(() => {
       startInitials(G.score, (rank) => {
         G.boardRank = rank; G.boardAt = performance.now();
-        setTimeout(() => backToTitle(), 6000);
+        setTimeout(retryButton, 900);   // After the board: RETRY too.
+        setTimeout(() => backToTitle(), 12000);
       });
       const loop = () => {
         if (!G.initials && G.boardAt === undefined) return;
@@ -182,10 +205,10 @@ export function gameOver() {
     return;
   }
 
-  // Reload the game after a delay.
+  // Back to the title after a while if nothing is chosen.
   setTimeout(() => {
     backToTitle();
-  }, 10000); // Adjust delay to match the game over sound duration.
+  }, 15000);
 }
 
 /**
