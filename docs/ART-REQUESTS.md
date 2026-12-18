@@ -20,6 +20,37 @@ to Claude to check in the game before making the rest.
 
 ---
 
+## How the game uses each picture (read before painting)
+
+- **Capsules:** shown at about 58 game pixels (roughly 30 points on an iPhone).
+  The game adds its own pulsing colored glow, an orbiting white spark and a
+  gentle sway, so paint **no outer glow or sparks**. The metal rim must fill
+  the square almost to the edges, like the existing capsules (otherwise the
+  new ones look smaller than the old ones). Square, transparent outside the rim.
+- **Crystal:** the game draws a turning gold ring, gold pings, sparkles and a
+  soft rainbow glow around it, and makes it bob and sway. Paint the gem only:
+  centered, fitting inside the middle 80% of the square, transparent around it.
+- **Station:** drawn about 250 game pixels wide, centered on the hub. Put the
+  hub at the exact center of the image and keep everything inside the
+  middle 75% of the height: the hull bar sits just below it and "PROTECT THE
+  STATION" just above. Leave out the blinking red and green lights; the game
+  adds them (antenna tip, wing tips) and makes them blink. Don't paint a glow;
+  the game adds one, and flashes the station red when it's hit.
+- **Skies:** the game zooms each sky slightly and crops it to the screen
+  (iPhone shows about the middle 70% of the width), slides it slowly down
+  during the level, darkens the top edge behind the score bar, and adds
+  drifting star dust. Keep the subject **between 13% and 40% from the top**
+  and **inside the middle 70% of the width**; nothing important in the outer
+  edges. Delivered as PNG; Claude converts them for the game.
+- **Ship skins:** must match `mk1.png` exactly: same 294 × 373 canvas, same
+  outline and position, engines in the same spots (the game draws the flames
+  and tilts the ship when it banks). Only the paint changes.
+- **Season images:** the App Store puts the event's name and description
+  over the lower part of the picture. Keep the ship and anything important
+  in the upper two thirds.
+
+---
+
 ## Part 0. The first 20 (test the style before making everything)
 
 1. The 7 game pieces (Part 1)
@@ -68,8 +99,9 @@ File: `crystal.png`
 > A small orbital research station seen from above, for a mobile space
 > shooter, 768 × 384 (wide), transparent background. A bright central hub
 > with lit windows and a ring around it, a horizontal truss with two
-> blue-and-gold solar panel wings on each side, a short antenna, a few small
-> red and green lights. White and silver metal. The hub must stand out from
+> blue-and-gold solar panel wings on each side, a short
+> antenna. White and silver metal. No blinking lights and no glow (the game
+> adds them). The hub, at the exact center of the image, must stand out from
 > the solar wings. It should read clearly as "a space station" even when small.
 
 File: `station.png`

@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612182100';
-import { canvas, ctx } from './canvas.js?v=202612182100';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612182100';
-import { backgroundImage } from './images.js?v=202612182100';
+import { G } from './state.js?v=202612182200';
+import { canvas, ctx } from './canvas.js?v=202612182200';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612182200';
+import { backgroundImage } from './images.js?v=202612182200';
 
 // ===========================
 // Explosion Effects
@@ -129,7 +129,10 @@ export function drawBackground() {
     // starts near the top, so its fiery black hole stays in view.
     if (img !== bgImageNow || G.currentLevel !== bgLevelNow) { bgImageNow = img; bgLevelNow = G.currentLevel; bgClock = 0; }
     bgClock += (dt / 1000) * speed;
-    const from = G.currentLevel === 29 ? 0.15 : 1;
+    // Start with at most the top 13% of the picture above the screen (where
+    // a phone already is), so on an iPad's wider screen the painting's
+    // subject (in its top third) shows from the start instead of later.
+    const from = G.currentLevel === 29 ? 0.15 : Math.min(1, (0.13 * h) / Math.max(1, ey));
     const glide = Math.min(1, bgClock / 300);
     const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
     const y = -ey * from * (1 - glide);
