@@ -17,4 +17,4 @@ export function collection(p=read()){
  ['Defeat The Comet',won(10)],['Defeat The Twins',won(15)],['Defeat the Ring Guardian',won(20)],['Defeat the Swarm Queen',won(25)],['Earn 10 gold medals',gold>=10],['Clear all 30 levels',all(30,won)]]
  return names.map((name,i)=>({name,id:i+1,hint:i<30?'Defeat '+atlas[Math.floor(i/5)].boss+' on Level '+(Math.floor(i/5)*5+5):special[i-30][0],open:i<30?slotOpen(i+1,p):!!special[i-30][1]}))
 }
-export const art=n=>'/space-game/beta/artwork/'+n+'.webp'
+export const art=n=>'/space-game/beta/artwork/'+n+'.webp'+(n<=5?'?v=2':'')   // (v: raised when a painting is replaced, so phones fetch the new one.)

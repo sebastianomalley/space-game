@@ -22,8 +22,8 @@
 // ?debug&full&level=27&sky=alt-27 (Star Eater) and
 // ?debug&full&level=10&sky=10 (Cometfall) start on that sky, with a MOTION
 // button (or the M key) to compare the moving and still versions.
-import { G } from './state.js?v=202612191800';
-import { NEAR_EARTH, TOP } from './nearEarthShader.js?v=202612191800';
+import { G } from './state.js?v=202612191900';
+import { NEAR_EARTH, TOP } from './nearEarthShader.js?v=202612191900';
 
 const q = new URLSearchParams(location.search);
 export const testSky = q.has('debug') && q.get('sky') ? (/^\d+$/.test(q.get('sky')) ? +q.get('sky') : q.get('sky')) : null;
@@ -123,7 +123,7 @@ function paint(x, y, w, h, c, s) {
   const pic = scene; pic.t += s;
   if ((pic.t - pic.drawn > (detail > 0.6 ? 0.03 : 0.045) && !tired) || pic.drawn < 0) {
     pic.drawn = pic.t;
-    const pw = Math.round(640 * detail / 2) * 2, ph = Math.round(pw * h / w * TOP);
+    const pw = Math.round(720 * detail / 2) * 2, ph = Math.round(pw * h / w * TOP);
     if (pCanvas.width !== pw || pCanvas.height !== ph) { pCanvas.width = pw; pCanvas.height = ph; }
     pg.viewport(0, 0, pw, ph);
     pg.uniform1f(pLoc.t, pic.t); pg.uniform1i(pLoc.scene, pic.set.paint); pg.uniform2f(pLoc.resolution, pw, ph);

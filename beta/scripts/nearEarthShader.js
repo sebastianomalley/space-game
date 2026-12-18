@@ -1,5 +1,5 @@
 // The five Near Earth skies (World 1): ChatGPT's shader, kept as delivered
-// except for two things: it draws only the moving top of the picture (fading
+// (with its Nightfall update and the new paintings' centers) except for two things: it draws only the moving top of the picture (fading
 // into the painting below), and `detail` lowers the curtain and storm sample
 // counts on slower phones.
 //   scene 1 Nightfall, 2 First Light, 3 Polar Veil, 4 Stormfront, 5 Eye of the Storm.
@@ -37,17 +37,20 @@ void main(){
  if(y<1.08){
  float warm=smoothstep(.05,.28,a.r-a.b);
  if(scene==1){
- float h=.005+.078*x+.46*x*x;
- float glow=0.;
- if(x<.85&&y<h+.05){int K=detail>.5?7:4;float u=7./float(K);for(int k=0;k<7;k++){if(k>=K)break;float z=float(k)*u;glow+=u*curtain(p,h-.039-z*.004,z*.34);}}
- col+=vec3(.01,.19,.125)*glow*smoothstep(.03,.22,x)*(1.-smoothstep(.67,.84,x));
- col+=a*warm*(.55*sin(10.*x+7.*y-t*1.27)+.25*sin(36.*y-t*2.));
- if(y>h+.018&&y<.75){
- float v=fb(vec3(x*10.+t*.22,y*25.,t*.11));
- col+=vec3(.34,.53,.81)*smoothstep(.47,.85,v)*min(.25,a.b)*bell((y-h-.18)*5.);
- }}
+   float mint=smoothstep(.015,.16,a.g-max(a.r,.74*a.b));
+   float wave=sin(13.*x-1.05*t+5.*y);
+   float fold=sin(75.*x+2.3*wave+19.*y-.8*t);
+   float light=.17+.26*wave+.13*fold;
+   col+=mint*light*(a+vec3(.01,.16,.09));
+   col+=a*warm*(.55*sin(10.*x+7.*y-t*1.27)+.25*sin(36.*y-t*2.));
+   float h=.38+.10*x+.36*x*x;
+   if(y>h+.018){
+     float v=fb(vec3(x*10.+t*.22,y*25.,t*.11));
+     col+=vec3(.34,.53,.81)*smoothstep(.47,.85,v)*min(.25,a.b)*bell((y-h-.18)*5.)*smoothstep(.018,.07,y-h)*(1.-smoothstep(.94,1.08,y));
+   }
+ }
  if(scene==2){
- vec2 d=p-vec2(.683,.305);float r=length(d),theta=atan(d.y,d.x);
+ vec2 d=p-vec2(.680,.324);float r=length(d),theta=atan(d.y,d.x);
  float sun=.58+.36*sin(t*1.12-.9)+.1*sin(2.4*t);
  float rays=pow(abs(sin(theta*9.+.075*t)),12.)*.45+pow(abs(sin(theta*6.-.14*t)),36.);
  col+=vec3(1.,.58,.15)*sun*(.46*bell(r*8.)+.28*bell(r*4.6)*rays);
@@ -56,7 +59,7 @@ void main(){
  col+=vec3(.62,.65,.82)*min(.19,a.b)*smoothstep(.47,.79,g)*bell((y-.52)*4.);}
  }
  if(scene==3){
- float h=.72-.49*x+.08*x*x;
+ float h=.73-.526*x+.156*x*x;
  float green=smoothstep(.04,.26,a.g-a.r);
  col*=1.+green*(.38*sin(t*1.5+12.*x-3.*y)+.24*sin(33.*x-t*2.)-.16);
  if(y<h){float s=0.;
@@ -74,7 +77,7 @@ void main(){
  float purple=smoothstep(.02,.18,min(a.r-a.g,a.b-a.g));
  float L=0.;
  for(int k=0;k<4;k++){
- float u=float(k);vec2 ctr=scene==4?vec2(.22+.208*u,.303+.05*cos(u*2.)):vec2(.23+.17*u,.34+.135*u);
+ float u=float(k);vec2 ctr=scene==4?vec2(.23+.2*u,.31+.05*cos(u*2.+.6)):vec2(.23+.17*u,.34+.135*u);
  float dt=mod(t+u*1.74,5.7)-.92;
  L+=pulse(dt)*exp(-dot(p-ctr,p-ctr)*28.);
  }
@@ -84,7 +87,7 @@ void main(){
  col+=vec3(.59,.35,.87)*(.18+L)*smoothstep(.35,.85,f)*bell((y-.327)*6.)*(1.-warm);
  }
  if(scene==5){
- vec2 d=p-vec2(.735,.34); d.y=(d.y-.185*d.x)*1.75;
+ vec2 d=p-vec2(.732,.344); d.y=(d.y-.185*d.x)*1.75;
  float r=length(d),ang=atan(d.y,d.x);
  float mask=smoothstep(.031,.07,r)*(1.-smoothstep(.27,.6,r))*smoothstep(.01,.11,a.b-a.r);
  if(mask>.001){
