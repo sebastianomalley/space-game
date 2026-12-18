@@ -284,27 +284,28 @@ function burstNoise(at, len, type, freq, q, peak, decay, out) {
   s.start(at, Math.random() * 0.5, len); s.stop(at + len);
   return f;
 }
-export function fireworkPop(level = 1) {
+export function fireworkPop(level = 1, big = false) {
+  // big: the game's finale (the ending) — deeper, longer, more crackle.
   if (!ctx || ctx.state !== 'running') return;
   const t0 = ctx.currentTime, out = ctx.createGain();
-  out.gain.value = level;
+  out.gain.value = level * (big ? 1.15 : 1);
   out.connect(bus());
   // The boom: a low thump plus a rumble that rolls down in pitch.
-  const o = ctx.createOscillator(), g = ctx.createGain();
+  const o = ctx.createOscillator(), g = ctx.createGain(), len = big ? 1.1 : 0.6;
   o.type = 'sine';
-  o.frequency.setValueAtTime(120, t0);
-  o.frequency.exponentialRampToValueAtTime(38, t0 + 0.5);
+  o.frequency.setValueAtTime(big ? 95 : 120, t0);
+  o.frequency.exponentialRampToValueAtTime(big ? 30 : 38, t0 + len * 0.85);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
-  o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.65);
-  const rumble = burstNoise(t0, 0.9, 'lowpass', 900, 0.5, 0.9, 0.8, out);
-  rumble.frequency.exponentialRampToValueAtTime(160, t0 + 0.7);
+  g.gain.exponentialRampToValueAtTime(1, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  o.connect(g).connect(out); o.start(t0); o.stop(t0 + len + 0.05);
+  const rumble = burstNoise(t0, big ? 1.2 : 0.9, 'lowpass', 900, 0.5, 0.9, big ? 1.15 : 0.8, out);
+  rumble.frequency.exponentialRampToValueAtTime(big ? 120 : 160, t0 + (big ? 1.0 : 0.7));
   // The crack: what phone speakers carry best.
-  burstNoise(t0, 0.15, 'bandpass', 1600, 0.6, 1.0, 0.12, out);
+  burstNoise(t0, 0.15, 'bandpass', 1600, 0.6, 1.0, big ? 0.16 : 0.12, out);
   // The crackle: a long, thinning shower of sharp ticks.
-  for (let i = 0; i < 44; i++) {
-    const at = t0 + 0.25 + Math.pow(Math.random(), 1.6) * 1.5;
+  for (let i = 0; i < (big ? 70 : 44); i++) {
+    const at = t0 + 0.25 + Math.pow(Math.random(), 1.6) * (big ? 2.2 : 1.5);
     burstNoise(at, 0.06, 'bandpass', 1800 + Math.random() * 3500, 1.4, 0.25 + Math.random() * 0.5, 0.02 + Math.random() * 0.03, out);
   }
   setTimeout(() => out.disconnect(), 2600);

@@ -1,18 +1,18 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612172000'
+import {levelBackgroundDate} from './backgrounds.js?v=202612172300'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612172000';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612172000';
-import { maxRocketHealth } from './config.js?v=202612172000';
-import { targetImage } from './images.js?v=202612172000';
-import { isBossLevel } from './levels/index.js?v=202612172000';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612172000';
-import { shipImage, shipSize } from './ship.js?v=202612172000';
-import { rocketHitSound } from './sounds.js?v=202612172000';
-import { MODE } from './mode.js?v=202612172000';
-import { fmtScore } from './progress.js?v=202612172000';
-import { rushClock } from './runs.js?v=202612172000';
+import { G } from './state.js?v=202612172300';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612172300';
+import { maxRocketHealth } from './config.js?v=202612172300';
+import { targetImage } from './images.js?v=202612172300';
+import { isBossLevel } from './levels/index.js?v=202612172300';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612172300';
+import { shipImage, shipSize } from './ship.js?v=202612172300';
+import { rocketHitSound } from './sounds.js?v=202612172300';
+import { MODE } from './mode.js?v=202612172300';
+import { fmtScore } from './progress.js?v=202612172300';
+import { rushClock } from './runs.js?v=202612172300';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -218,8 +218,10 @@ export function drawLevelOverlayText() {
       }
       ctx.restore();
     }
-    if (levelBackgroundDate(G.currentLevel-1)===G.currentLevel && !G.endless && G.currentLevel%5===1 && G.levelText==='Level '+G.currentLevel) {
-      const data=atlas[(G.currentLevel-1)/5];
+    // Each world's mission opens with a one-line briefing: a real space fact
+    // and why it matters for what you're about to do.
+    if (G.mission && !G.endless && G.mission.brief && G.levelText===G.mission.mission) {
+      const data={fact:G.mission.brief};
       if(data){
         const size=Math.min(34,W/24,canvas.height/22)
         ctx.font='600 '+size+'px sans-serif'

@@ -1,6 +1,6 @@
 // Daily missions (three new ones each day) and the Season Pass (30 tiers of
 // rewards, a free row for everyone and a premium row with the Season Pass).
-import { G } from './state.js?v=202612172000';
+import { G } from './state.js?v=202612172300';
 import { wallet, saveWallet, onWallet, has, addDust, addCrystals, SKINS, STYLES } from './economy.js';
 
 // ---------------------------------------------------------------------------
@@ -42,10 +42,10 @@ export function track(id, amount = 1) {
     if (m.have >= m.n) {
       m.done = true; m.have = m.n;
       addDust(MISSION_DUST); addXP(MISSION_XP, false);
-      G.dustToast = { text: 'MISSION COMPLETE  ·  +' + MISSION_DUST + ' STARDUST', until: performance.now() + 3000 };
+      G.runDust = (G.runDust || 0) + MISSION_DUST; (G.runNotes ??= []).push('DAILY GOAL COMPLETE');   // Shown after the next boss.
     }
   }
-  if (!d.bonus && d.list.every((m) => m.done)) { d.bonus = true; addCrystals(ALL_DONE_CRYSTALS); G.dustToast = { text: 'ALL DAILY MISSIONS  ·  +' + ALL_DONE_CRYSTALS + ' CRYSTALS', until: performance.now() + 3200 }; }
+  if (!d.bonus && d.list.every((m) => m.done)) { d.bonus = true; addCrystals(ALL_DONE_CRYSTALS); (G.runNotes ??= []).push('ALL DAILY GOALS · +' + ALL_DONE_CRYSTALS + ' CRYSTALS'); }
   if (changed) saveWallet();
 }
 export function hoursLeft() { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.ceil((m - n) / 3600000); }
@@ -89,7 +89,7 @@ export function addXP(n, show = true) {
   season().xp += n; saveWallet();
   if (tierReached() > before) {
     claimSeason();
-    if (show) G.dustToast = { text: 'SEASON TIER ' + tierReached() + ' REACHED', until: performance.now() + 2600 };
+    if (show) (G.runNotes ??= []).push('SEASON TIER ' + tierReached() + ' REACHED');
   }
 }
 // Buying the pass later still gives every premium reward already reached.

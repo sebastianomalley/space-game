@@ -1,12 +1,12 @@
 import {startRepair} from './engineDamage.js'
-import { isFinalLevel } from './levels/index.js?v=202612172000';
+import { isFinalLevel } from './levels/index.js?v=202612172300';
 // The boss-defeated moment: the screen clears, fireworks burst, and the win
 // is announced before the ship upgrade appears.
-import {launchSpiral} from '/space-game/beta/plasma.js?v=202612172000';
-import { G } from './state.js?v=202612172000';
-import { canvas, ctx } from './canvas.js?v=202612172000';
-import { glowSprite, drawGlow } from './sprites.js?v=202612172000';
-import { fireworkPop, fireworkWhistle } from './sfx.js?v=202612172000';
+import {launchSpiral} from '/space-game/beta/plasma.js?v=202612172300';
+import { G } from './state.js?v=202612172300';
+import { canvas, ctx } from './canvas.js?v=202612172300';
+import { glowSprite, drawGlow } from './sprites.js?v=202612172300';
+import { fireworkPop, fireworkWhistle } from './sfx.js?v=202612172300';
 
 export const CELEBRATION_MS = 5200;
 const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', '120, 255, 150', '255, 255, 255'];
@@ -14,7 +14,12 @@ const COLORS = ['255, 90, 90', '255, 210, 80', '90, 220, 255', '170, 120, 255', 
 export function startCelebration(bossName, bonus, final = false) {
   startRepair()
   launchSpiral(G.targetX,G.targetY,G.shipMark,isFinalLevel(G.currentLevel)?'final':'boss');
-  G.celebration = { t0: performance.now(), name: (bossName || 'THE BOSS').toUpperCase(), bonus, final, sparks: [], nextBurst: 0 };
+  // Stardust earned since the last boss (points turn into Stardust as you
+  // clear levels), plus any daily goals finished along the way.
+  let hint = 0; try { hint = +(localStorage.getItem('starhalt-dust-hint') || 0); localStorage.setItem('starhalt-dust-hint', hint + 1); } catch (e) { /* fine */ }
+  G.celebration = { t0: performance.now(), name: (bossName || 'THE BOSS').toUpperCase(), bonus, final, sparks: [], nextBurst: 0,
+    dust: G.runDust || 0, notes: (G.runNotes || []).slice(0, 2), hint: hint < 3 };
+  G.runDust = 0; G.runNotes = [];
 }
 
 function burst(c) {
@@ -91,5 +96,21 @@ export function drawCelebration(dt) {
   ctx.globalAlpha = fade(t, 1.9) * out;
   ctx.fillStyle = '#ffffff';
   ctx.fillText(`BOSS BONUS +${(c.bonus || 0).toLocaleString('en-US')}`, W / 2, H * 0.40 + 50);
+  let y = H * 0.40 + 108;
+  if (c.dust > 0) {
+    ctx.globalAlpha = fade(t, 2.4) * out;
+    ctx.font = `${Math.min(40, W / 17)}px "Starhalt Bold", sans-serif`;
+    ctx.shadowColor = 'rgba(255, 200, 90, 0.8)'; ctx.shadowBlur = 16; ctx.fillStyle = '#ffe3a0';
+    ctx.fillText(`+${c.dust.toLocaleString('en-US')} STARDUST`, W / 2, y);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; ctx.shadowBlur = 10;
+    if (c.hint) {   // The first few times: what Stardust is for.
+      ctx.font = `600 ${Math.min(24, W / 30)}px system-ui, sans-serif`; ctx.fillStyle = '#d8e8ff';
+      ctx.fillText('Spend it on ship upgrades in the Store', W / 2, y + 40);
+      y += 40;
+    }
+    y += 52;
+  }
+  ctx.font = `${Math.min(24, W / 30)}px "Starhalt", sans-serif`; ctx.fillStyle = '#9fe9ff';
+  c.notes.forEach((n, i) => { ctx.globalAlpha = fade(t, 2.8 + i * 0.3) * out; ctx.fillText(n, W / 2, y + i * 34); });
   ctx.restore();
 }

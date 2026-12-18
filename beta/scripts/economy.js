@@ -8,9 +8,9 @@
 //   restore()     -> Promise<[id, ...]>         products this Apple ID owns
 // On the website, paid items say "In the STARHALT app". With ?debug or
 // ?storetest in the address, purchases are simulated (no money) for testing.
-import { G } from './state.js?v=202612172000';
-import { shipImages } from './art.js?v=202612172000';
-import { setEngineColor } from '/space-game/beta/plasma.js?v=202612172000';
+import { G } from './state.js?v=202612172300';
+import { shipImages } from './art.js?v=202612172300';
+import { setEngineColor } from '/space-game/beta/plasma.js?v=202612172300';
 
 const KEY = 'starhalt-wallet';
 const q = new URLSearchParams(location.search);
@@ -46,7 +46,9 @@ export function bankDust(show = true) {
   const gain = Math.floor(pts / DUST_PER_POINTS) * (has('doubler') ? 2 : 1);
   if (gain <= 0) return 0;
   wallet().dust += gain; changed();
-  if (show) G.dustToast = { text: '+' + gain + ' STARDUST' + (has('doubler') ? '  ×2' : ''), until: performance.now() + 2600 };
+  // Not shown during play (it only distracted); the total earned since the
+  // last boss shows on that boss's victory screen (celebrate.js).
+  G.runDust = (G.runDust || 0) + gain;
   return gain;
 }
 export function addDust(n) { wallet().dust += n; changed(); }

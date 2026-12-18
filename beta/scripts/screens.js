@@ -1,24 +1,24 @@
-import {shipSize as launchSize} from './ship.js?v=202612172000';
+import {shipSize as launchSize} from './ship.js?v=202612172300';
 import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612172000';
-import { MODE } from './mode.js?v=202612172000';
-import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612172000';
-import { fadeMusic } from './sfx.js?v=202612172000';
-import { APP_STORE_URL } from './edition.js?v=202612172000';
-import { openPitch, showPitch } from './pitch.js?v=202612172000';
-import { G } from './state.js?v=202612172000';
-import { stopTitleMusic } from './audio.js?v=202612172000';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612172000';
+import { showStory } from './story.js?v=202612172300';
+import { MODE } from './mode.js?v=202612172300';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612172300';
+import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612172300';
+import { APP_STORE_URL } from './edition.js?v=202612172300';
+import { openPitch, showPitch } from './pitch.js?v=202612172300';
+import { G } from './state.js?v=202612172300';
+import { stopTitleMusic } from './audio.js?v=202612172300';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612172300';
 import {paintEarth,preloadRoute} from './homecoming.js?v=45';
-import { fireCooldown } from './config.js?v=202612172000';
-import { shipImages } from './art.js?v=202612172000';
-import { glowSprite, drawGlow } from './sprites.js?v=202612172000';
-import { highScore, saveScore, fmtScore } from './progress.js?v=202612172000';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612172000';
+import { fireCooldown } from './config.js?v=202612172300';
+import { shipImages } from './art.js?v=202612172300';
+import { glowSprite, drawGlow } from './sprites.js?v=202612172300';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612172300';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612172300';
 
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612172000';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612172300';
 
 // ===========================
 // Game Over Handling
@@ -272,16 +272,25 @@ function ease(t,a,b){
   return v*v*v*(10+v*(-15+6*v));
 }
 const SPARK_COLORS = ['255, 190, 80', '255, 223, 150', '90, 200, 255', '220, 243, 255'];
-function lapBurst(W, H, x, y, n = 40) {
-  // Bursts stay clear of the score in the middle of the screen.
+function lapBurst(W, H, x, y, n = 90) {
+  // The finale: big double-ring bursts (an outer ring and a smaller inner one
+  // in a second color), each with a deep boom.
   x = x ?? W * (0.1 + Math.random() * 0.8);
   y = y ?? (Math.random() < 0.5 ? H * (0.04 + Math.random() * 0.12) : H * (0.5 + Math.random() * 0.12));
   const color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+  const inner = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, v = 4 + Math.random() * 5;
-    lapSparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
+    const a = (i / n) * Math.PI * 2, v = 7 + Math.random() * 6;
+    lapSparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, big: 1 });
   }
+  for (let i = 0; i < n / 2; i++) {
+    const a = (i / (n / 2)) * Math.PI * 2 + 0.1, v = 3 + Math.random() * 2.5;
+    lapSparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: inner, big: 1 });
+  }
+  lapBooms++;
+  fireworkPop(1, true);
 }
+let lapBooms = 0;
 // Axial roll. Project the wing plane and give the central fuselage
 // a rounded cross section so it retains depth when seen edge-on.
 const bellies=new WeakMap();
@@ -302,13 +311,18 @@ function belly(img){
 function drawVictoryLap(lt, W, H) {
   const img = shipImages[(G.shipMark || 6)-1] || shipImages[5];
   // Fireworks throughout.
-  if (lt >= 6.1 && lt >= lapNextBurst && lt < 15.6) { lapBurst(W, H); lapNextBurst = lt + 0.45 + Math.random() * 0.35; }
+  if (lt >= 6.1 && lt >= lapNextBurst && lt < 15.6) {
+    lapBurst(W, H);
+    const gap = 0.5 + Math.random() * 0.4;
+    lapNextBurst = lt + gap;
+    if (Math.random() < 0.5) fireworkWhistle(gap, 1);   // Half are announced by a whistle.
+  }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   lapSparks = lapSparks.filter((p) => {
-    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.012;
+    p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vx *= 0.982; p.vy *= 0.982; p.life -= p.big ? 0.008 : 0.012;
     if (p.life <= 0) return false;
-    drawGlow(ctx, glowSprite(p.color, 0.9), p.x, p.y, 7 * p.life + 3, Math.min(0.9, p.life * 1.2));
+    drawGlow(ctx, glowSprite(p.color, 0.9), p.x, p.y, (p.big ? 12 : 7) * p.life + 4, Math.min(0.95, p.life * 1.3));
     return true;
   });
   const nx=.5,ny=.735-.116*ease(lt,0,2.8)+.108*ease(lt,2.8,6.2);

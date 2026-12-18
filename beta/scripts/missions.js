@@ -1,13 +1,14 @@
-import {shipImages,art} from './art.js?v=202612172000'
-import {bubble,engines} from '/space-game/beta/plasma.js?v=202612172000'
-import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612172000'
+import {shipImages,art} from './art.js?v=202612172300'
+import {bubble,engines} from '/space-game/beta/plasma.js?v=202612172300'
+import {hurtRocket,spawnEscortWave} from './asteroids.js?v=202612172300'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612172000'
-import {canvas,ctx as c} from './canvas.js?v=202612172000'
-import {chime} from './sfx.js?v=202612172000'
-import {addScore,saveArtifact} from './progress.js?v=202612172000'
+import {G} from './state.js?v=202612172300'
+import {canvas,ctx as c} from './canvas.js?v=202612172300'
+import {chime} from './sfx.js?v=202612172300'
+import {addScore,saveArtifact} from './progress.js?v=202612172300'
 import {notePoints} from './economy.js'
-import {drawGoal} from './hud.js?v=202612172000'
+import {drawGoal,drawMeter} from './hud.js?v=202612172300'
+import {createExplosion} from './effects.js?v=202612172300'
 import {dialTop} from './signatures.js'
 const tau=2*Math.PI
 export function beginMission(level,endless){
@@ -164,35 +165,58 @@ function pickup(m,o){
  }else label('SOS',0,0,28,'#9efbff')
  c.restore()
 }
-// World 3: the station you're defending. A glowing shield dome over it shows
-// how much hull is left (three segments; one goes dark for each hit), and a
-// small STATION tag floats above it at the start so it's clear what it is.
+// World 3: the research station you're defending. A small orbital station
+// (solar wings, a spinning ring, a lit hub) with a hull bar under it that
+// runs green to red. When a threat gets through, it bursts, shakes and
+// flashes red, and says STATION HIT, so it's clear what you're protecting.
 function station(x,y,m){
- const t=m.time||0,hurt=Math.max(0,(m.hurtAt??-9)+.6-t)/.6
- c.save()
- const halo=c.createRadialGradient(x,y,0,x,y,150)
- halo.addColorStop(0,hurt?'#ff506055':'#6fdcff40');halo.addColorStop(1,'#6fdcff00')
- c.fillStyle=halo;c.fillRect(x-150,y-150,300,300)
- for(let i=0;i<3;i++){                 // The dome, in three segments.
-  const a0=Math.PI*(1.04+i*.31),a1=a0+.27,on=i<m.integrity
-  c.beginPath();c.arc(x,y+18,112,a0,a1)
-  c.lineWidth=on?6:3;c.lineCap='round'
-  c.strokeStyle=on?(hurt?'#ffd0d6':'#8fe8ff'):'#ff4a5e55'
-  c.shadowColor=on?'#4fd8ff':'transparent';c.shadowBlur=on?14:0;c.stroke()
+ const t=m.time||0,hurt=Math.max(0,(m.hurtAt??-9)+.7-t)/.7
+ c.save();c.translate(x,y)
+ if(hurt)c.translate((Math.random()-.5)*10*hurt,(Math.random()-.5)*6*hurt)
+ const halo=c.createRadialGradient(0,0,0,0,0,140)
+ halo.addColorStop(0,hurt?'#ff3c5070':'#6fdcff38');halo.addColorStop(1,'#6fdcff00')
+ c.fillStyle=halo;c.fillRect(-140,-140,280,280)
+ // Truss.
+ const truss=c.createLinearGradient(0,-5,0,5);truss.addColorStop(0,'#e3e9f2');truss.addColorStop(1,'#6a7484')
+ c.fillStyle=truss;c.fillRect(-118,-4,236,8)
+ // Solar wings: two panels a side, blue cells in gold frames.
+ for(const sd of [-1,1])for(let i=0;i<2;i++){
+  const px=sd*(60+i*34)-15,py=-26
+  c.fillStyle='#0d2a66';c.fillRect(px,py,30,52)
+  c.strokeStyle='#e8c46a';c.lineWidth=2;c.strokeRect(px,py,30,52)
+  c.strokeStyle='#4f8cff66';c.lineWidth=1;c.beginPath()
+  for(let k=1;k<3;k++){c.moveTo(px+k*10,py);c.lineTo(px+k*10,py+52)}
+  for(let k=1;k<5;k++){c.moveTo(px,py+k*10.4);c.lineTo(px+30,py+k*10.4)}
+  c.stroke()
  }
- c.shadowBlur=0
- c.fillStyle='#79cfff';c.fillRect(x-85,y-3,170,6)
- for(const s of [-1,1])for(let i=0;i<3;i++){
-  const left=x+s*(38+19*i)-8;c.fillStyle='#184591';c.fillRect(left,y-18,16,36);c.strokeStyle='#8bddff';c.lineWidth=2;c.strokeRect(left,y-18,16,36)
- }
- circle(x,y,26,'#8299bb','#fff');circle(x,y,16,hurt?'#6b1424':'#182963',hurt?'#ff8a96':'#82eaff')
- if(t<6){                               // "STATION" tag at the start.
-  c.globalAlpha=Math.min(1,t*3,(6-t)/1.2)
-  c.font='600 20px system-ui, sans-serif';c.textAlign='center';c.letterSpacing='4px'
-  c.shadowColor='#000';c.shadowBlur=8;c.fillStyle='#bff3ff'
-  c.fillText('STATION',x,y-128);c.letterSpacing='0px'
- }
+ // The ring, turning slowly (seen at an angle).
+ c.save();c.scale(1,.42)
+ c.lineWidth=11;c.strokeStyle='#8f9bb0';c.beginPath();c.arc(0,0,44,0,tau);c.stroke()
+ c.lineWidth=3;c.strokeStyle='#e6eef8';c.beginPath();c.arc(0,0,44,Math.PI+t*.8,Math.PI+t*.8+1.2);c.stroke()
+ for(let i=0;i<8;i++){const a=i*tau/8+t*.8;c.fillStyle='#ffe7a0';c.beginPath();c.arc(Math.cos(a)*44,Math.sin(a)*44,2.2,0,tau);c.fill()}
  c.restore()
+ // Hub, with lit windows.
+ const hub=c.createLinearGradient(-20,-20,20,20);hub.addColorStop(0,'#f2f6fb');hub.addColorStop(1,'#7d8798')
+ c.fillStyle=hub;c.beginPath();c.arc(0,0,19,0,tau);c.fill()
+ c.fillStyle=hurt?'#ff5a6a':'#7fe8ff';c.shadowColor=c.fillStyle;c.shadowBlur=10
+ for(let i=0;i<6;i++){const a=i*tau/6;c.beginPath();c.arc(Math.cos(a)*11,Math.sin(a)*11,2.4,0,tau);c.fill()}
+ c.shadowBlur=0
+ c.fillStyle='#c9d3e2';c.fillRect(-2,-40,4,22)    // Antenna.
+ const blink=Math.floor(t*2)%2
+ c.fillStyle=blink?'#ff4b4b':'#5bff8a';c.beginPath();c.arc(0,-42,3.5,0,tau);c.fill()
+ for(const sd of [-1,1]){c.fillStyle=blink?'#5bff8a':'#ff4b4b';c.beginPath();c.arc(sd*118,0,3,0,tau);c.fill()}
+ if(hurt){c.globalAlpha=hurt*.5;c.fillStyle='#ff2840';c.globalCompositeOperation='lighter';c.beginPath();c.arc(0,0,60,0,tau);c.fill()}
+ c.restore()
+ // Hull bar under it: green when whole, yellow, then red.
+ const r=Math.max(0,m.integrity)/3,cols=r>.67?['#57ff9a','#22d47a']:r>.34?['#ffe066','#ffab2e']:['#ff7a59','#ff3b5c']
+ drawMeter(x,y+48,150,12,r,cols,r>.34?'120, 255, 170':'255, 90, 100',r<=.34)
+ if(t<6){                               // A label at the start.
+  c.save();c.globalAlpha=Math.min(1,t*3,(6-t)/1.2)
+  c.font='600 18px system-ui, sans-serif';c.textAlign='center';c.letterSpacing='4px'
+  c.lineJoin='round';c.lineWidth=4;c.strokeStyle='rgba(2,6,22,.85)';c.strokeText('PROTECT THE STATION',x,y-62)
+  c.fillStyle='#bff3ff';c.fillText('PROTECT THE STATION',x,y-62)
+  c.restore()
+ }
 }
 function pass(m,o){
  if([2,4,6].includes(m.world))m.reward={x:o.x,y:o.y,age:0,color:m.world===2?'#75ffac':m.color}
@@ -446,7 +470,8 @@ export function runMission(dt){
     threat(o,W*.5,floor)
     const ix=G.laserPositions.findIndex(l=>Math.hypot(l.x-o.x,l.y-o.y)<55)
     if(dt&&ix>=0){G.laserPositions.splice(ix,1);pass(m,o)}
-    else if(f>=1){o.done=true;m.integrity--;m.hurtAt=m.time;if(m.integrity<=0){reset(m,'Station lost · Retry');break}}
+    else if(f>=1){o.done=true;m.integrity--;m.hurtAt=m.time;G.shake=Math.max(G.shake||0,12);createExplosion(W*.5,floor-10,60,22,60)
+     G.popups.push({x:W*.5,y:floor-90,text:'STATION HIT',t:1.3,size:28,color:'#ff8a96',glow:'#ff2840'});if(m.integrity<=0){reset(m,'Station lost · Retry');break}}
    }else{
     // Falling in: slow at first, faster and smaller near the black hole.
     const center=G.well||{x:W/2,y:H*.4},f=Math.min(1,o.t/5.6),e=Math.pow(f,2.2)
@@ -475,8 +500,8 @@ export function runMission(dt){
 export function missionHUD(){
  const m=G.mission,n=Math.floor(m.score)+'/'+m.total
  if(m.world===5){drawGoal('Escort: '+Math.ceil(Math.max(0,m.total-m.score)),'',!!m.flash);return}
- const sub=m.world===4?'TIME '+Math.ceil(m.remaining):m.world===3?'HULL '+m.integrity+'/3':''
- const warn=(m.world===4&&m.remaining<=10)||(m.world===3&&m.integrity<=1)
+ const sub=m.world===4?'TIME '+Math.ceil(m.remaining):''   // (Station hull: the bar under the station.)
+ const warn=m.world===4&&m.remaining<=10
  drawGoal(m.unit+': '+n,sub,!!m.flash,warn)
 }
 
