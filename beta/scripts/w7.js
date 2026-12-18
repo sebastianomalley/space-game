@@ -15,15 +15,15 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191300';
-import { canvas, ctx as c } from './canvas.js?v=202612191300';
-import { levelConfig } from './levels/index.js?v=202612191300';
-import { chime } from './sfx.js?v=202612191300';
-import { powerupImages, shipImages } from './art.js?v=202612191300';
-import { saveArtifact } from './progress.js?v=202612191300';
-import { showLevelText } from './hud.js?v=202612191300';
-import { backToTitle } from './runs.js?v=202612191300';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191300';
+import { G } from './state.js?v=202612191400';
+import { canvas, ctx as c } from './canvas.js?v=202612191400';
+import { levelConfig } from './levels/index.js?v=202612191400';
+import { chime } from './sfx.js?v=202612191400';
+import { powerupImages, shipImages } from './art.js?v=202612191400';
+import { saveArtifact } from './progress.js?v=202612191400';
+import { showLevelText } from './hud.js?v=202612191400';
+import { backToTitle } from './runs.js?v=202612191400';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612191400';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
@@ -116,8 +116,27 @@ function looks(img) {
   r.globalCompositeOperation = 'destination-out'; r.drawImage(img, pad, pad);   // Only the rim remains.
   const dark = document.createElement('canvas'); dark.width = w; dark.height = h;
   const d = dark.getContext('2d'); d.drawImage(img, 0, 0);
-  d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(2, 8, 14, 0.84)'; d.fillRect(0, 0, w, h);
-  const out = { rim, dark, pad };
+  d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(2, 5, 9, 0.93)'; d.fillRect(0, 0, w, h);   // Near-black skin.
+  // Glowing cracks through the dark skin, like lava through cooled rock:
+  // branching lines walked out from a few seeds, kept inside the ship's shape.
+  const cracks = document.createElement('canvas'); cracks.width = w; cracks.height = h;
+  const k = cracks.getContext('2d');
+  let seed = w * 7 + h;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const paths = [];
+  const walk = (x, y, ang, len, depth) => {
+    const pts = [[x, y]];
+    for (let i = 0; i < len; i++) { ang += (rnd() - 0.5) * 1.1; x += Math.cos(ang) * w * 0.05; y += Math.sin(ang) * w * 0.05; pts.push([x, y]); if (depth < 2 && rnd() < 0.12) walk(x, y, ang + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), Math.round(len * 0.5), depth + 1); }
+    paths.push(pts);
+  };
+  for (let i = 0; i < 4; i++) walk(w * (0.3 + rnd() * 0.4), h * (0.3 + rnd() * 0.4), rnd() * tau, 5 + Math.round(rnd() * 6), 0);
+  const line = (width, color, blur) => { k.filter = blur ? `blur(${blur}px)` : 'none'; k.strokeStyle = color; k.lineWidth = width; k.lineJoin = 'round'; k.lineCap = 'round';
+    for (const pts of paths) { k.beginPath(); pts.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y))); k.stroke(); } };
+  line(w * 0.075, 'rgba(40, 255, 190, 0.5)', w * 0.018);  // The neon glow around each crack.
+  line(w * 0.04, 'rgb(90, 255, 210)', 0);                  // The crack.
+  line(w * 0.014, '#ffffff', 0);                           // Its white-hot center.
+  k.filter = 'none'; k.globalCompositeOperation = 'destination-in'; k.drawImage(img, 0, 0);   // Only on the ship.
+  const out = { rim, dark, pad, cracks };
   cache.set(img, out);
   return out;
 }
@@ -210,6 +229,12 @@ export function drawW7Object(a) {
   c.globalAlpha = 1;
   if (a.kind === 'veil') ripple(shown ? img : L.dark, w, h, now + a.x * 0.003);
   else c.drawImage(shown ? img : L.dark, -w / 2, -h / 2, w, h);
+  // Cloaked: the neon glows through the cracks in the dark skin, pulsing.
+  if (!shown) {
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75 + 0.25 * Math.sin(now * 2.6 + a.x * 0.02);
+    c.drawImage(L.cracks, -w / 2, -h / 2, w, h);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  }
   // Decloak shimmer, and the hit flash.
   if (a.shimmer > 0) { a.shimmer -= 1 / 60; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a.shimmer * 2; c.drawImage(L.rim, -w / 2 - L.pad * sx, -h / 2 - L.pad * sx, L.rim.width * sx, L.rim.height * sx); }
   if (a.hitFlashTime > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a.hitFlashTime / 10) * 0.6; c.drawImage(img, -w / 2, -h / 2, w, h); }
@@ -231,10 +256,10 @@ export function drawW7Object(a) {
 }
 // A Veil's sail ripples: drawn in vertical strips, each nudged up or down.
 function ripple(img, w, h, t) {
-  const n = 12, iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+  const n = 28, iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
   for (let i = 0; i < n; i++) {
     const u = i / n, dy = Math.sin(t * 5 + u * 7) * h * 0.06;
-    c.drawImage(img, u * iw, 0, iw / n + 1, ih, -w / 2 + u * w, -h / 2 + dy, w / n + 1, h);
+    c.drawImage(img, u * iw, 0, iw / n + 2, ih, -w / 2 + u * w, -h / 2 + dy, w / n + 1.5, h);
   }
 }
 // The lane a Veil is about to sweep: a dark band with dashes marching its way.

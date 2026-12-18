@@ -1,17 +1,17 @@
 import {selectCraft} from './launchCue.js'
-import {MARK_NAMES} from './ship.js?v=202612191300'
-import {equipped,savedWorld} from './progress.js?v=202612191300'
+import {MARK_NAMES} from './ship.js?v=202612191400'
+import {equipped,savedWorld} from './progress.js?v=202612191400'
 // LEVEL SELECT: every level you've reached, with the medal you've earned on
 // it. Pick one to play just that level; after it you come back here.
 // Medals: gold, silver or bronze (see levelMedal in progress.js).
 // Also the "Want more worlds? Tell us" link, which opens an email.
-import { G } from './state.js?v=202612191300';
-import { worlds, levels, isBossLevel } from './levels/index.js?v=202612191300';
-import { levelOpen } from './edition.js?v=202612191300';
-import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612191300';
-import { openPitch, showPitch } from './pitch.js?v=202612191300';
-import { startRun } from './input.js?v=202612191300';
-import { primeAll } from './touch.js?v=202612191300';
+import { G } from './state.js?v=202612191400';
+import { worlds, levels, isBossLevel } from './levels/index.js?v=202612191400';
+import { levelOpen } from './edition.js?v=202612191400';
+import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612191400';
+import { openPitch, showPitch } from './pitch.js?v=202612191400';
+import { startRun } from './input.js?v=202612191400';
+import { primeAll } from './touch.js?v=202612191400';
 
 export const CONTACT = 'hello@adigitalmediastudio.com';
 export const moreWorldsMail = () =>
