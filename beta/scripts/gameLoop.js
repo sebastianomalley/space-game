@@ -5,37 +5,37 @@ import {updateBoosts,drawTwin} from './boosts.js'
 import {runMission,drawLate} from './missions.js'
 import {signatureHUD} from './signatures.js'
 import {drawLoss} from './destruction.js';
-import {shieldRadius} from './ship.js?v=202612180400';
-import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612180400';
+import {shieldRadius} from './ship.js?v=202612180500';
+import {shimmer,bursts,trial,launchSpiral,drawSpiral} from '/space-game/beta/plasma.js?v=202612180500';
 // The main loop that runs every frame during play.
-import { levelOpen } from './edition.js?v=202612180400';
-import { MODE } from './mode.js?v=202612180400';
-import { nextWave, finishSingle } from './runs.js?v=202612180400';
-import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612180400';
-import { endFreeGame, gameOver } from './screens.js?v=202612180400';
-import { G } from './state.js?v=202612180400';
-import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612180400';
-import { arcadeText } from './titleScreen.js?v=202612180400';
-import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612180400';
-import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612180400';
-import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612180400';
-import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612180400';
-import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612180400';
-import { loadLevel } from './levels.js?v=202612180400';
-import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612180400';
-import { keepShipInBounds, updatePosition } from './player.js?v=202612180400';
-import { displayVictoryScreen } from './screens.js?v=202612180400';
-import { drawTitleScreen } from './titleScreen.js?v=202612180400';
-import { updateHazards } from './hazards.js?v=202612180400';
-import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612180400';
-import { addScore, drawPopups } from './progress.js?v=202612180400';
-import { drawStory } from './story.js?v=202612180400';
-import { spawnIceWave } from './asteroids.js?v=202612180400';
-import { drawScore, drawUpgradeFlash } from './hud.js?v=202612180400';
-import { drawCelebration } from './celebrate.js?v=202612180400';
-import { checkLevelMusic } from './levels.js?v=202612180400';
-import { audioState, musicLevel } from './sfx.js?v=202612180400';
-import { updateLasers } from './weapons.js?v=202612180400';
+import { levelOpen } from './edition.js?v=202612180500';
+import { MODE } from './mode.js?v=202612180500';
+import { nextWave, finishSingle } from './runs.js?v=202612180500';
+import { awardMedal, MEDAL_NAMES } from './progress.js?v=202612180500';
+import { endFreeGame, gameOver } from './screens.js?v=202612180500';
+import { G } from './state.js?v=202612180500';
+import { drawPauseButton, drawPauseMenu } from './pause.js?v=202612180500';
+import { arcadeText } from './titleScreen.js?v=202612180500';
+import { checkTargetCollision, spawnAsteroid, spawnComet, spawnShower, updateAsteroids, updateEnemyShots } from './asteroids.js?v=202612180500';
+import { drawBossAsteroid, drawBossHealthBar, updateBossAsteroid, updateBossProjectiles } from './boss.js?v=202612180500';
+import { canvas, ctx, fitFont, watchFrameRate } from './canvas.js?v=202612180500';
+import { drawBackground, drawHurtEffects, updateParticles } from './effects.js?v=202612180500';
+import { drawCounters, drawLevelOverlayText, drawLives, drawRocketHealthBar, showLevelText } from './hud.js?v=202612180500';
+import { loadLevel } from './levels.js?v=202612180500';
+import { levels, levelConfig, isBossLevel } from './levels/index.js?v=202612180500';
+import { keepShipInBounds, updatePosition } from './player.js?v=202612180500';
+import { displayVictoryScreen } from './screens.js?v=202612180500';
+import { drawTitleScreen } from './titleScreen.js?v=202612180500';
+import { updateHazards } from './hazards.js?v=202612180500';
+import { dropPowerup, drawActivePowerups, drawPowerupEffects, timedDrops, updatePowerups } from './powerups.js?v=202612180500';
+import { addScore, drawPopups } from './progress.js?v=202612180500';
+import { drawStory } from './story.js?v=202612180500';
+import { spawnIceWave } from './asteroids.js?v=202612180500';
+import { drawScore, drawUpgradeFlash } from './hud.js?v=202612180500';
+import { drawCelebration } from './celebrate.js?v=202612180500';
+import { checkLevelMusic } from './levels.js?v=202612180500';
+import { audioState, musicLevel } from './sfx.js?v=202612180500';
+import { updateLasers } from './weapons.js?v=202612180500';
 
 // Level music stopped by the phone (not by the game): start it again on the
 // next tap, or by itself every couple of seconds.

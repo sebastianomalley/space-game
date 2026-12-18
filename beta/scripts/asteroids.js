@@ -1,21 +1,21 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612180400';
-import {collision} from '/space-game/beta/plasma.js?v=202612180400';
+import {shieldRadius, shipSize} from './ship.js?v=202612180500';
+import {collision} from '/space-game/beta/plasma.js?v=202612180500';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612180400';
-import { canvas, ctx } from './canvas.js?v=202612180400';
-import { targetRadius } from './config.js?v=202612180400';
-import { asteroidImages, satelliteImage } from './images.js?v=202612180400';
-import { flashTarget, loseLife } from './player.js?v=202612180400';
+import { G } from './state.js?v=202612180500';
+import { canvas, ctx } from './canvas.js?v=202612180500';
+import { targetRadius } from './config.js?v=202612180500';
+import { asteroidImages, satelliteImage } from './images.js?v=202612180500';
+import { flashTarget, loseLife } from './player.js?v=202612180500';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612180400';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612180400';
-import { hurtEffect } from './effects.js?v=202612180400';
-import { art } from './art.js?v=202612180400';
-import { createExplosion } from './effects.js?v=202612180400';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612180400';
-import { shieldBlocks } from './powerups.js?v=202612180400';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612180400';
+import { rocketHitSound } from './sounds.js?v=202612180500';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612180500';
+import { hurtEffect } from './effects.js?v=202612180500';
+import { art } from './art.js?v=202612180500';
+import { createExplosion } from './effects.js?v=202612180500';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612180500';
+import { shieldBlocks } from './powerups.js?v=202612180500';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612180500';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -415,41 +415,8 @@ export function drawAsteroid(asteroid) {
   }
 
   if (asteroid.hitFlashTime > 0) asteroid.hitFlashTime = Math.max(0, asteroid.hitFlashTime - 1);
-  nameTag(asteroid);
 }
 
-// The first time a new kind of hazard shows up (in each of your first few
-// games), its name and what it does float under it for a moment.
-const TAGS = {
-  splitter: 'MOLTEN ROCK · SPLITS IN 3', ice: 'ICE ROCK · SPLITS IN 3', comet: 'COMET',
-  gunsat: 'ARMED SATELLITE · FIRES AT YOU', drone: 'DRONE · FIRES AT YOU', mine: 'MINE · EXPLODES',
-  junk: 'SPACE JUNK',
-};
-const taggedThisGame = new Set();
-function nameTag(a) {
-  const label = TAGS[a.kind];
-  if (!label || a.isDestroyed) return;
-  const now = performance.now();
-  if (a.tagUntil === undefined) {
-    a.tagUntil = 0;
-    const onScreen = a.y > 40 && a.x > 60 && a.x < canvas.width - 60;
-    if (onScreen && a.y < canvas.height * 0.6 && !taggedThisGame.has(a.kind)) {
-      let n = 0; try { n = +(localStorage.getItem('starhalt-tag-' + a.kind) || 0); } catch (e) { /* fine */ }
-      taggedThisGame.add(a.kind);
-      if (n < 3) { a.tagUntil = now + 2200; try { localStorage.setItem('starhalt-tag-' + a.kind, n + 1); } catch (e) { /* fine */ } }
-    } else if (!onScreen) { a.tagUntil = undefined; return; }   // Not on screen yet: check again next frame.
-  }
-  if (now >= a.tagUntil) return;
-  const k = Math.min(1, (a.tagUntil - now) / 400);
-  ctx.save();
-  ctx.globalAlpha = k;
-  ctx.font = '600 18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.letterSpacing = '2px';
-  ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(2, 6, 22, 0.85)';
-  const y = a.y + a.radius + 22;
-  ctx.strokeText(label, a.x, y);
-  ctx.fillStyle = a.kind === 'splitter' ? '#ffc58a' : '#e6f4ff'; ctx.fillText(label, a.x, y);
-  ctx.restore();
-}
 
 // A red-hot copy of an object's picture (same shape and detail), made once per picture.
 const redCopies = new WeakMap();
