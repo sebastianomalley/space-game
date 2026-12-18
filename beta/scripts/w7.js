@@ -15,15 +15,15 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612191000';
-import { canvas, ctx as c } from './canvas.js?v=202612191000';
-import { levelConfig } from './levels/index.js?v=202612191000';
-import { chime } from './sfx.js?v=202612191000';
-import { powerupImages } from './art.js?v=202612191000';
-import { saveArtifact } from './progress.js?v=202612191000';
-import { showLevelText } from './hud.js?v=202612191000';
-import { backToTitle } from './runs.js?v=202612191000';
-import { fireEnemyShot } from './asteroids.js?v=202612191000';
+import { G } from './state.js?v=202612191100';
+import { canvas, ctx as c } from './canvas.js?v=202612191100';
+import { levelConfig } from './levels/index.js?v=202612191100';
+import { chime } from './sfx.js?v=202612191100';
+import { powerupImages } from './art.js?v=202612191100';
+import { saveArtifact } from './progress.js?v=202612191100';
+import { showLevelText } from './hud.js?v=202612191100';
+import { backToTitle } from './runs.js?v=202612191100';
+import { fireEnemyShot } from './asteroids.js?v=202612191100';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
@@ -38,6 +38,36 @@ const cfg = () => levelConfig(G.currentLevel);
 export const revealed = () => performance.now() < (G.revealUntil || 0);
 const forecast = () => performance.now() < (G.forecastUntil || 0);
 const rand = (a, b) => a + Math.random() * (b - a);
+
+// Lightning along a path: a jagged bolt inside a purple glow (like the Gas
+// Giants' storm bolts), re-forked every few frames so it crackles.
+const PURPLE = '190, 120, 255';
+function lightning(pts, jag = 16, alpha = 1) {
+  if (pts.length < 2) return;
+  const flick = Math.floor(performance.now() / 70);
+  const zig = [];
+  pts.forEach((p, i) => {
+    zig.push(p);
+    const q = pts[i + 1]; if (!q) return;
+    const n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 22));
+    for (let k = 1; k < n; k++) {
+      const f = k / n, r = Math.sin((flick * 13.7 + i * 7.1 + k * 3.3)) * 43758.5;
+      const off = ((r - Math.floor(r)) - 0.5) * jag;
+      const nx = -(q[1] - p[1]), ny = q[0] - p[0], L = Math.hypot(nx, ny) || 1;
+      zig.push([p[0] + (q[0] - p[0]) * f + nx / L * off, p[1] + (q[1] - p[1]) * f + ny / L * off]);
+    }
+  });
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; c.lineCap = 'round';
+  for (const [w, col] of [[16, `rgba(${PURPLE}, ${0.22 * alpha})`], [6, `rgba(215, 175, 255, ${0.7 * alpha})`], [2, `rgba(255, 255, 255, ${0.95 * alpha})`]]) {
+    c.strokeStyle = col; c.lineWidth = w; c.beginPath(); zig.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  }
+  c.restore();
+}
+function spark(x, y, r, alpha = 1) {
+  c.save(); c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${0.9 * alpha})`); g.addColorStop(0.35, `rgba(${PURPLE}, ${0.6 * alpha})`); g.addColorStop(1, `rgba(${PURPLE}, 0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, tau); c.fill(); c.restore();
+}
 
 // Small effects shared by everything here (exhaust, steam, shimmer, bursts).
 let fx = [];
@@ -187,9 +217,11 @@ function warnBand(a) {
   const g = c.createLinearGradient(0, a.y - 36, 0, a.y + 36);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,4,10,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g; c.fillRect(from, a.y - 36, to - from, 72);
-  c.strokeStyle = `rgba(${MINT}, ${0.4 + 0.5 * k})`; c.lineWidth = 3; c.setLineDash([16, 14]); c.lineDashOffset = -a.dir * performance.now() * 0.12;
-  c.beginPath(); c.moveTo(from, a.y); c.lineTo(to, a.y); c.stroke();
   c.restore();
+  // A crackling bolt runs out along the lane from the Veil, reaching the edge as it's about to go.
+  const reach = a.x + a.dir * Math.abs(to - from) * Math.min(1, k * 1.3);
+  lightning([[a.x, a.y], [reach, a.y]], 22, 0.5 + 0.5 * k);
+  spark(reach, a.y, 26, 0.6 + 0.4 * k);
 }
 
 // ---------------------------------------------------------------------------
@@ -311,26 +343,22 @@ function sentryMove(a, s) {
   if (a.fireIn <= 0) { a.fireIn = 1.6; fireEnemyShot(a.x, a.y + 40, -0.25, 6); fireEnemyShot(a.x, a.y + 40, 0.25, 6); }
 }
 
-// Forecast (Mark VII): dotted paths for everything about to move.
+// Forecast (Mark VII): purple lightning traces where everything is about to go.
 function drawForecast() {
-  const left = ((G.forecastUntil || 0) - performance.now()) / 4000;
-  c.save(); c.strokeStyle = `rgba(${MINT}, ${0.35 + 0.4 * Math.min(1, left * 3)})`; c.fillStyle = c.strokeStyle; c.lineWidth = 2; c.setLineDash([6, 8]);
+  const left = ((G.forecastUntil || 0) - performance.now()) / 4000, alpha = Math.min(1, left * 3);
   for (const a of G.asteroids) {
     if (a.isDestroyed || a.y < -40) continue;
-    c.beginPath(); c.moveTo(a.x, a.y);
-    let x = a.x, y = a.y;
-    for (let i = 1; i <= 12; i++) {
-      const t = i * 0.12;
-      if (a.kind === 'kite' && a.stage === 'glide') { x = a.swayX + Math.sin((a.t + t) * 1.4 + a.phase) * a.sway; y = a.y + a.speed * t * 60; }
-      else if (a.kind === 'veil' && a.stage === 'warn') { x = a.x + a.dir * 8.5 * Math.max(0, t - a.warn) * 60; y = a.y; }
-      else { x = a.x + (a.vx || 0) * t * 60; y = a.y + (a.speed || 0) * t * 60; }
-      c.lineTo(x, y);
+    const pts = [[a.x, a.y]];
+    for (let i = 1; i <= 8; i++) {
+      const t = i * 0.16;
+      if (a.kind === 'kite' && a.stage === 'glide') pts.push([a.swayX + Math.sin((a.t + t) * 1.4 + a.phase) * a.sway, a.y + a.speed * t * 60]);
+      else if (a.kind === 'veil' && a.stage === 'warn') pts.push([a.x + a.dir * 8.5 * Math.max(0, t - a.warn) * 60, a.y]);
+      else pts.push([a.x + (a.vx || 0) * t * 60, a.y + (a.speed || 0) * t * 60]);
     }
-    c.stroke();
-    c.beginPath(); c.arc(x, y, 4, 0, tau); c.fill();
+    lightning(pts, 14, 0.55 * alpha);
+    const [ex, ey] = pts[pts.length - 1]; spark(ex, ey, 14, alpha);
   }
-  for (const sh of G.enemyShots) { c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(sh.x + sh.vx * 50, sh.y + sh.vy * 50); c.stroke(); }
-  c.restore();
+  for (const sh of G.enemyShots) lightning([[sh.x, sh.y], [sh.x + sh.vx * 45, sh.y + sh.vy * 45]], 10, 0.6 * alpha);
 }
 
 // The top-right counter for World 7 levels (null: use the usual one).

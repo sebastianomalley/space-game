@@ -2,18 +2,18 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612191000';
-import { canvas, ctx } from './canvas.js?v=202612191000';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612191000';
-import { createExplosion } from './effects.js?v=202612191000';
-import { damageBoss } from './boss.js?v=202612191000';
-import { spawnShards } from './asteroids.js?v=202612191000';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612191000';
-import { POINTS, addScore } from './progress.js?v=202612191000';
-import { maybeDrop } from './powerups.js?v=202612191000';
-import { explodeMine } from './hazards.js?v=202612191000';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612191000';
-import { w7Burst } from './w7.js?v=202612191000';
+import { G } from './state.js?v=202612191100';
+import { canvas, ctx } from './canvas.js?v=202612191100';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612191100';
+import { createExplosion } from './effects.js?v=202612191100';
+import { damageBoss } from './boss.js?v=202612191100';
+import { spawnShards } from './asteroids.js?v=202612191100';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612191100';
+import { POINTS, addScore } from './progress.js?v=202612191100';
+import { maybeDrop } from './powerups.js?v=202612191100';
+import { explodeMine } from './hazards.js?v=202612191100';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612191100';
+import { w7Burst } from './w7.js?v=202612191100';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -102,17 +102,36 @@ export function updateLasers(deltaTime) {
   });
 }
 
-// Draw an individual laser on the canvas.
+// Draw an individual laser on the canvas: a glowing bolt (a bright white
+// core inside a colored glow, tapering to a fading tail), pre-drawn once per
+// color and added as light, pointing the way it flies.
+const bolts = new Map();
+function boltSprite(color) {
+  if (bolts.has(color)) return bolts.get(color);
+  const W = 24, H = 76, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  // The glow: wide and soft, brightest at the head, fading down the tail.
+  const glow = g.createLinearGradient(0, 0, 0, H);
+  glow.addColorStop(0, color); glow.addColorStop(0.35, color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.55; g.fillStyle = glow; g.filter = 'blur(3px)';
+  g.beginPath(); g.ellipse(W / 2, H * 0.42, W * 0.3, H * 0.4, 0, 0, Math.PI * 2); g.fill();
+  g.filter = 'none'; g.globalAlpha = 1;
+  // The core: thin and white-hot near the head.
+  const core = g.createLinearGradient(0, 0, 0, H);
+  core.addColorStop(0, '#ffffff'); core.addColorStop(0.45, color); core.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H * 0.4, 2.6, H * 0.36, 0, 0, Math.PI * 2); g.fill();
+  bolts.set(color, cv);
+  return cv;
+}
 export function drawLaser(laser) {
-  // A short bolt pointing the way it flies, in the ship's laser color.
   const vx = laser.vx || 0, vy = laser.vy === undefined ? -laserSpeed : laser.vy;
-  const k = 15 / Math.hypot(vx, vy);
-  ctx.beginPath();
-  ctx.moveTo(laser.x, laser.y);
-  ctx.lineTo(laser.x + vx * k, laser.y + vy * k);
-  ctx.strokeStyle = laser.color || 'lime';
-  ctx.lineWidth = laser.special?10:3;
-  ctx.stroke();
+  const sp = boltSprite(laser.color || '#7CFC00'), k = laser.special ? 1.9 : 1;
+  ctx.save();
+  ctx.translate(laser.x, laser.y);
+  ctx.rotate(Math.atan2(vy, vx) + Math.PI / 2);   // The head leads.
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(sp, -sp.width * k / 2, -sp.height * 0.08 * k, sp.width * k, sp.height * k);
+  ctx.restore();
 }
 
 // Check laser hit (collision with asteroid).
