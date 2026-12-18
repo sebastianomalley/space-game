@@ -1,0 +1,2 @@
+THE OUTER RIM | Season 2 | March
+Attach lens at (255,350) in 700px boss space, scale its layer to 0.31. Extend boom from trailing edge. Use false lenses with no collision. Animate masks in code. Preserve the pale rim on Kite and Veil with a screen-space 1.5 pt silhouette outline after compositing, including over custom skies. Never fade the rim with the body. Disable contact damage and attacks if hidden or unrendered. Telegraph for 1 second before enabling damage. Forecast reveals trajectories only. No solids in this folder. Keep structures.json scoped to w7.
