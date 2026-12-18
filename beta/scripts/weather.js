@@ -1,5 +1,5 @@
 // Atmospheric motion belongs to the equipped artwork, independent of level hazards.
-import {fxImages,drawFx} from './art.js?v=202612180500'
+import {fxImages,drawFx} from './art.js?v=202612180600'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const tau=2*Math.PI
 const storms={
