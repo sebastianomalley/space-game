@@ -47,7 +47,7 @@
 }
 
 // The drawing surface, sized to fill the window.
-import { G } from './state.js?v=202612181400';
+import { G } from './state.js?v=202612181500';
 
 export const canvas = document.getElementById('gameCanvas');
 export const ctx = canvas.getContext('2d', { alpha: false }); // Opaque: faster on phones.
@@ -141,6 +141,16 @@ export function fitFont(text, maxWidth) {
 // so the ship, asteroids and bosses are bigger and easier to see.
 const MIN_WIDTH_UPRIGHT_PHONE = 720;
 
+let probe;
+function safeInset() {
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+  }
+  return Math.max(0, probe.getBoundingClientRect().height - 8);
+}
+
 export function resizeCanvas() {
   const upright = isTouch && window.innerHeight > window.innerWidth;
   const minWidth = upright ? MIN_WIDTH_UPRIGHT_PHONE : MIN_WIDTH;
@@ -149,6 +159,9 @@ export function resizeCanvas() {
   const oldW = canvas.width, oldH = canvas.height, first = !G.sizedOnce;
   canvas.width = Math.round(window.innerWidth * scale);
   canvas.height = Math.round(window.innerHeight * scale);
+  // iPhone notch / Dynamic Island: in the app the game fills the whole screen,
+  // so the top HUD row moves down below the clock and battery.
+  G.safeTop = safeInset() * scale;
   if (first) {
     G.sizedOnce = true;
     G.targetX = canvas.width / 2;

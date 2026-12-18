@@ -1,19 +1,19 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612181400'
+import {levelBackgroundDate} from './backgrounds.js?v=202612181500'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612181400';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612181400';
-import { maxRocketHealth } from './config.js?v=202612181400';
-import { targetImage } from './images.js?v=202612181400';
-import { isBossLevel } from './levels/index.js?v=202612181400';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612181400';
-import { shipImage, shipSize } from './ship.js?v=202612181400';
-import { rocketHitSound } from './sounds.js?v=202612181400';
-import { MODE } from './mode.js?v=202612181400';
-import { fmtScore } from './progress.js?v=202612181400';
-import { endBriefing } from './levels.js?v=202612181400';
-import { rushClock } from './runs.js?v=202612181400';
+import { G } from './state.js?v=202612181500';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612181500';
+import { maxRocketHealth } from './config.js?v=202612181500';
+import { targetImage } from './images.js?v=202612181500';
+import { isBossLevel } from './levels/index.js?v=202612181500';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612181500';
+import { shipImage, shipSize } from './ship.js?v=202612181500';
+import { rocketHitSound } from './sounds.js?v=202612181500';
+import { MODE } from './mode.js?v=202612181500';
+import { fmtScore } from './progress.js?v=202612181500';
+import { endBriefing } from './levels.js?v=202612181500';
+import { rushClock } from './runs.js?v=202612181500';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -90,7 +90,7 @@ export function playRocketHitSound() {
 // right (with a small second line only when something can make you fail).
 // Boss fights: the boss's name and health bar sit centered below that row.
 const pad = () => (canvas.width < 1000 ? 16 : 28);
-const rowY = () => (canvas.width < 1000 ? 46 : 56);   // Middle of the top row.
+const rowY = () => (canvas.width < 1000 ? 46 : 56) + (G.safeTop || 0);   // Middle of the top row.
 
 // Lives: between the score and the goal. If they don't all fit, one ship and "×7".
 export function drawLives() {
