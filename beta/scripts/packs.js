@@ -10,6 +10,11 @@ export const SKY_PACKS = [
   { id: 'sky-ice', name: 'Frozen Moons Pack', note: '6 icy moon and ring skies', cost: 150, ready: false, images: [] },
   { id: 'sky-deep', name: 'Deep Space Pack', note: '6 distant galaxy skies', cost: 150, ready: false, images: [] },
 ];
+// New world skies: 5 extra painted backgrounds per world (30 in all), each
+// unlocked by beating that world's boss. Add files as artwork/alt/<n>.webp
+// (n = 1-30: 1-5 are World 1, 6-10 World 2, ...) and list them here, e.g.
+// { n: 1, name: 'Aurora Veil' }. Empty until the art arrives: nothing shows.
+export const NEW_WORLD_SKIES = [];
 export const WORLD_PACKS = [
   { id: 'world7', product: 'starhalt.world7', name: 'World 7: The Outer Rim', note: '5 new levels, a new boss and new skies', price: '$2.99', ready: false },
 ];

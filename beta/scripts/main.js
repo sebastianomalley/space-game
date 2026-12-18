@@ -1,22 +1,22 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import './cloudsave.js?v=202612181100';   // iCloud saving in the app (first, so a restore happens before anything else).
-import { G } from './state.js?v=202612181100';
-import { MODE } from './mode.js?v=202612181100';
-import { canvas, resizeCanvas } from './canvas.js?v=202612181100';
-import { numStars } from './config.js?v=202612181100';
-import { levels } from './levels/index.js?v=202612181100';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612181100';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612181100';
-import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612181100';
-import { unlockTitleMusic } from './audio.js?v=202612181100';
-import { animate } from './titleScreen.js?v=202612181100';
-import { startNews } from './news.js?v=202612181100';
-import { startGameCenter } from './gamecenter.js?v=202612181100';
-import { drawTargetNormal } from './player.js?v=202612181100';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612181100';
-import { setupTouch } from './touch.js?v=202612181100';
-import { openLevelSelect } from './levelSelect.js?v=202612181100';
+import './cloudsave.js?v=202612181200';   // iCloud saving in the app (first, so a restore happens before anything else).
+import { G } from './state.js?v=202612181200';
+import { MODE } from './mode.js?v=202612181200';
+import { canvas, resizeCanvas } from './canvas.js?v=202612181200';
+import { numStars } from './config.js?v=202612181200';
+import { levels } from './levels/index.js?v=202612181200';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612181200';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612181200';
+import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612181200';
+import { unlockTitleMusic } from './audio.js?v=202612181200';
+import { animate } from './titleScreen.js?v=202612181200';
+import { startNews } from './news.js?v=202612181200';
+import { startGameCenter } from './gamecenter.js?v=202612181200';
+import { drawTargetNormal } from './player.js?v=202612181200';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612181200';
+import { setupTouch } from './touch.js?v=202612181200';
+import { openLevelSelect } from './levelSelect.js?v=202612181200';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -53,7 +53,7 @@ window.addEventListener('load', async function () {
   if (params.has('debug') && params.has('victory')) {
     resizeCanvas();
     window.addEventListener('resize',resizeCanvas);
-    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612181100');
+    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612181200');
     const poster = preloadVictorySky();
     const {paintEarth}=await import('./homecoming.js?v=45');
     const startGlide=performance.now();
@@ -136,7 +136,7 @@ window.addEventListener('load', async function () {
     let then = '';
     try { then = sessionStorage.getItem('starhalt-then') || ''; sessionStorage.removeItem('starhalt-then'); } catch (e) { /* fine */ }
     if (then.startsWith('levels')) openLevelSelect(parseInt(then.split(':')[1], 10) || 0);
-    if (then === 'rush') import('./input.js?v=202612181100').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
+    if (then === 'rush') import('./input.js?v=202612181200').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
   });
 
   // Blink the "Press Space" prompt.

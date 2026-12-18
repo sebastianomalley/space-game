@@ -57,8 +57,11 @@ Attach `docs/art-powerups-reference.png`.
 
 ## Part 2. World backgrounds (30): the free unlocks
 
-Beating each world's boss unlocks 5 new backgrounds for that world's
-levels. Paste the **setup** once at the start of a ChatGPT conversation,
+The game already has 42 painted skies (one for each of the 30 levels, plus
+12 rare Discoveries). These 30 are **new extras**: beating each world's
+boss unlocks 5 new skies to put on any level in the Space Gallery. Drop
+them in as `beta/artwork/alt/1.webp` … `30.webp` (1–5 World 1, 6–10
+World 2, and so on) and list them in `beta/scripts/packs.js`. Paste the **setup** once at the start of a ChatGPT conversation,
 then one **batch** at a time (5 pictures each).
 
 **Setup (paste first):**

@@ -14,8 +14,8 @@ Character limits are Apple's; counts were checked.
 | Support URL | https://sebastianomalley.github.io/space-game/support.html | |
 | Copyright | 2026 A Digital Media Studio L.L.C. | |
 
-**Promotional text** (can change any time without review, 131/170):
-New: Boss Rush, five new power-ups and the Season 1 pass. Fight across 6 worlds, unlock 6 ships and fly through the skies you earn.
+**Promotional text** (can change any time without review; update it each season, 131/170):
+Season 1: Northern Lights is here! Fill the reward bar for new ship looks. Six worlds, six bosses, six ships to earn. No ads, ever.
 
 **Keywords** (100/100; don't repeat words from the name; don't use other companies' names, including NASA):
 space,shooter,arcade,shmup,galaxy,asteroids,boss,retro,spaceship,planets,nebula,offline,bullet,pilot
@@ -35,17 +35,22 @@ Near Earth, the Asteroid Belt, the Gas Giants, the Ice Rings, the Nebula and the
 POWER UP
 Shields, Rapid Fire, Spread Shot, Nova Blast, Jet Boost, homing Rockets, a Twin ship that fights beside you, Flame Shot and Meteor Strike.
 
+LEARN AS YOU FLY
+Every world's mission opens with a real space fact: why Saturn's rings are ice, how Jupiter's speed flings debris, how a black hole bends light.
+
 MAKE IT YOURS
-Earn Stardust as you play and upgrade your ship in the Hangar. Unlock painted skies for every level as you conquer each world, and swap in real space photography in the Space Gallery.
+Earn Stardust as you play and upgrade your ship in the Hangar. Unlock painted skies as you conquer each world and put them on any level in the Space Gallery.
+
+A NEW SEASON EVERY TWO MONTHS
+Each season brings a fresh reward bar and new ship looks to earn, plus a special double-XP weekend. Every season is free to play.
 
 KEEP PLAYING
-Level Select with medals, Endless waves, Hard Mode, Boss Rush against the clock, daily missions and a seasonal reward track.
+Level Select with medals, Endless waves, Hard Mode, Boss Rush against the clock, daily missions, Game Center leaderboards and achievements.
 
 - Play the first levels free, then unlock the full game once. No subscription.
-- Works offline (the Space Gallery's photos need a connection).
-- No ads. No accounts. No tracking.
-
-Space photos courtesy of NASA's Astronomy Picture of the Day. STARHALT is not affiliated with or endorsed by NASA.
+- No ads. No energy timers. Nothing you have to buy to win.
+- Your progress is saved to iCloud, so it follows you to a new device.
+- Works offline.
 
 ## Age rating answers (expected result: 9+)
 - Cartoon or Fantasy Violence: **Infrequent/Mild** (spaceships and rocks explode; no blood, no people harmed).
@@ -58,14 +63,16 @@ Space photos courtesy of NASA's Astronomy Picture of the Day. STARHALT is not af
 - **Data collected:** **Purchases → Purchase History**, used for **App Functionality**, **not linked to the user's identity** (RevenueCat uses a random anonymous ID). Check RevenueCat's own App Store privacy guide when you set it up, in case it recommends listing anything else.
 - No contact info, location, identifiers for ads, usage data or diagnostics.
 
-## Screenshots and preview (to make)
-iPhone 6.9" screenshots are required (iPad too, since the app runs on iPad). Suggested set of 6, each with a short caption:
-1. A boss fight: "Six giant bosses"
-2. "SHIP UNLOCKED": "Earn six ships"
-3. The World Map: "Six worlds, 30 levels"
-4. Power-ups in action (Twin + Rockets): "Power up"
-5. The Ship Hangar / Store upgrades: "Upgrade your fleet"
-6. Space Gallery: "Fly through the skies you earn"
+## Screenshots (made: `docs/appstore/`, 1290 × 2796)
+iPhone 6.7"/6.9" size, upload in this order:
+1. `1-title.png`: the title screen
+2. `2-action.png`: a level in action
+3. `3-boss.png`: a boss fight (The Twins)
+4. `4-mission.png`: a mission briefing (Orbital rescue)
+5. `5-crystals.png`: the crystal harvest
+6. `6-victory.png`: a boss defeated
+
+iPad screenshots are also required if the app is offered on iPad (2064 × 2752); ask me and I'll make them.
 
 App preview video: the 25-second progression video, resized to Apple's required size (up to 30 seconds).
 

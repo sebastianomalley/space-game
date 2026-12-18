@@ -1,14 +1,14 @@
 // The Store: Hangar upgrades (Stardust), Looks (Crystals), and Crystals &
 // Offers (real money, through the App Store). Opened from the title menu
 // and from the Ship Hangar.
-import { G } from './state.js?v=202612181100';
-import { shipImages } from './art.js?v=202612181100';
+import { G } from './state.js?v=202612181200';
+import { shipImages } from './art.js?v=202612181200';
 import {
   wallet, onWallet, UPGRADES, UPGRADE_DUST, UPGRADE_CRYSTALS, level, buyUpgrade, SKINS, STYLES, owns, buyLook,
   equippedSkin, equippedStyle, equipLook, skinFor, PRODUCTS, ownsProduct, buy, restore, loadPrices, canBuy, TEST_STORE,
 } from './economy.js';
 import { dailies, missionText, hoursLeft, MISSION_DUST, ALL_DONE_CRYSTALS, SEASON, season, tierReached, reward, SEASON_LOOKS, currentSeason, doubleXP, SEASONS, todayISO } from './daily.js';
-import { isNativeApp } from './pitch.js?v=202612181100';
+import { isNativeApp } from './pitch.js?v=202612181200';
 import { has } from './economy.js';
 import { SKY_PACKS, WORLD_PACKS } from './packs.js';
 
@@ -87,8 +87,8 @@ function looksTab() {
       <div class="st-buy">${own ? `<button class="${on ? 'own' : 'alt'}" data-equip="style:${s.id}">${on ? '✓ ON' : 'USE'}</button>` : s.season ? `<button class="alt" disabled>SEASON ${s.tier}</button>` : `<button data-look="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
   };
   // New painted backgrounds (coming soon until the art is added: see packs.js).
-  const skyRow = (s) => `<div class="st-row"><div class="st-ico">🌌</div><div class="st-txt"><b>${s.name}</b><small>${s.note}</small></div>
-    <div class="st-buy"><button class="alt" disabled>${s.ready ? '◆ ' + s.cost : 'COMING SOON'}</button></div></div>`;
+  const skyRow = (s) => `<div class="st-row"><div class="st-ico">${s.ready && s.images[0] ? `<img alt="" src="/space-game/beta/artwork/packs/${s.id}/${s.images[0]}">` : '🌌'}</div><div class="st-txt"><b>${s.name}</b><small>${s.note}${owns(s.id) ? ' · in Space Gallery' : ''}</small></div>
+    <div class="st-buy">${!s.ready ? '<button class="alt" disabled>COMING SOON</button>' : owns(s.id) ? '<button class="own" disabled>OWNED</button>' : `<button data-pack="${s.id}" ${w.crystals < s.cost ? 'disabled' : ''}>◆ ${s.cost}</button>`}</div></div>`;
   // Season looks show during their season, or once you own them.
   const now = currentSeason().id, shown = (s) => !s.season || s.season === now || owns(s.id);
   // In the app, nothing "coming soon" is listed (Apple wants every item to work).
@@ -181,6 +181,7 @@ export function openStore(startTab, onClose) {
     if (d.tab) { tab = d.tab; box.querySelector('.st-card').scrollTop = 0; return render(); }
     if (d.up) { if (buyUpgrade(d.up)) toast('Upgraded!'); return; }
     if (d.upc) { if (buyUpgrade(d.upc, true)) toast('Upgraded!'); return; }
+    if (d.pack) { const pack = SKY_PACKS.find((x) => x.id === d.pack); if (pack && buyLook(pack)) toast(pack.name + ': new skies in the Space Gallery'); return; }
     if (d.look) { const item = [...SKINS, ...STYLES].find((x) => x.id === d.look); if (item && buyLook(item)) { equipLook(SKINS.includes(item) ? 'skin' : 'style', item.id); toast(item.name + ' unlocked'); } return; }
     if (d.equip) { const [kind, id] = d.equip.split(':'); equipLook(kind, id); return; }
     if (d.buy) {
