@@ -39,8 +39,14 @@ the game code before real purchases work in the iPhone app.
 | `starhalt.crystals1200` | Consumable | $9.99 | 1,200 Crystals |
 | `starhalt.crystals2600` | Consumable | $19.99 | 2,600 Crystals |
 
-Prices can be changed later in App Store Connect; the game shows the price
-Apple reports.
+**Other countries:** set each price once, with **United States** as the base
+country. Apple then works out the matching price and currency for every other
+country, and keeps them updated as exchange rates change. Check the euro price it
+suggests on each product; you can set your own for any country, but then Apple stops
+updating that one.
+
+Prices can be changed later in App Store Connect; the game always shows the price
+Apple reports for the player's country.
 
 5. **Privacy**: a privacy policy URL is required. App Store "privacy
    nutrition labels" must list purchases (and, if ads are added, advertising data).

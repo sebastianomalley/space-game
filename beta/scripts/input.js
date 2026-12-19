@@ -1,31 +1,31 @@
-import { packLevel,lockLoadout} from './progress.js?v=202612200400'
+import { packLevel,lockLoadout,farBosses} from './progress.js?v=202612200500'
 import {openHangar,offerGuide} from './hangar.js'
 import {placeGalaxy} from './galleryBadge.js'
-import {useAbility} from './weapons.js?v=202612200400'
+import {useAbility} from './weapons.js?v=202612200500'
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612200400';
-import { fireInterval } from './ship.js?v=202612200400';
-import { MODE } from './mode.js?v=202612200400';
-import { endlessPool } from './runs.js?v=202612200400';
-import { openModes } from './modes.js?v=202612200400';
-import { pauseKey, pauseTap } from './pause.js?v=202612200400';
-import { openGallery } from './galleryOverlay.js?v=202612200400';
-import { openPitch } from './pitch.js?v=202612200400';
-import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200400';
-import { G } from './state.js?v=202612200400';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200400';
-import { stopTitleMusic } from './audio.js?v=202612200400';
-import { gameLoop } from './gameLoop.js?v=202612200400';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612200400';
-import { fireVictoryLaser } from './screens.js?v=202612200400';
-import { savedWorld, routeWorld } from './progress.js?v=202612200400';
-import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200400';
-import { firstLevelOfWorld } from './levels/index.js?v=202612200400';
-import { showLevelBanner } from './levels.js?v=202612200400';
-import { initialsKey } from './scoreboard.js?v=202612200400';
-import { fireWeapon } from './weapons.js?v=202612200400';
-import { loadTrack } from './levels/music.js?v=202612200400';
-import { burstMenu } from './titleScreen.js?v=202612200400';
+import { testLevel } from './edition.js?v=202612200500';
+import { fireInterval } from './ship.js?v=202612200500';
+import { MODE, rushLevels } from './mode.js?v=202612200500';
+import { endlessPool } from './runs.js?v=202612200500';
+import { openModes } from './modes.js?v=202612200500';
+import { pauseKey, pauseTap } from './pause.js?v=202612200500';
+import { openGallery } from './galleryOverlay.js?v=202612200500';
+import { openPitch } from './pitch.js?v=202612200500';
+import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200500';
+import { G } from './state.js?v=202612200500';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200500';
+import { stopTitleMusic } from './audio.js?v=202612200500';
+import { gameLoop } from './gameLoop.js?v=202612200500';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612200500';
+import { fireVictoryLaser } from './screens.js?v=202612200500';
+import { savedWorld, routeWorld } from './progress.js?v=202612200500';
+import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200500';
+import { firstLevelOfWorld } from './levels/index.js?v=202612200500';
+import { showLevelBanner } from './levels.js?v=202612200500';
+import { initialsKey } from './scoreboard.js?v=202612200500';
+import { fireWeapon } from './weapons.js?v=202612200500';
+import { loadTrack } from './levels/music.js?v=202612200500';
+import { burstMenu } from './titleScreen.js?v=202612200500';
 
 // ===========================
 // Event Handlers
@@ -127,12 +127,12 @@ export function chooseMenu(action,guided=false) {
   if (action === 'photos') { openGallery(); return; }   // The gallery: no burst, the menu stays.
   if (action === 'modes') { openModes(); return; }      // Level Select, Endless, Hard Mode.
   if (action === 'endless') MODE.kind = 'endless';
-  if (action === 'rush') { MODE.kind = 'rush'; MODE.hard = false; }
+  if (action === 'rush' || action === 'farrush') { MODE.kind = 'rush'; MODE.hard = false; MODE.far = action === 'farrush' ? farBosses() : null; }
   // The chosen word bursts first; the game starts when the burst is done.
   const i = (G.menuItems || []).findIndex((it) => it.action === action);
   G.charge=0;G.nextCharge=0;G.nextBossMark=0;
   const firstLevel = action === 'continue' ? firstLevelOfWorld(routeWorld() || savedWorld()) : action === 'test' ? testLevel() || 1
-    : action === 'endless' ? endlessPool()[0] : action === 'rush' ? 5 : 1;
+    : action === 'endless' ? endlessPool()[0] : MODE.kind === 'rush' ? rushLevels()[0] : 1;
   if (levelAt(firstLevel)) loadTrack(levelAt(firstLevel).music);
   const go = () => {
     if (action === 'continue') G.continueGame = true;
@@ -200,7 +200,7 @@ export async function startGame() {
   let first = G.newGame ? 1 : G.continueGame ? firstLevelOfWorld(world) : pick >= 1 && pick <= levels.length ? pick : 1;
   if (MODE.kind === 'single') first = G.pickLevel || 1;
   if (MODE.kind === 'endless') { MODE.wave = 1; first = endlessPool()[0]; }
-  if (MODE.kind === 'rush') { first = 5; MODE.rushTime = 0; G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
+  if (MODE.kind === 'rush') { first = rushLevels()[0]; MODE.rushTime = 0; G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
   if (MODE.kind === 'pack') { first = G.packStart || packFirstLevel(MODE.pack || 7); G.lives = 5; G.lifeImages = new Array(5).fill(G.lifeImages[0] || true); }
   if (MODE.kind !== 'story') G.newGame = false;
   lockLoadout(first);

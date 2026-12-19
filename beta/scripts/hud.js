@@ -1,25 +1,25 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612200400'
+import {levelBackgroundDate} from './backgrounds.js?v=202612200500'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
-import {w7Counter} from './w7.js?v=202612200400'
-import {w10Counter} from './w10.js?v=202612200400'
-import {w11Counter} from './w11.js?v=202612200400'
-import {w12Counter} from './w12.js?v=202612200400'
-import {w9Counter} from './w9.js?v=202612200400'
-import {w8Counter} from './w8.js?v=202612200400'
+import {w7Counter} from './w7.js?v=202612200500'
+import {w10Counter} from './w10.js?v=202612200500'
+import {w11Counter} from './w11.js?v=202612200500'
+import {w12Counter} from './w12.js?v=202612200500'
+import {w9Counter} from './w9.js?v=202612200500'
+import {w8Counter} from './w8.js?v=202612200500'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612200400';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612200400';
-import { maxRocketHealth } from './config.js?v=202612200400';
-import { targetImage } from './images.js?v=202612200400';
-import { isBossLevel } from './levels/index.js?v=202612200400';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612200400';
-import { shipImage, shipSize } from './ship.js?v=202612200400';
-import { rocketHitSound } from './sounds.js?v=202612200400';
-import { MODE } from './mode.js?v=202612200400';
-import { fmtScore } from './progress.js?v=202612200400';
-import { endBriefing } from './levels.js?v=202612200400';
-import { rushClock } from './runs.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612200500';
+import { maxRocketHealth } from './config.js?v=202612200500';
+import { targetImage } from './images.js?v=202612200500';
+import { isBossLevel } from './levels/index.js?v=202612200500';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612200500';
+import { shipImage, shipSize } from './ship.js?v=202612200500';
+import { rocketHitSound } from './sounds.js?v=202612200500';
+import { MODE, rushAt } from './mode.js?v=202612200500';
+import { fmtScore } from './progress.js?v=202612200500';
+import { endBriefing } from './levels.js?v=202612200500';
+import { rushClock } from './runs.js?v=202612200500';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -155,7 +155,7 @@ export function drawCounters() {
   G.goalLeft = canvas.width * 0.7;
   // Boss Rush: the clock and which boss, at the top right.
   if (isBossLevel(G.currentLevel)) {
-    if (MODE.kind === 'rush') drawGoal(rushClock(MODE.rushTime), `BOSS ${Math.max(1, Math.round(G.currentLevel / 5))} OF 6`);
+    if (MODE.kind === 'rush') drawGoal(rushClock(MODE.rushTime), `BOSS ${rushAt(G.currentLevel)}`);
     return;
   }
   if (G.mission) return missionHUD();

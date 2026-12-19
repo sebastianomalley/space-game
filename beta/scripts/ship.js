@@ -1,7 +1,7 @@
 // The player's ship: which Mark it is, how big it's drawn, and how it fires.
-import { G } from './state.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
 import { rateFactor, skinFor } from './economy.js';
-import { shipImages } from './art.js?v=202612200400';
+import { shipImages } from './art.js?v=202612200500';
 
 export const MARK_NAMES = ['', 'MARK I', 'MARK II', 'MARK III', 'MARK IV', 'MARK V', 'MARK VI', 'MARK VII', 'MARK VIII', 'MARK IX', 'MARK X', 'MARK XI', 'MARK XII'];
 export const MARK_PERKS = ['', 'Single cannon', 'Twin cannons', 'Triple shot', 'Triple shot, faster fire', 'Triple shot, stronger lasers', 'Full power: fastest and strongest', 'Nightjar: Forecast shows where everything is going', 'Kestrel: Vector Brake holds the scenery still', 'Wraith: Ghost Buoy draws enemy aim', 'Auger: Rivet strips armor', 'Meridian: Interceptor stops what comes close', 'Chorus: Loop plays your shots again'];

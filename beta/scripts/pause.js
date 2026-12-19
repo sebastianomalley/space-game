@@ -6,15 +6,15 @@
 // Freezing works by holding the game's clock still: every timer in the game
 // reads performance.now(), so while paused that clock stops, and when play
 // resumes it picks up exactly where it left off.
-import { G } from './state.js?v=202612200400';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612200400';
-import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612200400';
-import { openGallery } from './galleryOverlay.js?v=202612200400';
-import { MODE } from './mode.js?v=202612200400';
-import { backToTitle, endlessOver } from './runs.js?v=202612200400';
-import { loadLevel } from './levels.js?v=202612200400';
-import { maxRocketHealth } from './config.js?v=202612200400';
-import { drawScore } from './hud.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612200500';
+import { drawShinyWord, arcadeText } from './titleScreen.js?v=202612200500';
+import { openGallery } from './galleryOverlay.js?v=202612200500';
+import { MODE } from './mode.js?v=202612200500';
+import { backToTitle, endlessOver } from './runs.js?v=202612200500';
+import { loadLevel } from './levels.js?v=202612200500';
+import { maxRocketHealth } from './config.js?v=202612200500';
+import { drawScore } from './hud.js?v=202612200500';
 
 const realNow = performance.now.bind(performance);
 let heldFor = 0, heldSince = null;
@@ -28,7 +28,7 @@ const RESTART = { label: 'RESTART MISSION', action: 'restart', ask: 'RESTART MIS
 // A way out: the campaign, a LEVEL SELECT level, an endless run, Boss Rush.
 const menu = () => MODE.kind === 'single' ? [...BASE, RESTART, { label: 'LEVEL SELECT', action: 'levels', quiet: true }]
   : MODE.kind === 'endless' ? [...BASE, { label: 'END RUN', action: 'end', ask: 'END RUN?', note: 'Your best waves and score are kept.', quiet: true }]
-  : MODE.kind === 'rush' ? [...BASE, { label: 'END RUN', action: 'quit', ask: 'END RUN?', note: 'This Boss Rush time won\'t count.', quiet: true }]
+  : MODE.kind === 'rush' ? [...BASE, { label: 'END RUN', action: 'quit', ask: 'END RUN?', note: 'This time won\'t count.', quiet: true }]
   : [...BASE, RESTART, { label: 'ABORT MISSION', action: 'abort', ask: 'ABORT MISSION?', note: 'Back to the World Map. Everything you\'ve earned is kept.', quiet: true }];
 // Restart and quit ask once first (YES / NO), so a stray tap can't end a run.
 const items = () => G.pauseAsk ? [{ label: 'YES', action: 'yes' }, { label: 'NO', action: 'no' }] : menu();

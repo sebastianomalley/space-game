@@ -7,13 +7,13 @@
 //   Phase 3, Launch Queue: tugs light up in two of three bays, then launch.
 //     Take the empty one, fly up inside the frame and finish the cab.
 // Each phase has its own share of the health bar, so none can be skipped.
-import { G } from './state.js?v=202612200400';
-import { canvas, ctx as c } from './canvas.js?v=202612200400';
-import { hurtRocket } from './asteroids.js?v=202612200400';
-import { createExplosion } from './effects.js?v=202612200400';
-import { chime } from './sfx.js?v=202612200400';
-import { drawRig, rigReady } from './w8rig.js?v=202612200400';
-import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
+import { canvas, ctx as c } from './canvas.js?v=202612200500';
+import { hurtRocket } from './asteroids.js?v=202612200500';
+import { createExplosion } from './effects.js?v=202612200500';
+import { chime } from './sfx.js?v=202612200500';
+import { drawRig, rigReady } from './w8rig.js?v=202612200500';
+import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200500';
 
 const GOLD = '255, 212, 113', RED = '255, 80, 80', tau = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);

@@ -3,23 +3,23 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { addSeal } from './w9.js?v=202612200400';
-import { holdNextGate } from './w8.js?v=202612200400';
-import { G } from './state.js?v=202612200400';
+import { addSeal } from './w9.js?v=202612200500';
+import { holdNextGate } from './w8.js?v=202612200500';
+import { G } from './state.js?v=202612200500';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612200400';
-import { powerupImages, pieceImages, ready } from './art.js?v=202612200400';
-import { glowSprite, drawGlow } from './sprites.js?v=202612200400';
-import { createExplosion } from './effects.js?v=202612200400';
-import { showPickup } from './hud.js?v=202612200400';
-import { addTips } from './w10.js?v=202612200400';
-import { clearDust } from './w11.js?v=202612200400';
-import { echoKey } from './w12.js?v=202612200400';
-import { chime } from './sfx.js?v=202612200400';
-import { flashSound } from './sounds.js?v=202612200400';
-import { addScore } from './progress.js?v=202612200400';
-import { shipSize } from './ship.js?v=202612200400';
+import { canvas, ctx } from './canvas.js?v=202612200500';
+import { powerupImages, pieceImages, ready } from './art.js?v=202612200500';
+import { glowSprite, drawGlow } from './sprites.js?v=202612200500';
+import { createExplosion } from './effects.js?v=202612200500';
+import { showPickup } from './hud.js?v=202612200500';
+import { addTips } from './w10.js?v=202612200500';
+import { clearDust } from './w11.js?v=202612200500';
+import { echoKey } from './w12.js?v=202612200500';
+import { chime } from './sfx.js?v=202612200500';
+import { flashSound } from './sounds.js?v=202612200500';
+import { addScore } from './progress.js?v=202612200500';
+import { shipSize } from './ship.js?v=202612200500';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
@@ -169,7 +169,7 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-import {collision} from '/space-game/beta/plasma.js?v=202612200400';
+import {collision} from '/space-game/beta/plasma.js?v=202612200500';
 export function shieldBlocks(obj) {
   if (!G.shield) return false;
   collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');

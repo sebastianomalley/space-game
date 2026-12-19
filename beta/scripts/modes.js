@@ -1,21 +1,21 @@
 import {selectCraft} from './launchCue.js'
-import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612200400'
-import {MARK_NAMES} from './ship.js?v=202612200400'
-import {equipped,savedWorld,packWon,packLevel} from './progress.js?v=202612200400'
-import {packWorlds,packFirstLevel} from './levels/index.js?v=202612200400'
+import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612200500'
+import {MARK_NAMES} from './ship.js?v=202612200500'
+import {equipped,savedWorld,packWon,packLevel} from './progress.js?v=202612200500'
+import {packWorlds,packFirstLevel} from './levels/index.js?v=202612200500'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
-import { G } from './state.js?v=202612200400';
-import { fullGame } from './edition.js?v=202612200400';
-import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612200400';
-import { rushClock } from './runs.js?v=202612200400';
-import { FREE_WAVES } from './mode.js?v=202612200400';
-import { openPitch, showPitch } from './pitch.js?v=202612200400';
-import { chooseMenu } from './input.js?v=202612200400';
-import { primeAll } from './touch.js?v=202612200400';
-import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612200400';
-import { ownsPack, playPack } from './packplay.js?v=202612200400';
-import { openCredits } from './credits.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
+import { fullGame } from './edition.js?v=202612200500';
+import { endlessBest, gameBeaten, rushBest, farBosses, farBest } from './progress.js?v=202612200500';
+import { rushClock } from './runs.js?v=202612200500';
+import { FREE_WAVES } from './mode.js?v=202612200500';
+import { openPitch, showPitch } from './pitch.js?v=202612200500';
+import { chooseMenu } from './input.js?v=202612200500';
+import { primeAll } from './touch.js?v=202612200500';
+import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612200500';
+import { ownsPack, playPack } from './packplay.js?v=202612200500';
+import { openCredits } from './credits.js?v=202612200500';
 
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -29,6 +29,7 @@ export function openModes() {
   // Hard mode: the full game, after beating it.
   const hard = !fullGame() ? 'full' : gameBeaten() ? 'open' : 'locked';
   const hardNote = hard === 'open' ? 'TOUGHER ENEMIES AND BOSSES' : hard === 'full' ? 'IN THE FULL GAME' : 'BEAT THE GAME TO UNLOCK';
+  const far = farBosses(), farOpen = far.length > 1;   // Two World Pack bosses beaten opens it.
   box = document.createElement('div');
   box.className = 'pitch modes';
   box.innerHTML = `
@@ -50,6 +51,10 @@ export function openModes() {
       <button class="md-tile${hard === 'open' ? '' : ' locked'}" data-mode="rush"${hard === 'locked' ? ' aria-disabled="true"' : ''}>
         <span class="md-name">${hard === 'open' ? '' : LOCK}BOSS RUSH</span>
         <span class="md-note">${hard === 'open' ? (rushBest() ? 'ALL 6 BOSSES · BEST ' + rushClock(rushBest()) : 'ALL 6 BOSSES, BACK TO BACK') : hardNote}</span>
+      </button>
+      <button class="md-tile${farOpen ? '' : ' locked'}" data-mode="farrush"${farOpen ? '' : ' aria-disabled="true"'}>
+        <span class="md-name">${farOpen ? '' : LOCK}FRONTIER RUSH</span>
+        <span class="md-note">${farOpen ? far.length + ' WORLD PACK BOSSES' + (farBest(far) ? ' · BEST ' + rushClock(farBest(far)) : ', BACK TO BACK') : 'BEAT 2 WORLD PACK BOSSES TO UNLOCK'}</span>
       </button>
       ${packWorlds.map((w) => { const at = packLevel(w.world), n = at - packFirstLevel(w.world); return `<button class="md-tile" data-mode="pack${w.world}">
         <span class="md-name">WORLD ${w.world}</span>
@@ -84,6 +89,7 @@ export function openModes() {
     if (mode === 'leaders') { showLeaderboards(); return; }   // Game Center's worldwide boards.
     if (/^pack\d+$/.test(mode)) { primeAll(); close(); G.modesOpen = false; playPack(+mode.slice(4)); return; }   // World Pack (packplay.js).
     if ((mode === 'hard' || mode === 'rush') && hard !== 'open') { if (hard === 'full' && showPitch()) openPitch(); return; }
+    if (mode === 'farrush' && !farOpen) return;
     primeAll();
     close();
     G.modesOpen = false;   // The run starts right away.

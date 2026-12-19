@@ -3,10 +3,16 @@
 //   single:  one level picked from LEVEL SELECT, then back to the list.
 //   endless: waves of 30 seconds that keep getting harder, until you're out of lives.
 //   rush:    Boss Rush, all six bosses back to back, timed (after beating the game).
+//            With MODE.far: Frontier Rush, the World Pack bosses you've beaten.
 // Hard mode (unlocked by beating the game, full game only) can be on for a story run.
 // Kept free of other imports so the level list can read it.
 
 export const MODE = { kind: 'story', hard: false, wave: 0, fixed: 0 };
+
+// The boss levels in this Boss Rush, in order, and what it's called.
+export const rushLevels = () => (MODE.far && MODE.far.length ? MODE.far : [5, 10, 15, 20, 25, 30]);
+export const rushName = () => (MODE.far ? 'FRONTIER RUSH' : 'BOSS RUSH');
+export const rushAt = (level) => `${Math.max(1, rushLevels().indexOf(level) + 1)} OF ${rushLevels().length}`;
 
 export const WAVE_SECONDS = 30;
 // The free version's endless mode stops after this many waves.

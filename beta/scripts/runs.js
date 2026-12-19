@@ -1,22 +1,22 @@
-import {levelReached,records,gameBeaten,packDone} from './progress.js?v=202612200400'
-import { MARK_NAMES } from './ship.js?v=202612200400';
+import {levelReached,records,gameBeaten,packDone} from './progress.js?v=202612200500'
+import { MARK_NAMES } from './ship.js?v=202612200500';
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
-import { G } from './state.js?v=202612200400';
-import { submitScore, unlock } from './gamecenter.js?v=202612200400';
-import { MODE, FREE_WAVES } from './mode.js?v=202612200400';
-import { levels, levelAt, isBossLevel } from './levels/index.js?v=202612200400';
-import { levelOpen, fullGame } from './edition.js?v=202612200400';
-import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612200400';
-import { loadLevel } from './levels.js?v=202612200400';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612200400';
-import { fadeMusic } from './sfx.js?v=202612200400';
-import { openPitch, showPitch } from './pitch.js?v=202612200400';
-import { showStory } from './story.js?v=202612200400';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200400';
-import { playSting } from './levels.js?v=202612200400';
-import { music } from './levels/music.js?v=202612200400';
-import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612200400';
+import { G } from './state.js?v=202612200500';
+import { submitScore, unlock } from './gamecenter.js?v=202612200500';
+import { MODE, FREE_WAVES, rushLevels, rushName } from './mode.js?v=202612200500';
+import { levels, levelAt, isBossLevel } from './levels/index.js?v=202612200500';
+import { levelOpen, fullGame } from './edition.js?v=202612200500';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612200500';
+import { loadLevel } from './levels.js?v=202612200500';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612200500';
+import { fadeMusic } from './sfx.js?v=202612200500';
+import { openPitch, showPitch } from './pitch.js?v=202612200500';
+import { showStory } from './story.js?v=202612200500';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200500';
+import { playSting } from './levels.js?v=202612200500';
+import { music, loadTrack } from './levels/music.js?v=202612200500';
+import { saveRushTime, rushBest, saveFarTime, farBest, fmtScore } from './progress.js?v=202612200500';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -116,7 +116,7 @@ function showResult(level, medal, better) {
     if (what === 'victory' && level === 30 && gameBeaten()) {
       card.remove(); card = null;
       G.levelsOpen = false;
-      import('./screens.js?v=202612200400').then(({displayVictoryScreen}) => {
+      import('./screens.js?v=202612200500').then(({displayVictoryScreen}) => {
         displayVictoryScreen({replay:true});
       });
       return;
@@ -138,8 +138,9 @@ export const rushClock = (s) => { s = Math.max(0, s || 0); return Math.floor(s /
 
 // A boss is down: the celebration (and +1 life), then the next boss.
 export function rushBossDown(bonus) {
-  const level = G.currentLevel, last = level >= 30;
-  startCelebration(levels[level - 1].bossName, bonus, last);
+  const level = G.currentLevel, list = rushLevels(), next = list[list.indexOf(level) + 1], last = !next;
+  if (next) { loadTrack(levelAt(next).music); resolveBackground(levelBackgroundDate(next - 1)); }
+  startCelebration(levelAt(level).bossName, bonus, last);
   setTimeout(() => playSting(music.win), 900);
   if (!last) { G.lives++; G.lifeImages.push(G.lifeImages[0] || true); }
   setTimeout(() => {
@@ -147,7 +148,7 @@ export function rushBossDown(bonus) {
     G.celebration = null;
     G.bossAsteroid = null;
     if (last) { finishRush(); return; }
-    loadLevel(level + 5);
+    loadLevel(next);
     G.levelAdvancing = false;
   }, CELEBRATION_MS);
 }
@@ -183,26 +184,26 @@ export function finishPack(level) {
 }
 
 function finishRush() {
-  const time = MODE.rushTime || 0, better = saveRushTime(time);
-  unlock('rush'); submitScore('rush', Math.round(time * 100));   // Game Center.
+  const time = MODE.rushTime || 0, list = rushLevels(), better = MODE.far ? saveFarTime(time, list) : saveRushTime(time);
+  if (!MODE.far) { unlock('rush'); submitScore('rush', Math.round(time * 100)); }   // Game Center: the original six only.
   G.levelAdvancing = true;
   G.levelsOpen = true;   // Keeps game input off while the card is up.
   if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
   const box = document.createElement('div');
   box.className = 'pitch levels lv-result';
   box.innerHTML = `
-    <div class="pitch-card" role="dialog" aria-label="Boss Rush complete">
-      <div class="pitch-kicker">BOSS RUSH</div>
-      <h1 class="pitch-title">ALL 6 DOWN!</h1>
+    <div class="pitch-card" role="dialog" aria-label="Run complete">
+      <div class="pitch-kicker">${rushName()}</div>
+      <h1 class="pitch-title">ALL ${list.length} DOWN!</h1>
       <div class="lv-medal-name">TIME ${rushClock(time)}</div>
-      <div class="lv-best">${better ? 'NEW BEST TIME!' : 'BEST ' + rushClock(rushBest())}</div>
+      <div class="lv-best">${better ? 'NEW BEST TIME!' : 'BEST ' + rushClock(MODE.far ? farBest(list) : rushBest())}</div>
       <p style="color:#a9eeff">Score ${fmtScore(G.score)}</p>
       <div class="lv-btns">
         <button class="pitch-store" data-go="again">PLAY AGAIN</button>
         <button class="pitch-close" data-go="menu">MAIN MENU</button>
       </div>
     </div>`;
-  box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => backToTitle(b.dataset.go === 'again' ? 'rush' : '')));
+  box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => backToTitle(b.dataset.go === 'again' ? (MODE.far ? 'farrush' : 'rush') : '')));
   ['pointerdown', 'touchstart'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   document.body.appendChild(box);
   box.querySelector('button').focus({ preventScroll: true });

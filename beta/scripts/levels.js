@@ -1,29 +1,29 @@
-import {MARK_NAMES} from './ship.js?v=202612200400'
+import {MARK_NAMES} from './ship.js?v=202612200500'
 import {beginMission} from './missions.js'
-import {beginW7} from './w7.js?v=202612200400'
-import {beginW10} from './w10.js?v=202612200400'
-import {beginW11} from './w11.js?v=202612200400'
-import {beginW12} from './w12.js?v=202612200400'
-import {beginW9} from './w9.js?v=202612200400'
-import {beginW8} from './w8.js?v=202612200400'
+import {beginW7} from './w7.js?v=202612200500'
+import {beginW10} from './w10.js?v=202612200500'
+import {beginW11} from './w11.js?v=202612200500'
+import {beginW12} from './w12.js?v=202612200500'
+import {beginW9} from './w9.js?v=202612200500'
+import {beginW8} from './w8.js?v=202612200500'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200400';
-import { G } from './state.js?v=202612200400';
-import { preloadVictorySky } from './screens.js?v=202612200400';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200400';
-import { prepareNear } from './nearEarth.js?v=202612200400';
-import { spawnBossAsteroid } from './boss.js?v=202612200400';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200400';
-import { showLevelText } from './hud.js?v=202612200400';
-import { backgroundImage } from './images.js?v=202612200400';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200400';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200400';
-import { resetHazards } from './hazards.js?v=202612200400';
-import { resetPowerups } from './powerups.js?v=202612200400';
-import { createExplosion } from './effects.js?v=202612200400';
-import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200400';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612200400';
-import { savePackLevel, saveLevelReached } from './progress.js?v=202612200400';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200500';
+import { G } from './state.js?v=202612200500';
+import { preloadVictorySky } from './screens.js?v=202612200500';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200500';
+import { prepareNear } from './nearEarth.js?v=202612200500';
+import { spawnBossAsteroid } from './boss.js?v=202612200500';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200500';
+import { showLevelText } from './hud.js?v=202612200500';
+import { backgroundImage } from './images.js?v=202612200500';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200500';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200500';
+import { resetHazards } from './hazards.js?v=202612200500';
+import { resetPowerups } from './powerups.js?v=202612200500';
+import { createExplosion } from './effects.js?v=202612200500';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200500';
+import { MODE, WAVE_SECONDS, rushAt, rushName } from './mode.js?v=202612200500';
+import { savePackLevel, saveLevelReached } from './progress.js?v=202612200500';
 
 // ===========================
 // Level Loading Function
@@ -145,7 +145,7 @@ export function showLevelBanner(level) {
     return
   }   // (Long enough to read the briefing.)   // (A hint that rescue streaks pay more.)
   // Bosses are announced by name, not as a numbered level.
-  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `BOSS RUSH · ${level / 5} OF 6` : `WORLD ${settings.world} BOSS`); return; }
+  if (settings.boss) { showLevelText(settings.bossName.toUpperCase(), MODE.kind === 'rush' ? `${rushName()} · ${rushAt(level)}` : `WORLD ${settings.world} BOSS`); return; }
   // World Pack levels have names and their own goals.
   if (settings.sub) { showLevelText(settings.title, settings.sub); return; }
   if (settings.w7) {

@@ -2,15 +2,21 @@
 // button to it. Opened from the title screen's FULL GAME button, and shown
 // when the free levels run out. In the App Store app the same page has an
 // in-app purchase button instead (Apple requires buying inside the app).
-import { G } from './state.js?v=202612200400';
-import { APP_STORE_URL, fullGame } from './edition.js?v=202612200400';
-import { buy, restore, product } from './economy.js';
+import { G } from './state.js?v=202612200500';
+import { APP_STORE_URL, fullGame } from './edition.js?v=202612200500';
+import { buy, restore, product, priceReady, loadPrices } from './economy.js';
 
 export const isNativeApp = () => {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
 };
 // Whether to offer the full game (website: link to the App Store; app: buy it).
 export const showPitch = () => !fullGame();
+
+// The app shows only the price Apple reports for the player's country (with its
+// own currency), never a typed-in one. The website shows the US price.
+const full = () => product('starhalt.fullgame');
+const unlockText = () => (priceReady(full()) ? 'UNLOCK FOR ' + full().price : 'UNLOCK THE FULL GAME');
+const priceText = () => (isNativeApp() ? (priceReady(full()) ? `<b>${full().price}</b> ` : '') : '<b>$3.99</b> US &middot; ') + 'ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION';
 
 let box = null;
 
@@ -25,7 +31,7 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
     `<img src="assets/images/art/ships/mk${n}.png" alt="" class="${n === 1 ? 'mine' : 'locked'}" draggable="false">`).join('');
   const native = isNativeApp();
   const store = native
-    ? `<button class="pitch-store" type="button" data-unlock>UNLOCK FOR ${product('starhalt.fullgame').price}</button><button class="pitch-close" type="button" data-restore style="margin-top:8px">RESTORE PURCHASE</button>`
+    ? `<button class="pitch-store" type="button" data-unlock>${unlockText()}</button><button class="pitch-close" type="button" data-restore style="margin-top:8px">RESTORE PURCHASE</button>`
     : APP_STORE_URL
     ? `<a class="pitch-store" href="${APP_STORE_URL}" target="_blank" rel="noopener">GET IT ON THE APP STORE</a>`
     : `<div class="pitch-store soon">COMING SOON TO THE APP STORE</div>`;
@@ -41,7 +47,7 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
         <li>ENDLESS MODE WITH NO LIMIT, AND HARD MODE</li>
         <li>30 CAMPAIGN SKIES AND 12 RARE DISCOVERIES</li>
       </ul>
-      <div class="pitch-price"><b>$3.99</b> ONE TIME<br>NO ADS &middot; NO SUBSCRIPTION</div>
+      <div class="pitch-price">${priceText()}</div>
       ${store}
       ${native ? '' : '<div class="pitch-where">FOR iPHONE, iPAD AND MAC</div>'}
       <button class="pitch-close" type="button">${ended ? 'CONTINUE' : 'KEEP PLAYING FREE'}</button>
@@ -56,11 +62,15 @@ export function openPitch({ ended = false, done = null, kicker = '', title = '' 
   box.querySelector('.pitch-close:not([data-restore])').addEventListener('click', close);
   // In the app: buy (or restore) the Full Game right here.
   const unlock = box.querySelector('[data-unlock]'), again = box.querySelector('[data-restore]');
+  if (native) Promise.resolve(loadPrices()).then(() => {   // Apple's price can arrive after the page opens.
+    if (!box || unlock.disabled) return;
+    unlock.textContent = unlockText(); box.querySelector('.pitch-price').innerHTML = priceText();
+  }).catch(() => {});
   if (unlock) unlock.addEventListener('click', async () => {
     unlock.disabled = true; unlock.textContent = '…';
     const r = await buy('starhalt.fullgame');
     if (r.ok || fullGame()) { unlock.textContent = 'UNLOCKED! ALL 6 WORLDS OPEN'; setTimeout(close, 1200); }
-    else { unlock.disabled = false; unlock.textContent = 'UNLOCK FOR ' + product('starhalt.fullgame').price; }
+    else { unlock.disabled = false; unlock.textContent = unlockText(); }
   });
   if (again) again.addEventListener('click', async () => { again.textContent = '…'; await restore(); again.textContent = fullGame() ? 'RESTORED!' : 'NOTHING TO RESTORE'; if (fullGame()) setTimeout(close, 1000); });
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } });

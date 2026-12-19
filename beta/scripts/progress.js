@@ -1,14 +1,14 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612200400'
+import { MODE } from './mode.js?v=202612200500'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200400';
-import { G } from './state.js?v=202612200400';
-import { submitScore, unlock } from './gamecenter.js?v=202612200400';
-import { bestScore } from './scoreboard.js?v=202612200400';
-import { ctx } from './canvas.js?v=202612200400';
-import { isBossLevel } from './levels/index.js?v=202612200400';
-import { maxRocketHealth } from './config.js?v=202612200400';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200500';
+import { G } from './state.js?v=202612200500';
+import { submitScore, unlock } from './gamecenter.js?v=202612200500';
+import { bestScore } from './scoreboard.js?v=202612200500';
+import { ctx } from './canvas.js?v=202612200500';
+import { isBossLevel } from './levels/index.js?v=202612200500';
+import { maxRocketHealth } from './config.js?v=202612200500';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
@@ -189,7 +189,7 @@ export function lockLoadout(first=0){
   const replay=first>0&&slotOpen(first,read())
   MODE.fixed=MODE.kind==='story'&&!MODE.hard&&!replay?0:equipped()
   if(MODE.kind==='endless'&&!MODE.fixed)MODE.fixed=1
-  if(MODE.kind==='rush'&&!MODE.fixed)MODE.fixed=6   // Boss Rush: the full-power ship unless you pick one.
+  if(MODE.kind==='rush'&&!MODE.fixed&&!MODE.far)MODE.fixed=6   // Boss Rush: the full-power ship unless you pick one.
   if(MODE.kind==='pack')MODE.fixed=MODE.pack||7   // World Packs: the pack's own new ship (World 7: Mark VII).
 }
 export function records(mark){
@@ -230,6 +230,20 @@ export function saveRushTime(seconds) {
   const p = read();
   const better = !p.rushBest || seconds < p.rushBest;
   if (better) { p.rushBest = Math.round(seconds * 10) / 10; write(p); }
+  return better;
+}
+
+// Frontier Rush: the World Pack bosses you've beaten, back to back. Each set of
+// bosses keeps its own best time, so a longer run is never compared to a shorter one.
+export const farBosses = () => {
+  const all = new URLSearchParams(location.search).has('debug');   // Test links: all six.
+  return [7, 8, 9, 10, 11, 12].filter((w) => all || packWon(w)).map((w) => w * 5);
+};
+export const farBest = (list = farBosses()) => (read().farRush || {})[list.join('-')] || 0;
+export function saveFarTime(seconds, list) {
+  const p = read(), key = list.join('-'); p.farRush ??= {};
+  const better = !p.farRush[key] || seconds < p.farRush[key];
+  if (better) { p.farRush[key] = Math.round(seconds * 10) / 10; write(p); }
   return better;
 }
 
