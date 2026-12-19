@@ -8,13 +8,13 @@
 //   Phase 3, Reassembly: two hull halves are reeled in. Cut either line before
 //     they lock. Do it twice and the winch stays open for good.
 // Cut lines stay cut, and each phase has its own share of the health bar.
-import { G } from './state.js?v=202612200200';
-import { canvas, ctx as c } from './canvas.js?v=202612200200';
-import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200200';
-import { createExplosion } from './effects.js?v=202612200200';
-import { chime } from './sfx.js?v=202612200200';
-import { castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200200';
-import { W9, aimX, aimY, cable, covered, glow9, picture, pop9, runPlates } from './w9.js?v=202612200200';
+import { G } from './state.js?v=202612200300';
+import { canvas, ctx as c } from './canvas.js?v=202612200300';
+import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200300';
+import { createExplosion } from './effects.js?v=202612200300';
+import { chime } from './sfx.js?v=202612200300';
+import { castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200300';
+import { W9, aimX, aimY, cable, covered, glow9, picture, pop9, runPlates } from './w9.js?v=202612200300';
 
 const LILAC = '206, 172, 239', ORANGE = '255, 140, 50', RED = '255, 80, 80', tau = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);

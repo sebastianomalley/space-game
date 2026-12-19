@@ -10,9 +10,9 @@
 //
 // Detail (the package's "quality"): 2 everything, 1 fewer layers,
 // 0 one still drawing (a struggling phone, reduced motion, or MOTION: OFF).
-import { G } from './state.js?v=202612200200';
-import { canvas } from './canvas.js?v=202612200200';
-import { testSky, skyDetail, watchFrames } from './skymotion.js?v=202612200200';
+import { G } from './state.js?v=202612200300';
+import { canvas } from './canvas.js?v=202612200300';
+import { testSky, skyDetail, watchFrames } from './skymotion.js?v=202612200300';
 
 const ART = '/space-game/beta/assets/world1/art/';
 const picOf = (img) => { const m = /\/artwork\/([1-5])\.webp/.exec(img && (img.currentSrc || img.src) || ''); return m ? +m[1] : 0; };

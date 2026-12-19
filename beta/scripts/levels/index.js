@@ -1,18 +1,18 @@
 // All 30 levels: six worlds of five (four levels, then a boss).
 // To change a level, edit its world file; to add a world, add a file here.
-import world1 from './world1.js?v=202612200200';
-import world2 from './world2.js?v=202612200200';
-import world3 from './world3.js?v=202612200200';
-import world4 from './world4.js?v=202612200200';
-import world5 from './world5.js?v=202612200200';
-import world6 from './world6.js?v=202612200200';
-import world7 from './world7.js?v=202612200200';
-import world8 from './world8.js?v=202612200200';
-import world10 from './world10.js?v=202612200200';
-import world11 from './world11.js?v=202612200200';
-import world12 from './world12.js?v=202612200200';
-import world9 from './world9.js?v=202612200200';
-import { MODE, adjust } from '../mode.js?v=202612200200';
+import world1 from './world1.js?v=202612200300';
+import world2 from './world2.js?v=202612200300';
+import world3 from './world3.js?v=202612200300';
+import world4 from './world4.js?v=202612200300';
+import world5 from './world5.js?v=202612200300';
+import world6 from './world6.js?v=202612200300';
+import world7 from './world7.js?v=202612200300';
+import world8 from './world8.js?v=202612200300';
+import world10 from './world10.js?v=202612200300';
+import world11 from './world11.js?v=202612200300';
+import world12 from './world12.js?v=202612200300';
+import world9 from './world9.js?v=202612200300';
+import { MODE, adjust } from '../mode.js?v=202612200300';
 
 export const worlds = [world1, world2, world3, world4, world5, world6];
 

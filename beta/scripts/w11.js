@@ -12,17 +12,17 @@
 //   Interceptor (Mark XI): for six seconds a drone stops the next three shots
 //     or raiders that come close.
 // Dust is always drawn behind enemies, shots and the ship.
-import { G } from './state.js?v=202612200200';
-import { canvas, ctx as c } from './canvas.js?v=202612200200';
-import { levelConfig } from './levels/index.js?v=202612200200';
-import { chime } from './sfx.js?v=202612200200';
-import { shipSize } from './ship.js?v=202612200200';
-import { powerupImages, shipImages } from './art.js?v=202612200200';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200200';
-import { fireEnemyShot } from './asteroids.js?v=202612200200';
-import { createExplosion } from './effects.js?v=202612200200';
-import { dotted } from './w8.js?v=202612200200';
-import { aimX, glow9 as glow, picture } from './w9.js?v=202612200200';
+import { G } from './state.js?v=202612200300';
+import { canvas, ctx as c } from './canvas.js?v=202612200300';
+import { levelConfig } from './levels/index.js?v=202612200300';
+import { chime } from './sfx.js?v=202612200300';
+import { shipSize } from './ship.js?v=202612200300';
+import { powerupImages, shipImages } from './art.js?v=202612200300';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200300';
+import { fireEnemyShot } from './asteroids.js?v=202612200300';
+import { createExplosion } from './effects.js?v=202612200300';
+import { dotted } from './w8.js?v=202612200300';
+import { aimX, glow9 as glow, picture } from './w9.js?v=202612200300';
 
 const tau = Math.PI * 2;
 const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w11/${name}.webp`; return img; };
@@ -45,7 +45,7 @@ function darkDome() {
   const g = dark.getContext('2d'); g.drawImage(W11.dome, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8, 6, 10, 0.8)'; g.fillRect(0, 0, dark.width, dark.height);
   return dark;
 }
-export function layDomes(m, up = 210) { m.domes = [0, 1, 2].map((i) => ({ i, x: canvas.width * (i * 2 + 1) / 6, y: canvas.height - up, hp: HP, shake: 0, fixed: false })); }
+export function layDomes(m, up = canvas.width > canvas.height * 0.6 ? 262 : 210) { m.domes = [0, 1, 2].map((i) => ({ i, x: canvas.width * (i * 2 + 1) / 6, y: canvas.height - up, hp: HP, shake: 0, fixed: false })); }
 export const litDomes = (m) => m.domes.filter((d) => d.hp > 0);
 const domeSize = () => Math.min(190, canvas.width * 0.25);
 export function hitDome(m, d, n = 1) {

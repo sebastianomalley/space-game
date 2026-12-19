@@ -17,6 +17,19 @@ export const music = {
   ring: track('ost/boss_ring.mp3'),
   queen: track('ost/boss_queen.mp3'),
   final: track('ost/boss_darkstar.mp3'),
+  // World Packs (made by tools/music/songs.py).
+  w7: track('ost/world7.mp3'),
+  w8: track('ost/world8.mp3'),
+  w9: track('ost/world9.mp3'),
+  w10: track('ost/world10.mp3'),
+  w11: track('ost/world11.mp3'),
+  w12: track('ost/world12.mp3'),
+  b7: track('ost/boss_kite.mp3'),
+  b8: track('ost/boss_dockmaster.mp3'),
+  b9: track('ost/boss_undertaker.mp3'),
+  b10: track('ost/boss_borer.mp3'),
+  b11: track('ost/boss_walker.mp3'),
+  b12: track('ost/boss_conductor.mp3'),
   win: track('ost/boss_win.mp3'),
 };
 

@@ -7,15 +7,15 @@
 //   Phase 3, Siege: a line points at one dome and a mortar shell falls. Shoot
 //     two shells down and the walker kneels. Keep a dome lit.
 // Each phase has its own share of the health bar.
-import { G } from './state.js?v=202612200200';
-import { canvas, ctx as c } from './canvas.js?v=202612200200';
-import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200200';
-import { createExplosion } from './effects.js?v=202612200200';
-import { chime } from './sfx.js?v=202612200200';
-import { shipSize } from './ship.js?v=202612200200';
-import { dotted } from './w8.js?v=202612200200';
-import { glow9 as glow, picture } from './w9.js?v=202612200200';
-import { BLUE, CORAL, DUST, RED, W11, drawDomes, hitDome, litDomes, pop11 } from './w11.js?v=202612200200';
+import { G } from './state.js?v=202612200300';
+import { canvas, ctx as c } from './canvas.js?v=202612200300';
+import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200300';
+import { createExplosion } from './effects.js?v=202612200300';
+import { chime } from './sfx.js?v=202612200300';
+import { shipSize } from './ship.js?v=202612200300';
+import { dotted } from './w8.js?v=202612200300';
+import { glow9 as glow, picture } from './w9.js?v=202612200300';
+import { BLUE, CORAL, DUST, RED, W11, drawDomes, hitDome, litDomes, pop11 } from './w11.js?v=202612200300';
 
 const tau = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const PART = [0.32, 0.64], FOOT = 98, STEP = 1.25, SHELL_HP = 5;

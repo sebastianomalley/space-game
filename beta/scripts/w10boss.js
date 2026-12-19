@@ -9,15 +9,15 @@
 //     one step at a time. A second lane cools before each strike, so there is
 //     always somewhere to step.
 // Broken collars stay broken, and each phase has its own share of the health bar.
-import { G } from './state.js?v=202612200200';
-import { canvas, ctx as c } from './canvas.js?v=202612200200';
-import { hurtRocket } from './asteroids.js?v=202612200200';
-import { createExplosion } from './effects.js?v=202612200200';
-import { chime } from './sfx.js?v=202612200200';
-import { shipSize } from './ship.js?v=202612200200';
-import { dotted, shipTouches } from './w8.js?v=202612200200';
-import { glow9 as glow, picture } from './w9.js?v=202612200200';
-import { COPPER, HOT, RED, W10, drawRivet, pop10 } from './w10.js?v=202612200200';
+import { G } from './state.js?v=202612200300';
+import { canvas, ctx as c } from './canvas.js?v=202612200300';
+import { hurtRocket } from './asteroids.js?v=202612200300';
+import { createExplosion } from './effects.js?v=202612200300';
+import { chime } from './sfx.js?v=202612200300';
+import { shipSize } from './ship.js?v=202612200300';
+import { dotted, shipTouches } from './w8.js?v=202612200300';
+import { glow9 as glow, picture } from './w9.js?v=202612200300';
+import { COPPER, HOT, RED, W10, drawRivet, pop10 } from './w10.js?v=202612200300';
 
 const tau = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const PART = [0.33, 0.66], STOP = 8, TRACK = 1.5, LOCK = 0.95, OPEN = [5, 5, 6.5];
