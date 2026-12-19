@@ -1,9 +1,9 @@
 import {selectCraft} from './launchCue.js'
-import {records,equipped,challenges} from './progress.js?v=202612192345'
+import {records,equipped,challenges} from './progress.js?v=202612192359'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612192345'
-import {savedWorld,levelReached,medals,campaignMedals,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612192345'
-import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612192345'
+import {G} from './state.js?v=202612192359'
+import {savedWorld,levelReached,medals,campaignMedals,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612192359'
+import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612192359'
 
 function panel(title){
   const box=document.createElement('dialog')

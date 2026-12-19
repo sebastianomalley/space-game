@@ -9,12 +9,12 @@ const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows wh
  // Mark X, Auger (World 10).
  10:{world:10,ability:'Rivet',color:'#ff9457',detail:'Your next hit plants a charge. One second later it strips the armor there for 4 seconds.'}}
 export const markDef=k=>atlas[k-1]||PACK_MARKS[k]
-import { shipImage } from './ship.js?v=202612192345';
+import { shipImage } from './ship.js?v=202612192359';
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612192345'
-import {ctx as c,canvas} from './canvas.js?v=202612192345'
-import {chime} from './sfx.js?v=202612192345'
+import {G} from './state.js?v=202612192359'
+import {ctx as c,canvas} from './canvas.js?v=202612192359'
+import {chime} from './sfx.js?v=202612192359'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return

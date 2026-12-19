@@ -12,17 +12,17 @@
 //     Hitting one starts the same countdown early. They never set each other off.
 // Rivet (Mark X): a charge on the next solid hit. One second later the armor
 // there is gone for four seconds (or, on bare targets, hits land harder).
-import { G } from './state.js?v=202612192345';
-import { canvas, ctx as c } from './canvas.js?v=202612192345';
-import { levelConfig } from './levels/index.js?v=202612192345';
-import { chime } from './sfx.js?v=202612192345';
-import { shipSize } from './ship.js?v=202612192345';
-import { powerupImages } from './art.js?v=202612192345';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192345';
-import { hurtRocket } from './asteroids.js?v=202612192345';
-import { createExplosion } from './effects.js?v=202612192345';
-import { addPieces, chevron, crashInto, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612192345';
-import { covered, glow9 as glow, picture } from './w9.js?v=202612192345';
+import { G } from './state.js?v=202612192359';
+import { canvas, ctx as c } from './canvas.js?v=202612192359';
+import { levelConfig } from './levels/index.js?v=202612192359';
+import { chime } from './sfx.js?v=202612192359';
+import { shipSize } from './ship.js?v=202612192359';
+import { powerupImages } from './art.js?v=202612192359';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192359';
+import { hurtRocket } from './asteroids.js?v=202612192359';
+import { createExplosion } from './effects.js?v=202612192359';
+import { addPieces, chevron, crashInto, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612192359';
+import { covered, glow9 as glow, picture } from './w9.js?v=202612192359';
 
 const dir = '/space-game/beta/artwork/w10/', tau = Math.PI * 2;
 export const COPPER = '255, 148, 87', HOT = '255, 190, 90', RED = '255, 70, 50';

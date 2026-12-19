@@ -11,15 +11,15 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { G } from './state.js?v=202612192345';
-import { canvas, ctx as c } from './canvas.js?v=202612192345';
-import { levelConfig } from './levels/index.js?v=202612192345';
-import { chime } from './sfx.js?v=202612192345';
-import { shipSize } from './ship.js?v=202612192345';
-import { powerupImages } from './art.js?v=202612192345';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192345';
-import { hurtRocket } from './asteroids.js?v=202612192345';
-import { createExplosion } from './effects.js?v=202612192345';
+import { G } from './state.js?v=202612192359';
+import { canvas, ctx as c } from './canvas.js?v=202612192359';
+import { levelConfig } from './levels/index.js?v=202612192359';
+import { chime } from './sfx.js?v=202612192359';
+import { shipSize } from './ship.js?v=202612192359';
+import { powerupImages } from './art.js?v=202612192359';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192359';
+import { hurtRocket } from './asteroids.js?v=202612192359';
+import { createExplosion } from './effects.js?v=202612192359';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';
@@ -52,8 +52,8 @@ export const pop = (x, y, text, size = 32, t = 1.4, rgb = GOLD) => G.popups.push
 // stands out from the painted shipyard behind it.
 const framedCache = new Map();
 // Structures in the original worlds (levels 8, 13, 18) wear that world's look:
-// same shapes, their own pictures. (Stand-ins until ChatGPT's art: swap the
-// files in artwork/pilot/.) Until one has loaded, the piece's usual picture shows.
+// same shapes, their own pictures. (ChatGPT's art, in
+// artwork/pilot/.) Until one has loaded, the piece's usual picture shows.
 const SKINS = {
   belt: { girderL: 'belt-girder-l', girderR: 'belt-girder-r', gateL: 'belt-gate-l', gateR: 'belt-gate-r' },
   giant: { bowL: 'giant-bow-l', bowR: 'giant-bow-r', ribL: 'giant-rib-l', ribR: 'giant-rib-r' },
@@ -62,7 +62,7 @@ const SKINS = {
 let skin = '';
 function wearSkin(name) {
   skin = name; const set = SKINS[name]; if (!set || set.pics) return;
-  set.pics = Object.fromEntries(Object.entries(set).map(([k, file]) => { const i = new Image(); i.src = `/space-game/beta/artwork/pilot/${file}.webp`; return [k, i]; }));
+  set.pics = Object.fromEntries(Object.entries(set).map(([k, file]) => { const i = new Image(); i.src = `/space-game/beta/artwork/pilot/${file}.webp?v=2`; return [k, i]; }));
 }
 function framed(key, k) {
   const worn = SKINS[skin]?.pics?.[key], dressed = worn && worn.complete && worn.naturalWidth;
