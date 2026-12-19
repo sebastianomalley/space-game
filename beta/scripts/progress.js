@@ -1,14 +1,14 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612200600'
+import { MODE } from './mode.js?v=202612200700'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200600';
-import { G } from './state.js?v=202612200600';
-import { submitScore, unlock } from './gamecenter.js?v=202612200600';
-import { bestScore } from './scoreboard.js?v=202612200600';
-import { ctx } from './canvas.js?v=202612200600';
-import { isBossLevel } from './levels/index.js?v=202612200600';
-import { maxRocketHealth } from './config.js?v=202612200600';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { submitScore, unlock } from './gamecenter.js?v=202612200700';
+import { bestScore } from './scoreboard.js?v=202612200700';
+import { ctx } from './canvas.js?v=202612200700';
+import { isBossLevel } from './levels/index.js?v=202612200700';
+import { maxRocketHealth } from './config.js?v=202612200700';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';

@@ -9,20 +9,21 @@
 //   Harpoons: mark a line, then haul a solid plate along it. Shoot the drone
 //     and the plate just coasts.
 // Ghost Buoy (Mark IX): for 5 seconds anything that aims, aims at the buoy.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { art, powerupImages } from './art.js?v=202612200600';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200600';
-import { hurtRocket } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { crashInto, addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { art, powerupImages } from './art.js?v=202612200700';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
+import { hurtRocket } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { crashInto, addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200700';
 
 const dir = '/space-game/beta/artwork/w9/', tau = Math.PI * 2;
 const LILAC = '206, 172, 239', ORANGE = '255, 140, 50', RED = '255, 80, 80';
-const load = (name) => { const img = new Image(); img.src = `${dir}${name}.webp`; return img; };
+const load = (name) => packImage(9, `${dir}${name}.webp`);
 export const W9 = Object.fromEntries(Object.entries({ ribL: 'w9-rib-l', ribR: 'w9-rib-r', bowL: 'w9-bow-l', bowR: 'w9-bow-r', plate: 'w9-bulkhead', scav: 'w9-scavenger', harpoon: 'w9-harpoon', tank: 'w9-striped-tank', seal: 'w9-seal',
   recorder: 'w9-recorder', tape: 'w9-flight-tape', ring: 'w9-scan-pulse', hook: 'w9-hook', cable: 'w9-cable', winch: 'w9-winch', shellL: 'w9-shell-l', shellR: 'w9-shell-r', wedge: 'w9-blast-wedge', boss: 'boss-9' }).map(([k, f]) => [k, load(f)]));
 powerupImages.seal = W9.seal;
@@ -57,7 +58,7 @@ function runTanks(m, s, scroll, solid) {
       t.fuse -= s; const k = 1 - Math.max(0, t.fuse) / FUSE;
       // The footprint, at its full size from the first moment, filling as the fuse burns.
       c.save(); c.globalAlpha = 0.9; c.strokeStyle = `rgba(${ORANGE}, 0.95)`; c.lineWidth = 5; c.setLineDash([22, 14]); c.lineDashOffset = -performance.now() / 25; c.beginPath(); c.arc(t.x, t.y, BLAST, 0, tau); c.stroke(); c.setLineDash([]);
-      const g = c.createRadialGradient(t.x, t.y, 0, t.x, t.y, BLAST * Math.max(0.05, k)); g.addColorStop(0, `rgba(${RED}, 0.08)`); g.addColorStop(0.85, `rgba(${ORANGE}, 0.3)`); g.addColorStop(1, `rgba(${ORANGE}, 0)`); c.fillStyle = g; c.beginPath(); c.arc(t.x, t.y, BLAST * k, 0, tau); c.fill(); c.restore();
+      const g = c.createRadialGradient(t.x, t.y, 0, t.x, t.y, BLAST * Math.max(0.05, k)); g.addColorStop(0, `rgba(${RED}, 0)`); g.addColorStop(0.6, `rgba(${ORANGE}, 0.08)`); g.addColorStop(0.95, `rgba(${ORANGE}, 0.5)`); g.addColorStop(1, `rgba(${ORANGE}, 0)`); c.fillStyle = g; c.beginPath(); c.arc(t.x, t.y, BLAST * k, 0, tau); c.fill(); c.restore();
       if (t.fuse <= 0) { boom(t, m, solid); return false; }
     }
     const shake = t.fuse > 0 ? Math.sin(performance.now() / 14) * 4 : 0;

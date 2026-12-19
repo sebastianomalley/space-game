@@ -3,7 +3,8 @@
 // arms: upper arm, forearm, wrist and two fingers, each turning about its own
 // joint and carrying everything after it. This only draws: the attacks,
 // timing, safe lanes and hit areas are all in w8boss.js.
-import { ctx as c } from './canvas.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { ctx as c } from './canvas.js?v=202612200700';
 
 // at, size: where the trimmed picture sits in the 700 x 700 art; pivot: its
 // joint there; limit: the furthest it may turn, in degrees either way.
@@ -19,7 +20,7 @@ export const RIG = {
   'R-wrist': { at: [497, 449], size: [184, 168], pivot: [617, 503], limit: 10 },
   'R-outer': { at: [591, 564], size: [54, 119], pivot: [610, 590], limit: 7 },
   'R-inner': { at: [512, 575], size: [46, 105], pivot: [545, 591], limit: 7 },};
-const pics = Object.fromEntries(Object.keys(RIG).map((k) => { const i = new Image(); i.src = `/space-game/beta/artwork/w8/rig/${k}.webp`; return [k, i]; }));
+const pics = Object.fromEntries(Object.keys(RIG).map((k) => [k, packImage(8, `/space-game/beta/artwork/w8/rig/${k}.webp`)]));
 export const rigReady = () => Object.values(pics).every((i) => i.complete && i.naturalWidth);
 const CHAIN = ['upper', 'forearm', 'wrist'], clamp = (v, m) => Math.max(-m, Math.min(m, v));
 const paint = (k) => { const p = RIG[k]; c.drawImage(pics[k], p.at[0], p.at[1], p.size[0], p.size[1]); };

@@ -11,20 +11,21 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { powerupImages } from './art.js?v=202612200600';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200600';
-import { hurtRocket } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { powerupImages } from './art.js?v=202612200700';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
+import { hurtRocket } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';
-const load = (name) => { const img = new Image(); img.src = `${dir}${name}.webp`; return img; };
-export const W8 = Object.fromEntries(Object.entries({ girderL: 'w8-girder-l', girderR: 'w8-girder-r', gateL: 'w8-gate-l', gateR: 'w8-gate-r', stop: 'w8-bay-backstop', chevron: 'w8-bay-chevron',
+const load = (name) => packImage(8, `${dir}${name}.webp`);
+export const W8 = Object.fromEntries(Object.entries({ girderL: 'w8-girder-l', girderR: 'w8-girder-r', gateL: 'w8-gate-l', gateR: 'w8-gate-r', stop: 'w8-bay-backstop', lane: 'w8-lane-warning', chevron: 'w8-bay-chevron',
   clamp: 'w8-clamp', welder: 'w8-welder', tug: 'w8-cargo-tug', latch: 'w8-solar-latch', wing: 'w8-solar-wing', cell: 'w8-dawn-cell', key: 'w8-clearance-key', cab: 'w8-cab', jawL: 'w8-jaw-l', jawR: 'w8-jaw-r', boss: 'boss-8' }).map(([k, f]) => [k, load(f)]));
 powerupImages.key = W8.key;
 // Solid shapes: row-by-row boxes in each picture's own pixels, from its center.
@@ -61,9 +62,9 @@ const SKINS = {
 };
 let skin = '';
 function wearSkin(name) {
-  skin = name; const set = SKINS[name]; if (!set || set.pics) return;
-  set.pics = Object.fromEntries(Object.entries(set).map(([k, file]) => { const i = new Image(); i.src = `/space-game/beta/artwork/pilot/${file}.webp?v=2`; return [k, i]; }));
+  skin = name;
 }
+for (const [name, set] of Object.entries(SKINS)) set.pics = Object.fromEntries(Object.entries(set).map(([k, file]) => [k, packImage(name, `/space-game/beta/artwork/pilot/${file}.webp?v=3`)]));
 function framed(key, k) {
   const worn = SKINS[skin]?.pics?.[key], dressed = worn && worn.complete && worn.naturalWidth;
   const id = (dressed ? skin : '') + key + k; if (framedCache.has(id)) return framedCache.get(id);

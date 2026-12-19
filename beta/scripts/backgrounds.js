@@ -1,10 +1,10 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612200600'
-import {testSky} from './skymotion.js?v=202612200600'
-import {prepareNear} from './nearEarth.js?v=202612200600'
-import {MODE} from './mode.js?v=202612200600'
-import {endlessSky,skyById} from './skies.js?v=202612200600'
-import {checkAllImagesLoaded} from './assets.js?v=202612200600'
+import {G} from './state.js?v=202612200700'
+import {testSky} from './skymotion.js?v=202612200700'
+import {prepareNear} from './nearEarth.js?v=202612200700'
+import {MODE} from './mode.js?v=202612200700'
+import {endlessSky,skyById} from './skies.js?v=202612200700'
+import {checkAllImagesLoaded} from './assets.js?v=202612200700'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')

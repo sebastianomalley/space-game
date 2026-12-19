@@ -9,15 +9,15 @@
 //     one step at a time. A second lane cools before each strike, so there is
 //     always somewhere to step.
 // Broken collars stay broken, and each phase has its own share of the health bar.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { hurtRocket } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { dotted, shipTouches } from './w8.js?v=202612200600';
-import { glow9 as glow, picture } from './w9.js?v=202612200600';
-import { COPPER, HOT, RED, W10, drawRivet, pop10 } from './w10.js?v=202612200600';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { hurtRocket } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { dotted, shipTouches } from './w8.js?v=202612200700';
+import { glow9 as glow, picture } from './w9.js?v=202612200700';
+import { COPPER, HOT, RED, W10, drawRivet, pop10 } from './w10.js?v=202612200700';
 
 const tau = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const PART = [0.33, 0.66], STOP = 8, TRACK = 1.5, LOCK = 0.95, OPEN = [5, 5, 6.5];
@@ -119,6 +119,20 @@ export function borerShot(boss, l, hurt) {
   return l.y < boss.cy && Math.abs(l.x - boss.bx) < size() * 0.42;
 }
 
+// The piston rod picture, end to end, from (x0, y0) to (x1, y1).
+function rod(x0, y0, x1, y1, w, slide = 0) {
+  const L = Math.hypot(x1 - x0, y1 - y0), img = W10.rod; if (L < 2 || !img.naturalWidth) return;
+  const k = w / 72, tw = img.naturalWidth * k, th = img.naturalHeight * k;
+  c.save(); c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2); c.beginPath(); c.rect(-tw / 2, 0, tw, L); c.clip();
+  for (let q = (slide % th) - th; q < L; q += th) c.drawImage(img, -tw / 2, q, tw, th + 1);
+  c.restore();
+}
+// A danger area: bright at its edges, clear in the middle, soft all round.
+function danger(x, y, w, h, a, across = true) {
+  const g = across ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(0, y, 0, y + h); for (const [at, u] of [[0, 0], [0.14, 1], [0.5, 0.35], [0.86, 1], [1, 0]]) g.addColorStop(at, `rgba(${RED}, ${a * u})`);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x, y, w, h); c.restore();
+}
+
 export function drawBorer(boss) {
   const S = size(), W = canvas.width, H = canvas.height, b = boss.bodies[0], now = performance.now() / 1000, open = boss.openFor > 0, top = boss.cy + S * 0.3;
   // Slag: a warning glow first, then molten rock pouring down the lane.
@@ -128,7 +142,7 @@ export function drawBorer(boss) {
     const g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, `rgba(90, 14, 0, ${0.75 * h})`); g.addColorStop(0.5, `rgba(255, ${hot ? 120 : 70}, 20, ${(hot ? 0.75 : 0.3) * h})`); g.addColorStop(1, `rgba(90, 14, 0, ${0.75 * h})`); c.fillStyle = g; c.fillRect(x - w / 2, top, w, H);
     if (hot) for (let y = top - 300 + (now * 420) % 250; y < H + 200; y += 250) picture(W10.flow, x, y, w * 1.25, 0.25, 0.95);
     c.restore();
-    if (!hot) { c.save(); c.setLineDash([16, 14]); c.lineWidth = 5; c.strokeStyle = `rgba(${RED}, ${0.5 + 0.5 * Math.sin(now * 16)})`; c.strokeRect(x - w / 2, top, w, H - top + 20); c.restore(); }
+    if (!hot) danger(x - w / 2, top, w, H - top + 20, 0.45 + 0.35 * Math.sin(now * 16));
   });
   if (boss.phase === 3 && boss.stage === 'shift') { const x = laneX(boss.lane); c.save(); c.strokeStyle = 'rgba(150, 220, 255, 0.7)'; c.lineWidth = 5; c.strokeRect(x - laneW() / 2 + 8, top, laneW() - 16, H); c.restore(); }
   // The fault to lure it onto (covered while the rams are in play).
@@ -140,7 +154,7 @@ export function drawBorer(boss) {
   // The punch mark.
   if (boss.punch !== null && (boss.stage === 'track' || boss.stage === 'lock')) {
     const locked = boss.stage === 'lock', rgb = locked ? RED : COPPER, y = locked ? faultY() : G.targetY, k = boss.t / (locked ? LOCK : TRACK);
-    if (locked) { c.save(); c.fillStyle = `rgba(${RED}, ${0.12 + 0.18 * k})`; c.fillRect(boss.punch - 58, top, 116, H - top); c.restore(); }
+    if (locked) { danger(boss.punch - 66, top, 132, H - top, 0.3 + 0.35 * Math.min(1, k)); }
     dotted(boss.punch, top, boss.punch, H, rgb, locked ? 1 : 0.6);
     c.save(); c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 6; const r = locked ? 58 : 100 - 42 * k; c.beginPath(); c.arc(boss.punch, y, r, 0, tau); c.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; c.beginPath(); c.moveTo(boss.punch + Math.cos(a) * (r - 14), y + Math.sin(a) * (r - 14)); c.lineTo(boss.punch + Math.cos(a) * (r + 16), y + Math.sin(a) * (r + 16)); c.stroke(); } c.restore();
   }
@@ -149,8 +163,8 @@ export function drawBorer(boss) {
     const L = W / 2 - field() / 2, R = W / 2 + field() / 2, y = boss.ramY;
     for (const i of [0, 1]) {
       const side = i ? -1 : 1, edge = i ? R : L, len = ramReach(boss, i), x = edge + side * len, full = field() / 2 - shipSize().w * 1.04;
-      if (boss.t < 1.3 + i * 0.5 && boss.snapped !== i) { const a = 0.5 + 0.5 * Math.sin(boss.t * 14); c.save(); c.fillStyle = `rgba(${RED}, ${0.12 + 0.14 * a})`; c.fillRect(Math.min(edge, edge + side * full), y - 64, full, 128); c.strokeStyle = `rgba(${RED}, ${a})`; c.lineWidth = 4; c.setLineDash([14, 12]); c.strokeRect(Math.min(edge, edge + side * full), y - 64, full, 128); c.restore(); }
-      if (len > 4) { c.save(); c.fillStyle = '#2a2321'; c.fillRect(Math.min(edge - side * 60, x - side * 40), y - 34, Math.abs(x - side * 40 - edge + side * 60), 68); c.fillStyle = `rgba(${COPPER}, 0.85)`; c.fillRect(Math.min(edge - side * 60, x - side * 40), y - 6, Math.abs(x - side * 40 - edge + side * 60), 12); c.translate(x - side * 118, y); c.rotate(side > 0 ? -Math.PI / 2 : Math.PI / 2); c.drawImage(W10.ram, -190, -190, 380, 380); c.restore(); }
+      if (boss.t < 1.3 + i * 0.5 && boss.snapped !== i) { const a = 0.5 + 0.5 * Math.sin(boss.t * 14); danger(Math.min(edge, edge + side * full), y - 70, full, 140, 0.3 + 0.4 * a, false); }
+      if (len > 4) { rod(x - side * 40, y, edge - side * 60, y, 68); c.save(); c.translate(x - side * 118, y); c.rotate(side > 0 ? -Math.PI / 2 : Math.PI / 2); c.drawImage(W10.ram, -190, -190, 380, 380); c.restore(); }
       if (boss.snapped < 0 && boss.t < 5.2) {
         const [sx, sy] = stopAt(i), q = boss.stops[i]; glow(sx, sy, 80, HOT, 0.45 + 0.25 * Math.sin(now * 8)); picture(W10.collar, sx, sy, 150, now * 0.6);
         c.save(); c.lineWidth = 7; c.strokeStyle = `rgb(${HOT})`; c.beginPath(); c.arc(sx, sy, 52, -Math.PI / 2, -Math.PI / 2 + tau * q.hits / STOP); c.stroke(); c.restore();
@@ -159,7 +173,7 @@ export function drawBorer(boss) {
   }
   // The drill on its shaft, slamming down the locked lane.
   if (boss.drill > 0.01) {
-    const y = top + (floor() - top) * boss.drill, x = boss.punch; c.save(); c.fillStyle = '#322825'; c.fillRect(x - 30, top - 60, 60, y - top + 10); c.fillStyle = `rgba(${COPPER}, 0.9)`; for (let q = top - 60 + (now * 600) % 46; q < y - 60; q += 46) c.fillRect(x - 30, q, 60, 10); c.restore();
+    const y = top + (floor() - top) * boss.drill, x = boss.punch; rod(x, top - 60, x, y - 50, 60, now * 600);
     picture(W10.drill, x + Math.sin(now * 90) * 3, y - 60, 330);
   }
   const shake = boss.stage === 'lock' || boss.stage === 'strike' ? Math.sin(now * 80) * 3 : 0;

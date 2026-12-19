@@ -1,31 +1,32 @@
-import { packLevel,lockLoadout,farBosses} from './progress.js?v=202612200600'
+import { loadLevelArt } from './packart.js?v=202612200700';
+import { packLevel,lockLoadout,farBosses} from './progress.js?v=202612200700'
 import {openHangar,offerGuide} from './hangar.js'
 import {placeGalaxy} from './galleryBadge.js'
-import {useAbility} from './weapons.js?v=202612200600'
+import {useAbility} from './weapons.js?v=202612200700'
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612200600';
-import { fireInterval } from './ship.js?v=202612200600';
-import { MODE, rushLevels } from './mode.js?v=202612200600';
-import { endlessPool } from './runs.js?v=202612200600';
-import { openModes } from './modes.js?v=202612200600';
-import { pauseKey, pauseTap } from './pause.js?v=202612200600';
-import { openGallery } from './galleryOverlay.js?v=202612200600';
-import { openPitch } from './pitch.js?v=202612200600';
-import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200600';
-import { G } from './state.js?v=202612200600';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200600';
-import { stopTitleMusic } from './audio.js?v=202612200600';
-import { gameLoop } from './gameLoop.js?v=202612200600';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612200600';
-import { fireVictoryLaser } from './screens.js?v=202612200600';
-import { savedWorld, routeWorld } from './progress.js?v=202612200600';
-import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200600';
-import { firstLevelOfWorld } from './levels/index.js?v=202612200600';
-import { showLevelBanner } from './levels.js?v=202612200600';
-import { initialsKey } from './scoreboard.js?v=202612200600';
-import { fireWeapon } from './weapons.js?v=202612200600';
-import { loadTrack } from './levels/music.js?v=202612200600';
-import { burstMenu } from './titleScreen.js?v=202612200600';
+import { testLevel } from './edition.js?v=202612200700';
+import { fireInterval } from './ship.js?v=202612200700';
+import { MODE, rushLevels } from './mode.js?v=202612200700';
+import { endlessPool } from './runs.js?v=202612200700';
+import { openModes } from './modes.js?v=202612200700';
+import { pauseKey, pauseTap } from './pause.js?v=202612200700';
+import { openGallery } from './galleryOverlay.js?v=202612200700';
+import { openPitch } from './pitch.js?v=202612200700';
+import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200700';
+import { stopTitleMusic } from './audio.js?v=202612200700';
+import { gameLoop } from './gameLoop.js?v=202612200700';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612200700';
+import { fireVictoryLaser } from './screens.js?v=202612200700';
+import { savedWorld, routeWorld } from './progress.js?v=202612200700';
+import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200700';
+import { firstLevelOfWorld } from './levels/index.js?v=202612200700';
+import { showLevelBanner } from './levels.js?v=202612200700';
+import { initialsKey } from './scoreboard.js?v=202612200700';
+import { fireWeapon } from './weapons.js?v=202612200700';
+import { loadTrack } from './levels/music.js?v=202612200700';
+import { burstMenu } from './titleScreen.js?v=202612200700';
 
 // ===========================
 // Event Handlers
@@ -213,8 +214,8 @@ export async function startGame() {
   // The first board's photo and whole music track arrive before it starts
   // (never more than 8 s), so the music can't run out partway.
   await Promise.race([
-    Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levelAt(first).music)]),
-    new Promise((resolve) => setTimeout(resolve, 8000)),
+    Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levelAt(first).music), loadLevelArt(first, levelAt(first))]),
+    new Promise((resolve) => setTimeout(resolve, first > 30 ? 14000 : 8000)),
   ]);
   stopTitleMusic();
   switchLevelMusic(first);

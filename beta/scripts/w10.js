@@ -12,23 +12,24 @@
 //     Hitting one starts the same countdown early. They never set each other off.
 // Rivet (Mark X): a charge on the next solid hit. One second later the armor
 // there is gone for four seconds (or, on bare targets, hits land harder).
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { powerupImages } from './art.js?v=202612200600';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200600';
-import { hurtRocket } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { addPieces, chevron, crashInto, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612200600';
-import { covered, glow9 as glow, picture } from './w9.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { powerupImages } from './art.js?v=202612200700';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
+import { hurtRocket } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { addPieces, chevron, crashInto, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612200700';
+import { covered, glow9 as glow, picture } from './w9.js?v=202612200700';
 
 const dir = '/space-game/beta/artwork/w10/', tau = Math.PI * 2;
 export const COPPER = '255, 148, 87', HOT = '255, 190, 90', RED = '255, 70, 50';
-const load = (name) => { const img = new Image(); img.src = `${dir}${name}.webp`; return img; };
+const load = (name) => packImage(10, `${dir}${name}.webp`);
 export const W10 = Object.fromEntries(Object.entries({ tunnelL: 'w10-tunnel-l', tunnelR: 'w10-tunnel-r', plug: 'w10-plug', brace: 'w10-brace', crushL: 'w10-crusher-l', crushR: 'w10-crusher-r', mite: 'w10-drill-mite', cart: 'w10-blast-cart', ring: 'w10-blast-radius',
-  core: 'w10-survey-core', lump: 'w10-slag-lump', tip: 'w10-carbide-tip', sample: 'w10-mantle-sample', collar: 'w10-collar', drill: 'w10-drill', ram: 'w10-ram', seam: 'w10-fault-line', flow: 'w10-slag-flow', boss: 'boss-10' }).map(([k, f]) => [k, load(f)]));
+  rod: 'w10-piston-rod', core: 'w10-survey-core', lump: 'w10-slag-lump', tip: 'w10-carbide-tip', sample: 'w10-mantle-sample', collar: 'w10-collar', drill: 'w10-drill', ram: 'w10-ram', seam: 'w10-fault-line', flow: 'w10-slag-flow', boss: 'boss-10' }).map(([k, f]) => [k, load(f)]));
 powerupImages.tip = W10.tip;
 addPieces(dir, { tunnelL: 'w10-tunnel-l.png', tunnelR: 'w10-tunnel-r.png', plug: 'w10-plug.png', brace: 'w10-brace.png', crushL: 'w10-crusher-l.png', crushR: 'w10-crusher-r.png' }, W10);
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);

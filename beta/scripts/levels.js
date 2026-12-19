@@ -1,30 +1,31 @@
-import {MARK_NAMES} from './ship.js?v=202612200600'
+import { loadLevelArt } from './packart.js?v=202612200700';
+import {MARK_NAMES} from './ship.js?v=202612200700'
 import {beginMission} from './missions.js'
-import {beginW7} from './w7.js?v=202612200600'
-import {beginW10} from './w10.js?v=202612200600'
-import {beginW11} from './w11.js?v=202612200600'
-import {beginW12} from './w12.js?v=202612200600'
-import {beginW9} from './w9.js?v=202612200600'
-import {beginW8} from './w8.js?v=202612200600'
+import {beginW7} from './w7.js?v=202612200700'
+import {beginW10} from './w10.js?v=202612200700'
+import {beginW11} from './w11.js?v=202612200700'
+import {beginW12} from './w12.js?v=202612200700'
+import {beginW9} from './w9.js?v=202612200700'
+import {beginW8} from './w8.js?v=202612200700'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200600';
-import { G } from './state.js?v=202612200600';
-import { preloadVictorySky } from './screens.js?v=202612200600';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200600';
-import { prepareNear } from './nearEarth.js?v=202612200600';
-import { spawnBossAsteroid } from './boss.js?v=202612200600';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200600';
-import { showLevelText } from './hud.js?v=202612200600';
-import { backgroundImage } from './images.js?v=202612200600';
-import { endlessSky } from './skies.js?v=202612200600';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200600';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200600';
-import { resetHazards } from './hazards.js?v=202612200600';
-import { resetPowerups } from './powerups.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200600';
-import { MODE, WAVE_SECONDS, rushAt, rushName } from './mode.js?v=202612200600';
-import { savePackLevel, saveLevelReached } from './progress.js?v=202612200600';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { preloadVictorySky } from './screens.js?v=202612200700';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200700';
+import { prepareNear } from './nearEarth.js?v=202612200700';
+import { spawnBossAsteroid } from './boss.js?v=202612200700';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200700';
+import { showLevelText } from './hud.js?v=202612200700';
+import { backgroundImage } from './images.js?v=202612200700';
+import { endlessSky } from './skies.js?v=202612200700';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200700';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200700';
+import { resetHazards } from './hazards.js?v=202612200700';
+import { resetPowerups } from './powerups.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200700';
+import { MODE, WAVE_SECONDS, rushAt, rushName } from './mode.js?v=202612200700';
+import { savePackLevel, saveLevelReached } from './progress.js?v=202612200700';
 
 // ===========================
 // Level Loading Function
@@ -87,6 +88,10 @@ export async function loadLevel(level) {
       new Promise((resolve) => setTimeout(resolve, 5000)),
     ]);
   }
+  // And its pictures (usually here already), so nothing shows up as an empty outline.
+  await Promise.race([loadLevelArt(level, settings), new Promise((resolve) => setTimeout(resolve, 10000))]);
+  if (G.currentLevel !== level) return;
+  const after = levelAt(level + 1); if (after) setTimeout(() => { if (G.currentLevel === level) loadLevelArt(level + 1, after); }, 3000);
   G.spawnHoldUntil = performance.now() + 1500; // A clear moment before things start falling.
   // Coming from the level before (not a boss board, not the first level of
   // a game): the level-up chime, along with the banner. The music keeps

@@ -7,13 +7,13 @@
 //   Phase 3, Launch Queue: tugs light up in two of three bays, then launch.
 //     Take the empty one, fly up inside the frame and finish the cab.
 // Each phase has its own share of the health bar, so none can be skipped.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { hurtRocket } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { drawRig, rigReady } from './w8rig.js?v=202612200600';
-import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200600';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { hurtRocket } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { drawRig, rigReady } from './w8rig.js?v=202612200700';
+import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200700';
 
 const GOLD = '255, 212, 113', RED = '255, 80, 80', tau = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
@@ -129,7 +129,12 @@ export function drawDockmaster(boss) {
   if ((boss.phase === 1 && boss.stage === 'warn') || boss.stage === 'queue') {
     const k = boss.t / (boss.phase === 1 ? 1.5 : 1.6), tick = 0.35 + 0.65 * Math.abs(Math.sin(k * tau));
     blocked(boss).forEach((x) => {
-      c.save(); c.globalAlpha = 0.16 + 0.2 * k; c.fillStyle = 'rgb(255, 120, 40)'; c.fillRect(x - W / 6 + 10, jawTop() - 20, W / 3 - 20, H); c.restore();
+      // (Soft at the edges and never solid, however long the wait.)
+      const a = 0.1 + 0.16 * Math.min(1, k), half = W / 6 - 10, g = c.createLinearGradient(x - half, 0, x + half, 0); for (const [at, u] of [[0, 0], [0.18, 1], [0.5, 0.45], [0.82, 1], [1, 0]]) g.addColorStop(at, `rgba(255, 120, 40, ${a * u})`);
+      c.save(); c.fillStyle = g; c.fillRect(x - half, jawTop() - 20, half * 2, H);
+      const im = W8.lane, lw = 92, lh = lw * 1024 / 222; c.beginPath(); c.rect(x - half - lw, jawTop() - 20, (half + lw) * 2, H); c.clip(); c.globalAlpha = 0.45 + 0.55 * tick;   // Hazard lights down both sides, running the way the claw will.
+      if (im.naturalWidth) for (const e of [-1, 1]) for (let y = jawTop() - 20 - lh + ((now * 260) % lh); y < H; y += lh) c.drawImage(im, x + e * (half - 14) - lw / 2, y, lw, lh + 1);
+      c.restore();
       for (let y = jawTop() + 20; y < H - 150; y += 120) chevron(x, y + ((now * 160) % 120), 74, Math.PI, tick * 0.85);
       if (boss.stage === 'queue') { c.save(); c.globalAlpha = 0.35 + 0.5 * k; c.translate(x, jawTop() - 60); c.rotate(Math.PI); c.drawImage(W8.tug, -78, -78, 156, 156); c.restore(); }
     });

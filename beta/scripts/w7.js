@@ -15,18 +15,19 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { powerupImages, shipImages } from './art.js?v=202612200600';
-import { saveArtifact } from './progress.js?v=202612200600';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { powerupImages, shipImages } from './art.js?v=202612200700';
+import { saveArtifact } from './progress.js?v=202612200700';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612200700';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';
 const ALLY = '120, 255, 150';   // Friendly things (the survey probe) glow green, like the ship's own HUD, never mint.
-const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w7/${name}.webp`; return img; };
+const load = (name) => packImage(7, `/space-game/beta/artwork/w7/${name}.webp`);
 export const W7 = {
   kite: load('w7-kite'), veil: load('w7-veil'), vent: load('w7-vapor-vent'), cone: load('w7-scan-cone'),
   prism: load('w7-prism'), probe: load('w7-false-lens'),

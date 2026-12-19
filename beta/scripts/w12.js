@@ -8,20 +8,21 @@
 //     one step; it locks until you leave its lane. An Echo Key shows the way.
 //   Loop (Mark XII): records two seconds of your shots, then plays them back
 //     twice from where they were fired. Echoes turn no mirrors and charge nothing.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { powerupImages } from './art.js?v=202612200600';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200600';
-import { fireEnemyShot } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { dotted } from './w8.js?v=202612200600';
-import { glow9 as glow, picture } from './w9.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { powerupImages } from './art.js?v=202612200700';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
+import { fireEnemyShot } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { dotted } from './w8.js?v=202612200700';
+import { glow9 as glow, picture } from './w9.js?v=202612200700';
 
 const tau = Math.PI * 2;
-const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w12/${name}.webp`; return img; };
+const load = (name) => packImage(12, `/space-game/beta/artwork/w12/${name}.webp`);
 export const SIGNAL = '131, 180, 255', GOLD = '255, 214, 120', RED = '255, 80, 90', GREEN = '130, 255, 180';
 export const W12 = Object.fromEntries(Object.entries({ circle: 'w12-socket-circle', bar: 'w12-socket-bar', triangle: 'w12-socket-triangle', jam: 'w12-jammer', mimic: 'w12-mimic', mirror: 'w12-mirror', key: 'w12-echo-key',
   signal: 'w12-first-signal', petal: 'w12-petal', fork: 'w12-fork', dish: 'w12-receiver', gap: 'w12-link-gap', ring: 'w12-preview-ring', boss: 'boss-12' }).map(([k, f]) => [k, load(f)]));

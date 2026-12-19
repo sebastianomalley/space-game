@@ -12,23 +12,24 @@
 //   Interceptor (Mark XI): for six seconds a drone stops the next three shots
 //     or raiders that come close.
 // Dust is always drawn behind enemies, shots and the ship.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { levelConfig } from './levels/index.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { powerupImages, shipImages } from './art.js?v=202612200600';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200600';
-import { fireEnemyShot } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { dotted } from './w8.js?v=202612200600';
-import { aimX, glow9 as glow, picture } from './w9.js?v=202612200600';
+import { packImage } from './packart.js?v=202612200700';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { levelConfig } from './levels/index.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { powerupImages, shipImages } from './art.js?v=202612200700';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
+import { fireEnemyShot } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { dotted } from './w8.js?v=202612200700';
+import { aimX, glow9 as glow, picture } from './w9.js?v=202612200700';
 
 const tau = Math.PI * 2;
-const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w11/${name}.webp`; return img; };
+const load = (name) => packImage(11, `/space-game/beta/artwork/w11/${name}.webp`);
 export const CORAL = '255, 138, 118', BLUE = '120, 205, 255', RED = '255, 80, 70', DUST = '196, 96, 58';
 export const W11 = Object.fromEntries(Object.entries({ skim: 'w11-skimmer', burrow: 'w11-burrower', dome: 'w11-dome', rover: 'w11-convoy', mortar: 'w11-mortar', wall: 'w11-dust-wall', filter: 'w11-filter',
-  prism: 'w11-dusk-prism', leg: 'w11-leg', tower: 'w11-tower', launcher: 'w11-launcher', arch: 'w11-arch', ring: 'w11-service-ring', boss: 'boss-11' }).map(([k, f]) => [k, load(f)]));
+  prism: 'w11-dusk-prism', mound: 'w11-burrow-mound', crater: 'w11-foot-crater', leg: 'w11-leg', tower: 'w11-tower', launcher: 'w11-launcher', arch: 'w11-arch', ring: 'w11-service-ring', boss: 'boss-11' }).map(([k, f]) => [k, load(f)]));
 powerupImages.filter = W11.filter;
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const cfg = () => levelConfig(G.currentLevel), hull = () => shipSize().w;
@@ -93,20 +94,27 @@ export function updateW11Object(a, dt) {
     else { const v = 3.1 + Math.min(1.2, m.t / 40); a.y += v * dt; a.x += clamp(tx - a.x, -2.4, 2.4) * dt; a.rotation = Math.sin(a.t * 16) * 0.08; if (a.dome && a.y > a.dome.y - 70) { hitDome(m, a.dome); a.isDestroyed = true; m.gone = (m.gone || 0) + 1; } }
   }
 }
+// The Skimmer's own outline as a soft shadow on the ground.
+let cast = null;
+function castShadow(x, y, w, a) {
+  const img = W11.skim; if (!cast) { if (!img.naturalWidth) return; cast = document.createElement('canvas'); cast.width = 200; cast.height = 200; const g = cast.getContext('2d'); g.shadowColor = 'rgba(10, 2, 6, 1)'; g.shadowBlur = 14; g.shadowOffsetX = 400; g.drawImage(img, 30 - 400, 30, 140, 140); }
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(Math.PI); c.drawImage(cast, -w, -w * 0.72, w * 2, w * 1.44); c.restore();
+}
 const shade = (x, y, w, a) => { c.save(); c.globalAlpha = a; c.fillStyle = '#12060a'; c.beginPath(); c.ellipse(x, y, w, w * 0.34, 0, 0, tau); c.fill(); c.restore(); };
 export function drawW11Object(a) {
   if (a.kind === 'skim') {
     if (a.stage === 'high') {                                // Two shadows, closing. They meet as it dives.
       const k = Math.min(1, a.t / HIGH), gap = 150 * (1 - ease(k)), y = a.y + 210 - 60 * k;
-      for (const q of [-1, 1]) { shade(a.x + q * gap, y, 58, 0.75); c.save(); c.strokeStyle = `rgba(${k > 0.7 ? RED : CORAL}, ${0.5 + 0.4 * k})`; c.lineWidth = 4; c.beginPath(); c.ellipse(a.x + q * gap, y, 62, 22, 0, 0, tau); c.stroke(); c.restore(); }
+      for (const q of [-1, 1]) { glow(a.x + q * gap, y, 84, k > 0.7 ? RED : CORAL, 0.14 + 0.26 * k); castShadow(a.x + q * gap, y, 86, 0.85); }
       picture(W11.skim, a.x, a.y, a.size * 1.12, Math.PI + a.rotation, 0.6);
       return;
     }
     glow(a.x, a.y, 92, RED, 0.5); picture(W11.skim, a.x, a.y, a.size, Math.PI + a.rotation);
   } else {
     if (a.trail && a.stage === 'dig') {                      // The wake: a furrow of dust, widest at its head.
-      c.save(); c.lineCap = 'round'; a.trail.forEach(([x, y], i) => { const k = i / a.trail.length; if (i % 2) return; c.globalAlpha = 0.12 + 0.5 * k; c.fillStyle = `rgb(${DUST})`; c.beginPath(); c.arc(x + Math.sin(i * 7.3) * 10, y, 8 + 26 * k, 0, tau); c.fill(); });
-      c.globalAlpha = 1; c.strokeStyle = `rgba(${RED}, 0.9)`; c.lineWidth = 5; c.beginPath(); c.arc(a.x, a.y, 40 + 5 * Math.sin(a.t * 12), 0, tau); c.stroke(); c.restore();
+      const z = 290 + 8 * Math.sin(a.t * 13), sway = Math.cos(Math.min(1, a.t / DIG) * 7) * 0.2;   // Something tunneling: its mound, dust trailing behind.
+      glow(a.x, a.y, 92, RED, 0.35 + 0.2 * Math.sin(a.t * 12));
+      c.save(); c.translate(a.x + Math.sin(a.t * 40) * 1.5, a.y); c.rotate(-sway); if (W11.mound.naturalWidth) c.drawImage(W11.mound, -z / 2, -z * 0.84, z, z); c.restore();
       return;
     }
     const up = a.stage === 'rise' ? Math.min(1, a.t / 0.45) : 1;

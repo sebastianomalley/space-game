@@ -18,7 +18,7 @@
 // ?debug&full&level=27&sky=alt-27 (Star Eater) and
 // ?debug&full&level=10&sky=10 (Cometfall) start on that sky, with a MOTION
 // button (or the M key) to compare the moving and still versions.
-import { G } from './state.js?v=202612200600';
+import { G } from './state.js?v=202612200700';
 
 const q = new URLSearchParams(location.search);
 export const testSky = q.has('debug') && q.get('sky') ? (/^\d+$/.test(q.get('sky')) ? +q.get('sky') : q.get('sky')) : null;

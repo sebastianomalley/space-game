@@ -7,15 +7,15 @@
 //   Phase 3, Siege: a line points at one dome and a mortar shell falls. Shoot
 //     two shells down and the walker kneels. Keep a dome lit.
 // Each phase has its own share of the health bar.
-import { G } from './state.js?v=202612200600';
-import { canvas, ctx as c } from './canvas.js?v=202612200600';
-import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200600';
-import { createExplosion } from './effects.js?v=202612200600';
-import { chime } from './sfx.js?v=202612200600';
-import { shipSize } from './ship.js?v=202612200600';
-import { dotted } from './w8.js?v=202612200600';
-import { glow9 as glow, picture } from './w9.js?v=202612200600';
-import { BLUE, CORAL, DUST, RED, W11, drawDomes, hitDome, litDomes, pop11 } from './w11.js?v=202612200600';
+import { G } from './state.js?v=202612200700';
+import { canvas, ctx as c } from './canvas.js?v=202612200700';
+import { hurtRocket, fireEnemyShot } from './asteroids.js?v=202612200700';
+import { createExplosion } from './effects.js?v=202612200700';
+import { chime } from './sfx.js?v=202612200700';
+import { shipSize } from './ship.js?v=202612200700';
+import { dotted } from './w8.js?v=202612200700';
+import { glow9 as glow, picture } from './w9.js?v=202612200700';
+import { BLUE, CORAL, DUST, RED, W11, drawDomes, hitDome, litDomes, pop11 } from './w11.js?v=202612200700';
 
 const tau = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const PART = [0.32, 0.64], FOOT = 98, STEP = 1.25, SHELL_HP = 5;
@@ -107,8 +107,9 @@ export function drawWalker(boss) {
   // Footprints: shadows tightening, then the leg itself.
   for (const q of boss.marks) {
     const k = clamp(boss.t / STEP, 0, 1), r = FOOT * (2.1 - 1.1 * ease(k)), land = boss.down ? 1 : 0;
-    c.save(); c.globalAlpha = 0.35 + 0.45 * k; c.fillStyle = '#160508'; c.beginPath(); c.ellipse(q.x, q.y, r, r / 1.2, 0, 0, tau); c.fill();
-    c.globalAlpha = 1; c.strokeStyle = `rgba(${k > 0.65 ? RED : CORAL}, ${0.55 + 0.45 * k})`; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y, r, r / 1.2, 0, 0, tau); c.stroke(); c.setLineDash([14, 12]); c.lineWidth = 3; c.beginPath(); c.ellipse(q.x, q.y, FOOT, FOOT / 1.2, 0, 0, tau); c.stroke(); c.restore();
+    glow(q.x, q.y, r * 1.3, k > 0.65 ? RED : CORAL, 0.3 + 0.4 * k);
+    // The crater, faint and wide at first, closing to the size of the foot.
+    const z = r * 2.42 * (land ? 1.06 : 1); c.save(); c.translate(q.x, q.y); c.scale(1, 1 / 1.2); c.rotate(q.x); c.globalAlpha = land ? 1 : 0.25 + 0.6 * ease(k); if (W11.crater.naturalWidth) c.drawImage(W11.crater, -z / 2, -z / 2, z, z); c.restore();
     const fall = land ? 0 : (1 - clamp((boss.t - STEP + 0.22) / 0.22, 0, 1)) * H * 0.7; if (boss.t > STEP - 0.22) picture(W11.leg, q.x, q.y - 120 - fall, 360, 0, 1);
   }
   // Curtains: dust with one lit way through.
@@ -117,7 +118,7 @@ export function drawWalker(boss) {
     if (q.wait > 0.9) continue; const warn = q.wait > 0, y = q.y, z = half * 2 / 0.46;
     if (!warn) {
       c.save(); const g = c.createLinearGradient(0, y - 90, 0, y + 70); g.addColorStop(0, `rgba(${DUST}, 0)`); g.addColorStop(0.6, `rgba(${DUST}, 0.95)`); g.addColorStop(1, `rgba(${DUST}, 0)`); c.fillStyle = g; c.fillRect(0, y - 90, q.x - half, 160); c.fillRect(q.x + half, y - 90, W, 160);
-      c.fillStyle = `rgba(255, 170, 110, 0.5)`; for (let i = 0; i < 22; i++) { const x = (i * 97 + now * 240) % W; if (Math.abs(x - q.x) > half) { c.beginPath(); c.arc(x, y + Math.sin(i * 5 + now * 8) * 30, 5 + (i % 4) * 3, 0, tau); c.fill(); } } c.restore();
+      c.restore(); for (const e of [-1, 1]) for (let x = q.x + e * (half + 70); x > -90 && x < W + 90; x += e * 150) picture(W11.wall, x, y - 10 + Math.sin(now * 5 + x) * 8, 180, 0, 0.95);
     }
     glow(q.x, y, half * 1.3, BLUE, warn ? 0.35 + 0.3 * Math.sin(now * 16) : 0.4); picture(W11.arch, q.x, y, z, 0, warn ? 0.65 : 1);
     if (warn) dotted(q.x, y + 60, q.x, H - 180, BLUE, 0.6);
