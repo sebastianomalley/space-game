@@ -2,19 +2,20 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612192100';
-import { canvas, ctx } from './canvas.js?v=202612192100';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612192100';
-import { createExplosion } from './effects.js?v=202612192100';
-import { damageBoss } from './boss.js?v=202612192100';
-import { spawnShards } from './asteroids.js?v=202612192100';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612192100';
-import { POINTS, addScore } from './progress.js?v=202612192100';
-import { maybeDrop } from './powerups.js?v=202612192100';
-import { explodeMine } from './hazards.js?v=202612192100';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612192100';
-import { w9Down } from './w9.js?v=202612192100';
-import { w7Burst } from './w7.js?v=202612192100';
+import { G } from './state.js?v=202612192200';
+import { canvas, ctx } from './canvas.js?v=202612192200';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612192200';
+import { createExplosion } from './effects.js?v=202612192200';
+import { damageBoss } from './boss.js?v=202612192200';
+import { spawnShards } from './asteroids.js?v=202612192200';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612192200';
+import { POINTS, addScore } from './progress.js?v=202612192200';
+import { maybeDrop } from './powerups.js?v=202612192200';
+import { explodeMine } from './hazards.js?v=202612192200';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612192200';
+import { rivetHit } from './w10.js?v=202612192200';
+import { w9Down } from './w9.js?v=202612192200';
+import { w7Burst } from './w7.js?v=202612192200';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -24,15 +25,18 @@ import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawF
  * Fire the player's weapon (laser).
  */
 export function useAbility(x,y){
- if(G.mission?.world===5)return false
+ if(G.mission?.world===5||briefingUp())return false
  return activate(()=>release(laserSpeed,LASER_DAMAGE[shipMark()],checkLaserHit),x,y)
 }
+const briefingUp = () => { const b = G.mission || G.packBrief; return G.briefing || !!(b && b.brief && G.levelTextDisplayTime > 0 && G.levelText === b.mission); };
 export function fireWeapon() {
   if(G.mission?.world===5)return
   // Prevent firing if the game is over, the victory screen is active, or the title screen is being displayed.
   if (G.wreck || G.gameOverFlag || !G.gameStarted || G.isGameOver) {
     return;
   }
+  // Hold fire while a mission briefing is up, until its words have faded.
+  if (briefingUp()) return;
   // Hold fire through the boss celebration and the between-world screens.
   if (G.celebration || G.storyActive || (G.levelAdvancing && !G.bossAsteroid)) return;
   if (G.bossAsteroid && G.bossAsteroid.isDestroyed) return;
@@ -90,6 +94,7 @@ export function updateLasers(deltaTime) {
     G.asteroids.forEach((asteroid) => {
       if (hit || asteroid.isDestroyed || laser.hitSet?.has(asteroid)) return;
       if (checkLaserHit(laser, asteroid)) {
+        if (G.rivet === 'ready') rivetHit(asteroid);   // Auger: the charge is planted here.
         // Flame Shot goes on through, leaving the target burning.
         if (laser.flame) { laser.hitSet.add(asteroid); asteroid.burn = 2; return; }
         if (laser.rocket) rocketBlast(laser);

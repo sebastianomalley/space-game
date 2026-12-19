@@ -1,22 +1,22 @@
 // Starts the game: loads images and sounds, sets up the screen and controls,
 // and runs the title screen until the player presses space.
-import './cloudsave.js?v=202612192100';   // iCloud saving in the app (first, so a restore happens before anything else).
-import { G } from './state.js?v=202612192100';
-import { MODE } from './mode.js?v=202612192100';
-import { canvas, resizeCanvas } from './canvas.js?v=202612192100';
-import { numStars } from './config.js?v=202612192100';
-import { levels } from './levels/index.js?v=202612192100';
-import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612192100';
-import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612192100';
-import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612192100';
-import { unlockTitleMusic } from './audio.js?v=202612192100';
-import { animate } from './titleScreen.js?v=202612192100';
-import { startNews } from './news.js?v=202612192100';
-import { startGameCenter } from './gamecenter.js?v=202612192100';
-import { drawTargetNormal } from './player.js?v=202612192100';
-import { handleKeyDown, handleKeyUp } from './input.js?v=202612192100';
-import { setupTouch } from './touch.js?v=202612192100';
-import { openLevelSelect } from './levelSelect.js?v=202612192100';
+import './cloudsave.js?v=202612192200';   // iCloud saving in the app (first, so a restore happens before anything else).
+import { G } from './state.js?v=202612192200';
+import { MODE } from './mode.js?v=202612192200';
+import { canvas, resizeCanvas } from './canvas.js?v=202612192200';
+import { numStars } from './config.js?v=202612192200';
+import { levels } from './levels/index.js?v=202612192200';
+import { satelliteImage, asteroidImages, targetImage, titleBackgroundImage } from './images.js?v=202612192200';
+import { loadImage, checkAllImagesLoaded } from './assets.js?v=202612192200';
+import { resolveBackground, levelBackgroundDate, fetchImage} from './backgrounds.js?v=202612192200';
+import { unlockTitleMusic } from './audio.js?v=202612192200';
+import { animate } from './titleScreen.js?v=202612192200';
+import { startNews } from './news.js?v=202612192200';
+import { startGameCenter } from './gamecenter.js?v=202612192200';
+import { drawTargetNormal } from './player.js?v=202612192200';
+import { handleKeyDown, handleKeyUp } from './input.js?v=202612192200';
+import { setupTouch } from './touch.js?v=202612192200';
+import { openLevelSelect } from './levelSelect.js?v=202612192200';
 
 // Quiet the step-by-step debug messages (they slow phones down).
 // The arcade font for scores and prompts (Press Start 2P, SIL Open Font License).
@@ -53,7 +53,7 @@ window.addEventListener('load', async function () {
   if (params.has('debug') && params.has('victory')) {
     resizeCanvas();
     window.addEventListener('resize',resizeCanvas);
-    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612192100');
+    const {displayVictoryScreen,preloadVictorySky} = await import('./screens.js?v=202612192200');
     const poster = preloadVictorySky();
     const {paintEarth}=await import('./homecoming.js?v=45');
     const startGlide=performance.now();
@@ -136,13 +136,13 @@ window.addEventListener('load', async function () {
     let then = '';
     try { then = sessionStorage.getItem('starhalt-then') || ''; sessionStorage.removeItem('starhalt-then'); } catch (e) { /* fine */ }
     if (then.startsWith('levels')) openLevelSelect(parseInt(then.split(':')[1], 10) || 0);
-    if (then === 'rush') import('./input.js?v=202612192100').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
+    if (then === 'rush') import('./input.js?v=202612192200').then(({ chooseMenu }) => chooseMenu('rush'));   // Boss Rush: play again.
     // A World Pack: ?pack=7 (testing link), or PLAY from Game Modes ('pack:7').
     const packWorld = then.startsWith('pack:') ? +then.split(':')[1] : +(new URLSearchParams(location.search).get('pack') || 0);
-    if (packWorld) import('./packplay.js?v=202612192100').then(({ playPack }) => playPack(packWorld));
+    if (packWorld) import('./packplay.js?v=202612192200').then(({ playPack }) => playPack(packWorld));
     // RETRY from Game Over: straight back into flight.
-    if (then === 'retry:continue' || then === 'retry:endless') import('./input.js?v=202612192100').then(({ chooseMenu }) => chooseMenu(then === 'retry:endless' ? 'endless' : 'continue'));
-    if (then.startsWith('retry:single:')) import('./input.js?v=202612192100').then(({ startRun }) => startRun('single', parseInt(then.split(':')[2], 10) || 1));
+    if (then === 'retry:continue' || then === 'retry:endless') import('./input.js?v=202612192200').then(({ chooseMenu }) => chooseMenu(then === 'retry:endless' ? 'endless' : 'continue'));
+    if (then.startsWith('retry:single:')) import('./input.js?v=202612192200').then(({ startRun }) => startRun('single', parseInt(then.split(':')[2], 10) || 1));
   });
 
   // Blink the "Press Space" prompt.

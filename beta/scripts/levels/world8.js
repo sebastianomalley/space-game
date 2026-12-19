@@ -1,7 +1,7 @@
 // World 8: The Colony (World Pack). Levels 36-40.
 // Fly through a working shipyard: solid ivory girders and amber moving gates
 // mark the way. The pieces and rules live in ../w8.js, the boss in ../w8boss.js.
-import { music } from './music.js?v=202612192100';
+import { music } from './music.js?v=202612192200';
 
 const quiet = { spawnRolls: -1, powerupEvery: 20 };   // No falling rocks: the shipyard itself is the challenge.
 export default {

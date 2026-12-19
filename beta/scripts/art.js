@@ -11,6 +11,8 @@ export const shipImages = [1, 2, 3, 4, 5, 6].map((n) => load(`ships/mk${n}`));
 { const img = new Image(), src = '/space-game/beta/artwork/w8/mk8.webp'; retry(img, src); img.src = src; shipImages.push(img); }
 // Mark IX "Wraith" (World 9).
 { const img = new Image(), src = '/space-game/beta/artwork/w9/mk9.webp'; retry(img, src); img.src = src; shipImages.push(img); }
+// Mark X "Auger" (World 10).
+{ const img = new Image(), src = '/space-game/beta/artwork/w10/mk10.webp'; retry(img, src); img.src = src; shipImages.push(img); }
 
 export const art = {
   rocks: [load('hazards/rock1'), load('hazards/rock2'), load('hazards/rock3')],

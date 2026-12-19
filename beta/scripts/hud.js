@@ -1,22 +1,23 @@
-import {levelBackgroundDate} from './backgrounds.js?v=202612192100'
+import {levelBackgroundDate} from './backgrounds.js?v=202612192200'
 import {atlas} from "/space-game/beta/atlas.js"
 import {missionHUD} from './missions.js'
-import {w7Counter} from './w7.js?v=202612192100'
-import {w9Counter} from './w9.js?v=202612192100'
-import {w8Counter} from './w8.js?v=202612192100'
+import {w7Counter} from './w7.js?v=202612192200'
+import {w10Counter} from './w10.js?v=202612192200'
+import {w9Counter} from './w9.js?v=202612192200'
+import {w8Counter} from './w8.js?v=202612192200'
 // On-screen info: health bars, lives, counters and the level banner.
-import { G } from './state.js?v=202612192100';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612192100';
-import { maxRocketHealth } from './config.js?v=202612192100';
-import { targetImage } from './images.js?v=202612192100';
-import { isBossLevel } from './levels/index.js?v=202612192100';
-import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612192100';
-import { shipImage, shipSize } from './ship.js?v=202612192100';
-import { rocketHitSound } from './sounds.js?v=202612192100';
-import { MODE } from './mode.js?v=202612192100';
-import { fmtScore } from './progress.js?v=202612192100';
-import { endBriefing } from './levels.js?v=202612192100';
-import { rushClock } from './runs.js?v=202612192100';
+import { G } from './state.js?v=202612192200';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612192200';
+import { maxRocketHealth } from './config.js?v=202612192200';
+import { targetImage } from './images.js?v=202612192200';
+import { isBossLevel } from './levels/index.js?v=202612192200';
+import { sprite, glowSprite, drawGlow } from './sprites.js?v=202612192200';
+import { shipImage, shipSize } from './ship.js?v=202612192200';
+import { rocketHitSound } from './sounds.js?v=202612192200';
+import { MODE } from './mode.js?v=202612192200';
+import { fmtScore } from './progress.js?v=202612192200';
+import { endBriefing } from './levels.js?v=202612192200';
+import { rushClock } from './runs.js?v=202612192200';
 
 // ===========================
 // Rocket Health Bar Rendering
@@ -156,7 +157,7 @@ export function drawCounters() {
     return;
   }
   if (G.mission) return missionHUD();
-  const w8 = w8Counter() || w9Counter(); if (w8) { drawGoal(w8[0], w8[1], false, w8[2]); return; }
+  const w8 = w8Counter() || w9Counter() || w10Counter(); if (w8) { drawGoal(w8[0], w8[1], false, w8[2]); return; }
   const w7 = w7Counter(); if (w7) { drawGoal(w7); return; }
   const surviving = G.surviveLeft > 0 || G.targetAsteroids === 0;
   const wave = MODE.kind === 'endless' ? `WAVE ${MODE.wave}` : '';
@@ -173,6 +174,23 @@ export function showLevelText(text, sub = '', frames = 240) {
   G.levelTextDisplayTime = frames; // Display for 3 seconds (assuming 60fps).
 }
 
+// Power-ups: a small note under the top counters (below the bar in a boss
+// fight), never the big level banner, so it can't cover the action.
+export function showPickup(label, info, rgb, isNew) { G.pickupNote = { label: (isNew ? 'NEW  ·  ' : '') + label, info, rgb: rgb || '160, 240, 255', t: 0, life: isNew ? 2.6 : 1.5 }; }
+export function drawPickupNote() {
+  const p = G.pickupNote; if (!p) return;
+  if (G.paused || G.celebration || G.storyActive || G.briefing) return;
+  p.t += 1 / 60; if (p.t > p.life) { G.pickupNote = null; return; }
+  const W = canvas.width, a = Math.min(1, p.t / 0.12, (p.life - p.t) / 0.3), y = (G.bossAsteroid ? 196 : 112) + (G.safeTop || 0) - (1 - Math.min(1, p.t / 0.16)) * 10;
+  ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const f1 = '20px "Starhalt Bold", sans-serif', f2 = '600 16px sans-serif';
+  ctx.font = f1; const w1 = ctx.measureText(p.label).width; ctx.font = f2; const w2 = p.info ? ctx.measureText(p.info).width + 16 : 0, w = w1 + w2, k = Math.min(1, W * 0.86 / (w + 36));
+  ctx.translate(W / 2, y); ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(5, 9, 24, 0.72)'; ctx.strokeStyle = `rgba(${p.rgb}, 0.75)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-w / 2 - 18, -20, w + 36, 40, 20); ctx.fill(); ctx.stroke();
+  ctx.font = f1; ctx.fillStyle = `rgb(${p.rgb})`; ctx.fillText(p.label, -w / 2, 1); if (p.info) { ctx.font = f2; ctx.fillStyle = '#eef8ff'; ctx.fillText(p.info, -w / 2 + w1 + 16, 1); }
+  ctx.restore();
+}
+
 // Function to draw the level transition text (called within the game loop).
 // Level banner: the text is drawn once into a hidden canvas, then each frame
 // copies it with the gentle pulse (big text every frame is slow on phones).
@@ -183,10 +201,10 @@ function fitTo(c, text, maxWidth) {
 export function drawLevelOverlayText() {
   if (G.paused) return;   // The pause menu stands alone (no briefing under it).
   if (G.levelTextDisplayTime > 0) {
-    const W = canvas.width;
+    const W = G.w10?.half ? Math.min(canvas.width, G.w10.half * 2) : canvas.width;   // (Inside a tunnel, the words fit between its walls.)
     const scale = 1 + Math.sin((180 - G.levelTextDisplayTime) / 10) * 0.05; // Pulsing animation.
     ctx.save();
-    ctx.translate(W / 2, canvas.height / 2 - 40);
+    ctx.translate(canvas.width / 2, canvas.height / 2 - 40);
     ctx.scale(scale, scale);
     const gradient = ctx.createLinearGradient(0, 0, W, 0);
     gradient.addColorStop(0, "orange");

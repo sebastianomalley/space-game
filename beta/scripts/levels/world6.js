@@ -1,5 +1,5 @@
 // World 6: The Black Hole. Four levels, then a boss.
-import { music } from './music.js?v=202612192100';
+import { music } from './music.js?v=202612192200';
 
 export default {
   world: 6,

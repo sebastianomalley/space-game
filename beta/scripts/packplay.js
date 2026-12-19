@@ -1,10 +1,10 @@
 // Playing a World Pack: owned (bought, or the test store / friends link)?
 // Then straight into its first level. Otherwise the Store's World Packs.
 import { has, TEST_STORE } from './economy.js';
-import { unlockAll } from './edition.js?v=202612192100';
+import { unlockAll } from './edition.js?v=202612192200';
 export const ownsPack = (world) => !!(TEST_STORE || unlockAll || has('world' + world));
 export async function playPack(world) {
-  if (!ownsPack(world)) { const { openStore } = await import('./store.js?v=202612192100'); openStore('offers'); return; }
-  const { startPack } = await import('./input.js?v=202612192100');
+  if (!ownsPack(world)) { const { openStore } = await import('./store.js?v=202612192200'); openStore('offers'); return; }
+  const { startPack } = await import('./input.js?v=202612192200');
   startPack(world);
 }
