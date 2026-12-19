@@ -2,7 +2,7 @@
 export let engineColor=null
 export const setEngineColor=c=>{engineColor=c||null}
 const tau=2*Math.PI,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-const colors=['#46dfff','#ff9326','#3c92ff','#49ffe5','#be60ff','#ffc453','#82e6cd','#ffc45a','#c98cff','#ff8a45']
+const colors=['#46dfff','#ff9326','#3c92ff','#49ffe5','#be60ff','#ffc453','#82e6cd','#ffc45a','#c98cff','#ff8a45','#ff8f70','#6fa6ff']
 let events=[],lastDamage=-10
 const clock=()=>performance.now()/1000
 function light(c,x,y,r,color){
@@ -10,7 +10,7 @@ function light(c,x,y,r,color){
 }
 export function nozzle(w,h,m,tilt,side){
  const a=Math.min(1,Math.abs(tilt)/.32)
- const off=[.136,.116,.091,.113,.109,.105,.12,.147,.142,.14][m-1],end=[.465,.47,.425,.412,.428,.37,.455,.475,.475,.48][m-1]
+ const off=[.136,.116,.091,.113,.109,.105,.12,.147,.142,.14,.125,.14][m-1],end=[.465,.47,.425,.412,.428,.37,.455,.475,.475,.48,.47,.475][m-1]
  return [side*w*off*(1-a*(tilt*side>0?.5:.06)),h*end]
 }
 export function engines(c,x,y,w,h,m,tilt=0,boost=0,fault=null){

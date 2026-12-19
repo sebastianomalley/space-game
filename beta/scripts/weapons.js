@@ -2,20 +2,21 @@ import {charge,release,activate} from './signatures.js'
 import { track } from './daily.js';
 import { powerFactor, laserStyle } from './economy.js';
 // The rocket's laser: firing, flight and hitting asteroids or the boss.
-import { G } from './state.js?v=202612200100';
-import { canvas, ctx } from './canvas.js?v=202612200100';
-import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612200100';
-import { createExplosion } from './effects.js?v=202612200100';
-import { damageBoss } from './boss.js?v=202612200100';
-import { spawnShards } from './asteroids.js?v=202612200100';
-import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612200100';
-import { POINTS, addScore } from './progress.js?v=202612200100';
-import { maybeDrop } from './powerups.js?v=202612200100';
-import { explodeMine } from './hazards.js?v=202612200100';
-import { destroySound, hitSound, laserSound } from './sounds.js?v=202612200100';
-import { rivetHit } from './w10.js?v=202612200100';
-import { w9Down } from './w9.js?v=202612200100';
-import { w7Burst } from './w7.js?v=202612200100';
+import { G } from './state.js?v=202612200200';
+import { canvas, ctx } from './canvas.js?v=202612200200';
+import { laserSpeed, rocketScaleX, rocketScaleY, targetRadius } from './config.js?v=202612200200';
+import { createExplosion } from './effects.js?v=202612200200';
+import { damageBoss } from './boss.js?v=202612200200';
+import { spawnShards } from './asteroids.js?v=202612200200';
+import { LASER_COLORS, LASER_DAMAGE, fireInterval, shipMark, shipSize, shotPattern } from './ship.js?v=202612200200';
+import { POINTS, addScore } from './progress.js?v=202612200200';
+import { maybeDrop } from './powerups.js?v=202612200200';
+import { explodeMine } from './hazards.js?v=202612200200';
+import { destroySound, hitSound, laserSound } from './sounds.js?v=202612200200';
+import { recordShots } from './w12.js?v=202612200200';
+import { rivetHit } from './w10.js?v=202612200200';
+import { w9Down } from './w9.js?v=202612200200';
+import { w7Burst } from './w7.js?v=202612200200';
 import { boostVolley, stampNewShots, steerRocket, drawRocket, rocketBlast, drawFlameShot } from './boosts.js';
 
 // ===========================
@@ -56,6 +57,7 @@ export function fireWeapon() {
   const { h } = shipSize();
   const color = laserStyle() || LASER_COLORS[shipMark()];
 
+  const before = G.laserPositions.length;
   shotPattern().forEach((shot) => {
     const { dx, a } = shot;
     G.laserPositions.push({
@@ -69,6 +71,7 @@ export function fireWeapon() {
       electric: shipMark() === 7,   // Mark VII Nightjar fires lightning bolts.
     });
   });
+  if (G.loop) recordShots(G.laserPositions.slice(before));   // Mark XII is listening.
   // Twin, Flame Shot and Rockets add to the volley (see boosts.js).
   stampNewShots(); boostVolley();
 }
@@ -179,6 +182,7 @@ export function drawLaser(laser) {
 
 // Check laser hit (collision with asteroid).
 export function checkLaserHit(laser, asteroid) {
+  if (asteroid.ghost) return false;   // Out of reach (World 11).
   // Checked along the laser's whole path this frame, so small, fast pieces
   // (shards from a split rock or an ice chunk) can't slip between frames.
   // Small pieces also get a slightly bigger target than they look.

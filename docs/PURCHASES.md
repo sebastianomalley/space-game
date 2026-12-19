@@ -32,6 +32,8 @@ the game code before real purchases work in the iPhone app.
 | `starhalt.world8` | Non-Consumable | $2.99 | World 8: The Colony (levels 36-40, Dockmaster, 5 skies, the Mark VIII) |
 | `starhalt.world9` | Non-Consumable | $2.99 | World 9: The Graveyard (levels 41-45, The Undertaker, 5 skies, the Mark IX) |
 | `starhalt.world10` | Non-Consumable | $2.99 | World 10: Mining Frontier (levels 46-50, The Borer, 5 skies, the Mark X) |
+| `starhalt.world11` | Non-Consumable | $2.99 | World 11: Mars Outpost (levels 51-55, The Dust Walker, 5 skies, the Mark XI) |
+| `starhalt.world12` | Non-Consumable | $2.99 | World 12: The Beacon Network (levels 56-60, The Conductor, 5 skies, the Mark XII) |
 | `starhalt.crystals100` | Consumable | $0.99 | 100 Crystals |
 | `starhalt.crystals550` | Consumable | $4.99 | 550 Crystals |
 | `starhalt.crystals1200` | Consumable | $9.99 | 1,200 Crystals |

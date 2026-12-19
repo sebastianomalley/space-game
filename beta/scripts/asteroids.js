@@ -1,25 +1,27 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612200100';
-import {collision} from '/space-game/beta/plasma.js?v=202612200100';
+import {shieldRadius, shipSize} from './ship.js?v=202612200200';
+import {collision} from '/space-game/beta/plasma.js?v=202612200200';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612200100';
-import { canvas, ctx } from './canvas.js?v=202612200100';
-import { targetRadius } from './config.js?v=202612200100';
-import { asteroidImages, satelliteImage } from './images.js?v=202612200100';
-import { flashTarget, loseLife } from './player.js?v=202612200100';
+import { G } from './state.js?v=202612200200';
+import { canvas, ctx } from './canvas.js?v=202612200200';
+import { targetRadius } from './config.js?v=202612200200';
+import { asteroidImages, satelliteImage } from './images.js?v=202612200200';
+import { flashTarget, loseLife } from './player.js?v=202612200200';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612200100';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200100';
-import { hurtEffect } from './effects.js?v=202612200100';
-import { art, pieceImages, ready } from './art.js?v=202612200100';
-import { updateW10Object, drawW10Object } from './w10.js?v=202612200100';
-import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612200100';
-import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612200100';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612200100';
-import { createExplosion } from './effects.js?v=202612200100';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612200100';
-import { shieldBlocks } from './powerups.js?v=202612200100';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612200100';
+import { rocketHitSound } from './sounds.js?v=202612200200';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200200';
+import { hurtEffect } from './effects.js?v=202612200200';
+import { art, pieceImages, ready } from './art.js?v=202612200200';
+import { updateW10Object, drawW10Object } from './w10.js?v=202612200200';
+import { updateW11Object, drawW11Object } from './w11.js?v=202612200200';
+import { updateW12Object, drawW12Object } from './w12.js?v=202612200200';
+import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612200200';
+import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612200200';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612200200';
+import { createExplosion } from './effects.js?v=202612200200';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612200200';
+import { shieldBlocks } from './powerups.js?v=202612200200';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612200200';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -255,6 +257,8 @@ export function updateAsteroids(deltaTime) {
     // Mines arm and blow; drones hover, chase and fire.
     if (asteroid.kind === 'mine' || asteroid.kind === 'drone') updateHazardObject(asteroid, deltaTime);
     if (asteroid.w7) updateW7Object(asteroid, deltaTime);
+    if (asteroid.w11) updateW11Object(asteroid, deltaTime);
+    if (asteroid.w12) updateW12Object(asteroid, deltaTime);
     if (asteroid.w10) updateW10Object(asteroid, deltaTime);
     if (asteroid.w9) updateW9Object(asteroid, deltaTime);
     if (asteroid.w8) updateW8Object(asteroid, deltaTime);
@@ -372,6 +376,8 @@ const gunLight = () => sprite('gunLight', 30, 30, (c) => {
 
 // Draw an asteroid.
 export function drawAsteroid(asteroid) {
+  if (asteroid.w11) { if (!asteroid.isDestroyed) drawW11Object(asteroid); return; }   // World 11's raiders.
+  if (asteroid.w12) { if (!asteroid.isDestroyed) drawW12Object(asteroid); return; }   // World 12's Jammers and Mimics.
   if (asteroid.w10) { if (!asteroid.isDestroyed) drawW10Object(asteroid); return; }   // World 10's mites.
   if (asteroid.w9) { if (!asteroid.isDestroyed) drawW9Object(asteroid); return; }   // World 9's scavengers and harpoons.
   if (asteroid.w8) { if (!asteroid.isDestroyed) drawW8Object(asteroid); return; }   // World 8's machines.
@@ -482,7 +488,7 @@ function redCopy(img) {
 export function checkTargetCollision() {
   if (!G.shield && performance.now() < (G.safeUntil || 0)) return; // Just lost a life (or the shield just broke).
   for (const asteroid of G.asteroids) {
-    if (asteroid.isDestroyed) continue;
+    if (asteroid.isDestroyed || asteroid.ghost) continue;   // (ghost: too high, or underground.)
     const ar = asteroid.radius * (asteroid.sink ?? 1);
     // The ship's body, not just its center: an oval about as wide as the
     // fuselage and inner wings, and most of its length (the wingtips stay a

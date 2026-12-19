@@ -1,7 +1,7 @@
 // World 10: Mining Frontier (World Pack). Levels 46-50.
 // Cut your own way through: bright seams open the rock, machines close it.
 // The pieces and rules live in ../w10.js, the boss in ../w10boss.js.
-import { music } from './music.js?v=202612200100';
+import { music } from './music.js?v=202612200200';
 
 const quiet = { spawnRolls: -1, powerupEvery: 20 };
 export default {

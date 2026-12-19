@@ -1,14 +1,14 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612200100'
+import { MODE } from './mode.js?v=202612200200'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200100';
-import { G } from './state.js?v=202612200100';
-import { submitScore, unlock } from './gamecenter.js?v=202612200100';
-import { bestScore } from './scoreboard.js?v=202612200100';
-import { ctx } from './canvas.js?v=202612200100';
-import { isBossLevel } from './levels/index.js?v=202612200100';
-import { maxRocketHealth } from './config.js?v=202612200100';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200200';
+import { G } from './state.js?v=202612200200';
+import { submitScore, unlock } from './gamecenter.js?v=202612200200';
+import { bestScore } from './scoreboard.js?v=202612200200';
+import { ctx } from './canvas.js?v=202612200200';
+import { isBossLevel } from './levels/index.js?v=202612200200';
+import { maxRocketHealth } from './config.js?v=202612200200';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
@@ -136,7 +136,7 @@ export function addScore(points, x, y) {
 }
 
 // Points for destroying each kind of thing.
-export const POINTS = { rock: 10, shard: 5, splitter: 20, ice: 20, meteor: 10, satellite: 25, junk: 20, gunsat: 50, mine: 40, drone: 60, comet: 75, thrown: 10, kite: 60, veil: 90, clamp: 40, welder: 90, scav: 60, harpoon: 80, mite: 70 };
+export const POINTS = { rock: 10, shard: 5, splitter: 20, ice: 20, meteor: 10, satellite: 25, junk: 20, gunsat: 50, mine: 40, drone: 60, comet: 75, thrown: 10, kite: 60, veil: 90, clamp: 40, welder: 90, scav: 60, harpoon: 80, mite: 70, skim: 90, burrow: 90, jam: 120, mimic: 70 };
 
 export function drawPopups(dt) {
   if (!G.popups.length) return;

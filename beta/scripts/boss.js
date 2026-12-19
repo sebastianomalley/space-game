@@ -2,42 +2,44 @@ import {charge} from './signatures.js'
 import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
-import {collision} from '/space-game/beta/plasma.js?v=202612200100';
+import {collision} from '/space-game/beta/plasma.js?v=202612200200';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612200100';
-import { submitScore, unlock } from './gamecenter.js?v=202612200100';
+import { G } from './state.js?v=202612200200';
+import { submitScore, unlock } from './gamecenter.js?v=202612200200';
 import { showGalleryReward } from './galleryReward.js';
-import { canvas, ctx } from './canvas.js?v=202612200100';
-import { freezeDuration, targetRadius } from './config.js?v=202612200100';
-import { createExplosion } from './effects.js?v=202612200100';
-import { freezeRocket } from './player.js?v=202612200100';
-import { displayVictoryScreen } from './screens.js?v=202612200100';
-import { bossExplosionSound } from './sounds.js?v=202612200100';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612200100';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612200100';
-import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612200100';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200100';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612200100';
-import { backgroundImage } from './images.js?v=202612200100';
-import { art, bossImages } from './art.js?v=202612200100';
-import { spawnDroneAt } from './asteroids.js?v=202612200100';
-import { addScore } from './progress.js?v=202612200100';
-import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612200100';
-import { MODE } from './mode.js?v=202612200100';
-import { finishSingle, rushBossDown } from './runs.js?v=202612200100';
-import { briefing, showStory, upgradeSequence } from './story.js?v=202612200100';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612200100';
-import { chime, fadeMusic } from './sfx.js?v=202612200100';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200100';
-import { music } from './levels/music.js?v=202612200100';
-import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612200100';
-import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612200100';
-import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612200100';
-import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612200100';
-import { finishPack } from './runs.js?v=202612200100';
-import { resetHazards } from './hazards.js?v=202612200100';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612200100';
+import { canvas, ctx } from './canvas.js?v=202612200200';
+import { freezeDuration, targetRadius } from './config.js?v=202612200200';
+import { createExplosion } from './effects.js?v=202612200200';
+import { freezeRocket } from './player.js?v=202612200200';
+import { displayVictoryScreen } from './screens.js?v=202612200200';
+import { bossExplosionSound } from './sounds.js?v=202612200200';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612200200';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612200200';
+import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612200200';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200200';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612200200';
+import { backgroundImage } from './images.js?v=202612200200';
+import { art, bossImages } from './art.js?v=202612200200';
+import { spawnDroneAt } from './asteroids.js?v=202612200200';
+import { addScore } from './progress.js?v=202612200200';
+import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612200200';
+import { MODE } from './mode.js?v=202612200200';
+import { finishSingle, rushBossDown } from './runs.js?v=202612200200';
+import { briefing, showStory, upgradeSequence } from './story.js?v=202612200200';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612200200';
+import { chime, fadeMusic } from './sfx.js?v=202612200200';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200200';
+import { music } from './levels/music.js?v=202612200200';
+import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612200200';
+import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612200200';
+import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612200200';
+import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612200200';
+import { startWalker, updateWalker, drawWalker, walkerShot, walkerTouch } from './w11boss.js?v=202612200200';
+import { startConductor, updateConductor, drawConductor, conductorShot, conductorTouch } from './w12boss.js?v=202612200200';
+import { finishPack } from './runs.js?v=202612200200';
+import { resetHazards } from './hazards.js?v=202612200200';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612200200';
 
 const TOP = 182; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -114,6 +116,8 @@ export function spawnBossAsteroid() {
   if (kind === 'dockmaster') startDockmaster(boss);
   if (kind === 'undertaker') startUndertaker(boss);
   if (kind === 'borer') startBorer(boss);
+  if (kind === 'walker') startWalker(boss);
+  if (kind === 'conductor') startConductor(boss);
   G.bossAsteroid = boss;
 }
 
@@ -575,6 +579,8 @@ export function drawBossAsteroid() {
   if (boss.kind === 'dockmaster') { drawDockmaster(boss); return; }
   if (boss.kind === 'undertaker') { drawUndertaker(boss); return; }
   if (boss.kind === 'borer') { drawBorer(boss); return; }
+  if (boss.kind === 'walker') { drawWalker(boss); return; }
+  if (boss.kind === 'conductor') { drawConductor(boss); return; }
   if (boss.kind === 'twin' && alive().length === 2) {
     // Energy tether between the twins.
     const [a, c] = boss.bodies;
@@ -931,12 +937,14 @@ export function updateBossAsteroid(deltaTime) {
   else if (boss.kind === 'dockmaster') updateDockmaster(boss, deltaTime);
   else if (boss.kind === 'undertaker') updateUndertaker(boss, deltaTime);
   else if (boss.kind === 'borer') updateBorer(boss, deltaTime);
+  else if (boss.kind === 'walker') updateWalker(boss, deltaTime);
+  else if (boss.kind === 'conductor') updateConductor(boss, deltaTime);
   else updateStorm(boss, deltaTime);
 
   // Running into a boss hurts (half-second cooldown so it isn't instant death).
   if (boss.contactCooldown > 0) boss.contactCooldown -= sec(deltaTime);
   for (const b of alive()) {
-    if (boss.contactCooldown <= 0 && (boss.kind === 'borer' ? borerTouch(boss) : boss.kind === 'undertaker' ? undertakerTouch(boss) : boss.kind === 'dockmaster' ? dockmasterTouch(boss) : boss.kind === 'occulter' ? occulterTouch(boss, G.targetX, G.targetY, targetRadius * 0.5) : Math.hypot(G.targetX - b.x, G.targetY - b.y) < b.radius + targetRadius)) {
+    if (boss.contactCooldown <= 0 && (boss.kind === 'walker' ? walkerTouch(boss) : boss.kind === 'conductor' ? conductorTouch(boss) : boss.kind === 'borer' ? borerTouch(boss) : boss.kind === 'undertaker' ? undertakerTouch(boss) : boss.kind === 'dockmaster' ? dockmasterTouch(boss) : boss.kind === 'occulter' ? occulterTouch(boss, G.targetX, G.targetY, targetRadius * 0.5) : Math.hypot(G.targetX - b.x, G.targetY - b.y) < b.radius + targetRadius)) {
       boss.contactCooldown = 0.5;
       hurtRocket(30,b);
       if (G.isGameOver) return;
@@ -945,9 +953,9 @@ export function updateBossAsteroid(deltaTime) {
 
   // Lasers that reach a boss body.
   G.laserPositions = G.laserPositions.filter((laser) => {
-    if (boss.kind === 'dockmaster' || boss.kind === 'undertaker' || boss.kind === 'borer') {
+    if (boss.kind === 'dockmaster' || boss.kind === 'undertaker' || boss.kind === 'borer' || boss.kind === 'walker' || boss.kind === 'conductor') {
       if (boss.isDestroyed) return true;
-      return !(boss.kind === 'borer' ? borerShot : boss.kind === 'undertaker' ? undertakerShot : dockmasterShot)(boss, laser, (n) => { charge(laser, true); boss.shielded = false; damageBoss(n); boss.shielded = true; });
+      return !(boss.kind === 'walker' ? walkerShot : boss.kind === 'conductor' ? conductorShot : boss.kind === 'borer' ? borerShot : boss.kind === 'undertaker' ? undertakerShot : dockmasterShot)(boss, laser, (n) => { charge(laser, true); boss.shielded = false; damageBoss(n); boss.shielded = true; });
     }
     if (boss.kind === 'occulter') {
       const where = boss.isDestroyed ? '' : occulterShot(boss, laser);

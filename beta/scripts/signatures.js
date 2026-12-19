@@ -7,17 +7,22 @@ const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows wh
  // Mark IX, Wraith (World 9).
  9:{world:9,ability:'Ghost buoy',color:'#d7b0ff',detail:'Leaves a decoy for 5 seconds. Anything that aims, aims at the decoy.'},
  // Mark X, Auger (World 10).
- 10:{world:10,ability:'Rivet',color:'#ff9457',detail:'Your next hit plants a charge. One second later it strips the armor there for 4 seconds.'}}
+ 10:{world:10,ability:'Rivet',color:'#ff9457',detail:'Your next hit plants a charge. One second later it strips the armor there for 4 seconds.'},
+ // Mark XI, Meridian (World 11).
+ 11:{world:11,ability:'Interceptor',color:'#ff8a76',detail:'Launches a drone for 6 seconds. It stops the next three shots or raiders that come close.'},
+ // Mark XII, Chorus (World 12).
+ 12:{world:12,ability:'Loop',color:'#83b4ff',detail:'Records 2 seconds of your shots, then plays them back twice from where you fired them.'}}
 export const markDef=k=>atlas[k-1]||PACK_MARKS[k]
-import { shipImage } from './ship.js?v=202612200100';
+import { startLoop } from './w12.js?v=202612200200';
+import { shipImage } from './ship.js?v=202612200200';
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612200100'
-import {ctx as c,canvas} from './canvas.js?v=202612200100'
-import {chime} from './sfx.js?v=202612200100'
+import {G} from './state.js?v=202612200200'
+import {ctx as c,canvas} from './canvas.js?v=202612200200'
+import {chime} from './sfx.js?v=202612200200'
 export function charge(laser,boss=false){
  const now=performance.now()
- if(laser.special||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return
+ if(laser.special||laser.echo||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return
  if(boss){
   if(now<(G.nextBossMark||0))return
   G.nextBossMark=now+1000
@@ -68,6 +73,8 @@ export function release(speed,damage,hit){
  if(k===8){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.brakeUntil=performance.now()+2000;return}
  if(k===9){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.buoy={x:G.targetX,y:G.targetY,until:performance.now()+5000,img:shipImage()};return}
  if(k===10){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.rivet='ready';return}
+ if(k===11){G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special');G.interceptUntil=performance.now()+6000;G.interceptLeft=3;G.interceptCool=0;return}
+ if(k===12){G.charge=0;G.nextCharge=performance.now()+6500;chime('surge');track('special');startLoop();return}
  if(!targets.length&&!boss&&!incoming.length)return
  if((k===3||k===5)&&!boss&&!targets.length)return
  G.charge=0;G.nextCharge=performance.now()+3500;chime('surge');track('special')
@@ -165,6 +172,8 @@ function icon(k,color){
  else if(k===8){for(const x of [-.34,.34]){c.beginPath();c.moveTo(x,-.6);c.lineTo(x,.6);c.lineWidth=.26;c.stroke()}}   // Two bars, held: Vector Brake.
  else if(k===9){c.beginPath();c.arc(0,0,.26,0,tau);c.fill();for(const a of [-.75,Math.PI-.75]){c.beginPath();c.arc(0,0,.66,a,a+1.5);c.stroke()}}   // A beacon: Ghost Buoy.
  else if(k===10){c.beginPath();for(let i=0;i<6;i++){const a=i*tau/6;c[i?'lineTo':'moveTo'](.66*Math.cos(a),.66*Math.sin(a))}c.closePath();c.stroke();c.beginPath();c.arc(0,0,.24,0,tau);c.fill()}   // A bolt head: Rivet.
+ else if(k===11){c.beginPath();c.moveTo(0,-.8);c.lineTo(.5,.3);c.lineTo(0,.08);c.lineTo(-.5,.3);c.closePath();c.fill();c.beginPath();c.arc(0,0,.9,.35,Math.PI-.35);c.stroke()}   // A drone over a shield: Interceptor.
+ else if(k===12){c.beginPath();c.arc(0,0,.66,-.4,tau-1.1);c.stroke();c.beginPath();c.moveTo(.3,-.86);c.lineTo(.3,-.3);c.lineTo(.8,-.5);c.closePath();c.fill()}   // Round again: Loop.
  else{c.beginPath();c.arc(0,0,.3,0,tau);c.fill();for(const r of [.58,.86]){c.globalAlpha*=.8;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}}
  c.restore()
 }

@@ -54,4 +54,6 @@ export const WORLD_PACKS = [
   { id: 'world8', product: 'starhalt.world8', name: 'World 8: The Colony', note: 'A shipyard city: moving gates, Clamp bots, cargo lanes and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
   { id: 'world9', product: 'starhalt.world9', name: 'World 9: The Graveyard', note: 'A dead fleet: tumbling wrecks, striped tanks, Harpoons and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
   { id: 'world10', product: 'starhalt.world10', name: 'World 10: Mining Frontier', note: 'Cut your own way out: bright seams, crushers, Blast carts and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
+  { id: 'world11', product: 'starhalt.world11', name: 'World 11: Mars Outpost', note: 'Defend the first city on Mars: Skimmers, Burrowers, a convoy home and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
+  { id: 'world12', product: 'starhalt.world12', name: 'World 12: The Beacon Network', note: 'Carry the signal: shape gates, Jammers, mirrors and 5 new skies. Play it from Game Modes.', price: '$2.99', ready: true },
 ];

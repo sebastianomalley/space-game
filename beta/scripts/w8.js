@@ -11,15 +11,15 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { G } from './state.js?v=202612200100';
-import { canvas, ctx as c } from './canvas.js?v=202612200100';
-import { levelConfig } from './levels/index.js?v=202612200100';
-import { chime } from './sfx.js?v=202612200100';
-import { shipSize } from './ship.js?v=202612200100';
-import { powerupImages } from './art.js?v=202612200100';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200100';
-import { hurtRocket } from './asteroids.js?v=202612200100';
-import { createExplosion } from './effects.js?v=202612200100';
+import { G } from './state.js?v=202612200200';
+import { canvas, ctx as c } from './canvas.js?v=202612200200';
+import { levelConfig } from './levels/index.js?v=202612200200';
+import { chime } from './sfx.js?v=202612200200';
+import { shipSize } from './ship.js?v=202612200200';
+import { powerupImages } from './art.js?v=202612200200';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200200';
+import { hurtRocket } from './asteroids.js?v=202612200200';
+import { createExplosion } from './effects.js?v=202612200200';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';

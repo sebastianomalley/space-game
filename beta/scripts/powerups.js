@@ -3,21 +3,23 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { addSeal } from './w9.js?v=202612200100';
-import { holdNextGate } from './w8.js?v=202612200100';
-import { G } from './state.js?v=202612200100';
+import { addSeal } from './w9.js?v=202612200200';
+import { holdNextGate } from './w8.js?v=202612200200';
+import { G } from './state.js?v=202612200200';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612200100';
-import { powerupImages, pieceImages, ready } from './art.js?v=202612200100';
-import { glowSprite, drawGlow } from './sprites.js?v=202612200100';
-import { createExplosion } from './effects.js?v=202612200100';
-import { showPickup } from './hud.js?v=202612200100';
-import { addTips } from './w10.js?v=202612200100';
-import { chime } from './sfx.js?v=202612200100';
-import { flashSound } from './sounds.js?v=202612200100';
-import { addScore } from './progress.js?v=202612200100';
-import { shipSize } from './ship.js?v=202612200100';
+import { canvas, ctx } from './canvas.js?v=202612200200';
+import { powerupImages, pieceImages, ready } from './art.js?v=202612200200';
+import { glowSprite, drawGlow } from './sprites.js?v=202612200200';
+import { createExplosion } from './effects.js?v=202612200200';
+import { showPickup } from './hud.js?v=202612200200';
+import { addTips } from './w10.js?v=202612200200';
+import { clearDust } from './w11.js?v=202612200200';
+import { echoKey } from './w12.js?v=202612200200';
+import { chime } from './sfx.js?v=202612200200';
+import { flashSound } from './sounds.js?v=202612200200';
+import { addScore } from './progress.js?v=202612200200';
+import { shipSize } from './ship.js?v=202612200200';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
@@ -31,6 +33,8 @@ export const POWERUPS = {
   key: { rgb: '255, 212, 113', label: 'CLEARANCE KEY', info: 'The next gate stays open', weight: 0 },   // World 8 only (w8.js drops it).
   seal: { rgb: '206, 172, 239', label: 'SEAL', info: 'Contains the next tank', weight: 0 },   // World 9 only (w9.js drops it).
   tip: { rgb: '255, 148, 87', label: 'CARBIDE TIP', info: '3 shots cut through armor', weight: 0 },   // World 10 only (w10.js drops it).
+  filter: { rgb: '120, 205, 255', label: 'FILTER', info: 'Clears the dust for 6 seconds', weight: 0 },   // World 11 only (w11.js drops it).
+  echo: { rgb: '131, 180, 255', label: 'ECHO KEY', info: 'Shows the next right turn', weight: 0 },   // World 12 only (w12.js drops it).
   ...BOOSTS,   // Jet Boost, Rockets, Twin, Flame Shot, Meteor Strike (see boosts.js).
 };
 // The capsule picture for any kind (the newer ones are drawn, not loaded).
@@ -143,6 +147,8 @@ function collect(kind, x, y, now) {
   else if (kind === 'key') holdNextGate();
   else if (kind === 'seal') addSeal();
   else if (kind === 'tip') addTips();
+  else if (kind === 'filter') clearDust();
+  else if (kind === 'echo') echoKey();
   else if (kind === 'prism') G.revealUntil = now + 6000 * cellsFactor();
 }
 
@@ -163,7 +169,7 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-import {collision} from '/space-game/beta/plasma.js?v=202612200100';
+import {collision} from '/space-game/beta/plasma.js?v=202612200200';
 export function shieldBlocks(obj) {
   if (!G.shield) return false;
   collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');
