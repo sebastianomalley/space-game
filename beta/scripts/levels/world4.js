@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 4,
   name: 'THE ICE RINGS',
-  briefing: "Saturn's rings are breaking apart. Ice armor fitted, firing faster. Find the gaps in the walls of ice.",
+  briefing: "A beacon is pulsing beneath the ice. Slip between the broken rings. Ice armor and faster fire online.",
   levels: [
   { // Level 16
     goal: { destroy: 24 }, spawnRolls: 3, speed: 1.2, iceChance: 0.2, satelliteChance: 0.1, powerupEvery: 18,

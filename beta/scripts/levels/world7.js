@@ -22,7 +22,7 @@ export default {
   },
   { // Level 33: Cold Census (special mission)
     w7: 'scan', goal: { found: 3 }, title: 'Cold Census',
-    brief: 'Our survey expects ice beyond Neptune, but three of those shadows are changing course. Stay in the probe\'s beam to scan, then destroy each shadow it uncovers.',
+    brief: "Beyond Neptune, three shadows in the Kuiper Belt echo a signal from Earth. Stay in the probe’s beam to scan them, then destroy each one.",
     spawnRolls: 2, speed: 1.2, kiteChance: 0.3, kiteFire: true, shotSpeed: 5.5, iceChance: 0.15, powerupEvery: 22,
     skyId: 33, music: music.w7,
   },

@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 6,
   name: 'THE BLACK HOLE',
-  briefing: "This is where it began. Its pull grows stronger the closer you get. Your ship is at full power. End it.",
+  briefing: "The surge began at this black hole. Break Dark Star’s hold before the next wave reaches Earth.",
   levels: [
   { // Level 26
     goal: { destroy: 32 }, spawnRolls: 3, speed: 1.35, gravity: true, droneChance: 0.05, splitterChance: 0.15, powerupEvery: 15,

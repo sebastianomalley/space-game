@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 1,
   name: 'NEAR EARTH',
-  briefing: "Debris is raining down on Earth's orbit. Clear a path, and find out what is stirring the storm.",
+  briefing: "Debris is tearing through Earth’s orbit. Clear a path and trace the signal through the storm.",
   levels: [
   { // Level 1
     goal: { destroy: 8 }, spawnRolls: 2, junkChance: 0.05, powerupEvery: 25,

@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 5,
   name: 'THE NEBULA',
-  briefing: "Energy clouds will slow your engines. Mines and drones guard the way to the source. Stronger lasers online.",
+  briefing: "The beacons are shielding us. Push through the slowing clouds and mines. Stronger lasers online.",
   levels: [
   { // Level 21
     goal: { destroy: 28 }, spawnRolls: 3, speed: 1.25, mineChance: 0.06, cloudEvery: 10, powerupEvery: 17,

@@ -14,7 +14,7 @@ export default {
   { ...quiet, w11: 'front', goal: { survive: 45 }, title: 'Dust Front', sub: 'Keep 2 of 3 domes lit for 45 seconds', filterEvery: 13, skyId: 52, music: music.w11 },
   { // Level 53: Blue Hour (special mission)
     ...quiet, w11: 'convoy', goal: { arches: 3 }, title: 'Blue Hour', scroll: 3,
-    brief: 'Fine dust turns the light around the setting Sun blue on Mars. Follow that blue light to guide the last solar convoy home.',
+    brief: "Fine dust turns sunset blue on Mars. The convoy carries a crystal that can decode the signal. Guide it home through three blue arches.",
     briefGoal: 'Fly through 3 blue arches  ·  save your reserve cells', skyId: 53, music: music.w11,
   },
   { ...quiet, w11: 'city', goal: { waves: 2 }, title: 'Three Districts', sub: 'Defend the city through 2 waves', skyId: 54, music: music.w11 },

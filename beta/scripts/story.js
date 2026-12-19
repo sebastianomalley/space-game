@@ -232,6 +232,16 @@ function drawUpgrade(page, age, W, H) {
   ctx.fillStyle = 'rgba(255, 225, 160, 0.95)';
   ctx.fillText(MARK_PERKS[page.mark], W / 2, H * 0.66 + 108);
   ctx.fillStyle='#aeedff';
+  // Each upgrade carries the clue from the world just cleared.
+  const clue = ["The signal leads to the belt.","It came before the surge.","A beacon lies beneath the ice.","The beacons are shields.","We traced the surge to a black hole."][page.mark - 2];
+  if (clue) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#a5f4e1';
+    ctx.font = Math.min(36, W / 22, H / 18) + 'px "Starhalt", sans-serif';
+    ctx.fillText(clue, W / 2, H * .15, W * .88);
+    ctx.restore();
+  }
   const destination=briefing(page.mark);
   fitTitle(destination.title,W*.86,36);
   ctx.fillText(destination.title,W/2,H*.85);

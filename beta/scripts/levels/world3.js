@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 3,
   name: 'THE GAS GIANTS',
-  briefing: "Something out here is arming old satellites, and the storms throw lightning across your path. Triple cannons online.",
+  briefing: "The signal reached us before the surge. Watch for armed satellites and lightning. Triple cannons online.",
   levels: [
   { // Level 11
     goal: { destroy: 20 }, spawnRolls: 3, speed: 1.15, satelliteChance: 0.12, gunsatChance: 0.05, gunFire: [3.5, 5], shotSpeed: 4.5, powerupEvery: 20,

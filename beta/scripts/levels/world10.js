@@ -14,7 +14,7 @@ export default {
   { ...quiet, w10: 'run', goal: { pass: 4 }, title: 'Conveyor Run', sub: 'Pass 4 crushers  ·  stop the Drill mites', scroll: 2.3, tipEvery: 14, skyId: 47, music: music.w10 },
   { // Level 48: Loose Ground (special mission)
     ...quiet, w10: 'cores', goal: { cores: 3 }, title: 'Loose Ground', scroll: 2.3,
-    brief: 'Bennu is a loose pile held together by gravity. This mine is just as fragile. Free three survey cores without bringing the roof down.',
+    brief: "Like Bennu, this asteroid is loose rubble. Three survey cores picked up a pulse inside the rock. Free them without collapsing the mine.",
     briefGoal: 'Cut each seam  ·  grab the core  ·  spare the braces', skyId: 48, music: music.w10,
   },
   { ...quiet, w10: 'forks', goal: { pass: 3 }, title: 'Blast Shift', sub: '3 forks  ·  cut the shortcut or dodge the carts', scroll: 2.3, wide: 290, skyId: 49, music: music.w10 },

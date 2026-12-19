@@ -15,7 +15,7 @@ export default {
   { // Level 58: The Handoff (special mission)
     ...relay, w12: 'gates', goal: { links: 9 }, title: 'The Handoff', scroll: 3.1, jamEvery: 3, stations: true,
     seq: [['circle', 'triangle', 'bar'], ['triangle', 'bar', 'circle'], ['bar', 'circle', 'triangle']],
-    brief: 'Three antenna sites around Earth take turns tracking distant spacecraft. Carry one message across our three stations without losing the link.',
+    brief: "Three stations take turns tracking distant spacecraft. Carry the signal through all three. We’ve decoded two words so far. “Help us.”",
     briefGoal: 'Fly through each shape in order  ·  3 stations', skyId: 58, music: music.w12,
   },
   { ...relay, w12: 'gates', goal: { links: 8 }, seq: [['triangle', 'circle', 'bar', 'circle'], ['bar', 'triangle', 'circle', 'triangle']], title: 'False Echo', sub: 'Follow four shapes  ·  shoot the hollow Mimics', scroll: 3.2, jamEvery: 3, mimics: true, skyId: 59, music: music.w12 },

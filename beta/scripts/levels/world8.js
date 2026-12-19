@@ -14,7 +14,7 @@ export default {
   { ...quiet, w8: 'gates', goal: { pass: 6 }, title: 'Shift Change', sub: 'Pass 6 sliding gates  ·  watch the chevrons', goalLabel: 'Gates', scroll: 2.6, keyEvery: 15, skyId: 37, music: music.w8 },
   { // Level 38: Power District (special mission)
     ...quiet, w8: 'solar', goal: { wings: 3 }, title: 'Power District', scroll: 2.7,
-    brief: 'Like the space station above Earth, this city runs on sunlight. Three solar wings are stuck. Reach their service bays before the batteries fail.',
+    brief: "The colony runs on sunlight. A pulse from the old network jammed three solar wings. Reach their service bays before the batteries fail.",
     briefGoal: 'Enter 3 side bays  ·  shoot each latch', skyId: 38, music: music.w8,
   },
   { ...quiet, w8: 'rush', goal: { pass: 4 }, title: 'Rush Hour', sub: 'Cross 4 cargo lanes  ·  girders block the beams', goalLabel: 'Lanes', scroll: 2.2, skyId: 39, music: music.w8 },
