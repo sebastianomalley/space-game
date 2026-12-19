@@ -265,12 +265,50 @@ function playNightfallIntro() {
   return new Promise(resolve => {
     const host = document.createElement('div');
     const movie = document.createElement('video');
+    const sound = document.createElement('button');
+    const score = document.createElement('audio');
     const skip = document.createElement('button');
     const oldFocus = document.activeElement;
     let done = false, last = 0, progress = performance.now(), watchdog;
+    let audible = true, running = false, attempt = 0;
+    function align() {
+      if (running && audible && score.readyState && Math.abs(score.currentTime-movie.currentTime) > .2)
+        score.currentTime = movie.currentTime;
+    }
+    function pauseScore() {
+      attempt++;
+      score.pause();
+    }
+    function startScore() {
+      if (done || !audible || document.hidden) return;
+      const id = ++attempt;
+      align();
+      score.play().catch(() => {
+        if (done || id !== attempt) return;
+        audible = false;
+        sound.textContent = 'Enable sound';
+      });
+    }
+    movie.onplaying = () => {
+      running = true;
+      startScore();
+    };
+    movie.onpause = movie.onwaiting = movie.onseeking = () => {
+      running = false;
+      pauseScore();
+    };
+    movie.ontimeupdate = score.onloadedmetadata = align;
+    score.preload = 'auto';
+    score.volume = 1;
+    score.src = new URL('../assets/world1/STARHALT-Finale-Louder.m4a',import.meta.url).href;
     function finish(ok) {
       if (done) return;
       done = true;
+      movie.onplaying = movie.onpause = movie.onwaiting = movie.onseeking = null;
+      movie.ontimeupdate = score.onloadedmetadata = null;
+      pauseScore();
+      score.removeAttribute('src');
+      score.load();
       clearInterval(watchdog);
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('keydown', key, true);
@@ -288,11 +326,12 @@ function playNightfallIntro() {
     }
     function visibility() {
       progress = performance.now();
-      if (document.hidden) movie.pause();
+      if (document.hidden) { running = false; pauseScore(); movie.pause(); }
       else play();
     }
     function key(e) {
       e.stopImmediatePropagation();
+      if (e.target === sound && e.key !== 'Escape') return;
       if (['Escape','Enter',' '].includes(e.key)) {
         e.preventDefault();
         if (!e.repeat) finish(true);
@@ -309,7 +348,17 @@ function playNightfallIntro() {
     skip.style.cssText='position:absolute;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border:1px solid #8deaff88;border-radius:24px;background:#061124cb;color:#cbf5ff;font:600 15px system-ui;touch-action:manipulation';
     skip.onclick=e=>{e.stopPropagation();finish(true)};
     for(const name of ['touchstart','touchend','pointerdown','pointerup','click'])host.addEventListener(name,e=>e.stopPropagation());
-    host.append(movie,skip);
+    sound.type = 'button';
+    sound.style.cssText = skip.style.cssText.replace('right:16px','left:16px');
+    sound.textContent = 'Mute';
+    sound.onclick = e => {
+      e.stopPropagation();
+      audible = !audible;
+      sound.textContent = audible ? 'Mute' : 'Enable sound';
+      if (!audible) pauseScore();
+      else if (running) startScore();
+    };
+    host.append(movie,sound,skip);
     document.body.append(host);
     skip.focus({preventScroll:true});
     window.addEventListener('keydown',key,true);
