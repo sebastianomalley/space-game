@@ -10,20 +10,15 @@
 // bends more toward its tip), and that canvas glides across the upper third.
 // Nothing here touches play: no hitboxes, no hazards.
 //
-// Two kinds of scene:
-//   a subject that travels (Star Eater, Cometfall), and
-//   a painting that moves in place (World 1's five skies: auroras, clouds,
-//   sunlight, lightning), redrawn from the artwork itself and laid over it at
-//   the same crop, scroll and zoom. Its own lightning and storm swirl replace
-//   the older ones in weather.js while it's on, so there's only ever one.
+// World 1's five skies are not here: they have their own art package
+// (nearEarth.js). They share the MOTION button and the frame-rate watch below.
 //
 // Test links: ?debug&full&level=1&motion=on (World 1, levels 1-5) shows the
 // MOTION button on the campaign's own skies.
 // ?debug&full&level=27&sky=alt-27 (Star Eater) and
 // ?debug&full&level=10&sky=10 (Cometfall) start on that sky, with a MOTION
 // button (or the M key) to compare the moving and still versions.
-import { G } from './state.js?v=202612192200';
-import { NEAR_EARTH, TOP } from './nearEarthShader.js?v=202612192200';
+import { G } from './state.js?v=202612192300';
 
 const q = new URLSearchParams(location.search);
 export const testSky = q.has('debug') && q.get('sky') ? (/^\d+$/.test(q.get('sky')) ? +q.get('sky') : q.get('sky')) : null;
@@ -34,7 +29,6 @@ const dir = '/space-game/beta/artwork/motion/';
 // bend: how far the tip sways (fraction of the layer's height);
 // flow: how far the tail streams; flare: how much filaments brighten.
 const SCENES = {
-  'artwork/1': { paint: 1 }, 'artwork/2': { paint: 2 }, 'artwork/3': { paint: 3 }, 'artwork/4': { paint: 4 }, 'artwork/5': { paint: 5 },   // Near Earth.
   'alt/27': { bg: 'sky-27-bg.webp', body: 'sky-27-ball.webp', head: [0.215, 0.545], r: 0.15, width: 0.72, top: 0.32, cross: 18, gap: 5, bend: 0.03, flow: 0.075, flare: 0.5, alpha: 0.9, boil: 0.006 },   // Star Eater.
   // Cometfall: ready to look at on the test link; the campaign keeps its still until it's approved.
   'artwork/10': { bg: 'sky-10-bg.webp', body: 'sky-10-comet.webp', head: [0.125, 0.57], r: 0.06, width: 0.72, top: 0.3, cross: 20, gap: 5, bend: 0.03, flow: 0.09, flare: 0.4, alpha: 0.85, boil: 0.002, testOnly: true },
@@ -96,63 +90,12 @@ function setup() {
   } catch (e) { console.warn('Moving skies are off:', e.message); broken = true; gl = null; return false; }
 }
 
-// The painting renderer (WebGL 2), with its own small surface.
-let pg = null, pCanvas = null, pLoc = null, pBroken = false;
-function setupPaint() {
-  if (pg || pBroken) return !!pg;
-  try {
-    pCanvas = document.createElement('canvas');
-    const g = pCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true });
-    if (!g) throw new Error('no webgl2');
-    const prog = g.createProgram();
-    for (const [type, code] of [[g.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}'], [g.FRAGMENT_SHADER, NEAR_EARTH]]) {
-      const sh = g.createShader(type); g.shaderSource(sh, code); g.compileShader(sh);
-      if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(sh));
-      g.attachShader(prog, sh);
-    }
-    g.linkProgram(prog);
-    if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw new Error('link');
-    g.useProgram(prog);
-    pLoc = Object.fromEntries(['t', 'scene', 'resolution', 'top', 'detail'].map((n) => [n, g.getUniformLocation(prog, n)]));
-    pCanvas.addEventListener('webglcontextlost', () => { pBroken = true; pg = null; if (scene && scene.set.paint) drop(); });
-    pg = g;
-    return true;
-  } catch (e) { console.warn('Moving paintings are off:', e.message); pBroken = true; return false; }
-}
-function paint(x, y, w, h, c, s) {
-  const pic = scene; pic.t += s;
-  if ((pic.t - pic.drawn > (detail > 0.6 ? 0.03 : 0.045) && !tired) || pic.drawn < 0) {
-    pic.drawn = pic.t;
-    const pw = Math.round(720 * detail / 2) * 2, ph = Math.round(pw * h / w * TOP);
-    if (pCanvas.width !== pw || pCanvas.height !== ph) { pCanvas.width = pw; pCanvas.height = ph; }
-    pg.viewport(0, 0, pw, ph);
-    pg.uniform1f(pLoc.t, pic.t); pg.uniform1i(pLoc.scene, pic.set.paint); pg.uniform2f(pLoc.resolution, pw, ph);
-    pg.uniform1f(pLoc.top, TOP); pg.uniform1f(pLoc.detail, detail);
-    pg.drawArrays(pg.TRIANGLES, 0, 3);
-  }
-  c.drawImage(pCanvas, x, y, w, h * TOP);
-}
-// Built while the title screen is up, so level 1 doesn't start with a hitch.
-if (!still.matches && q.get('motion') !== '0') setTimeout(() => { if (!G.gameStarted) setupPaint(); }, 2500);
-
 // One scene at a time. A load that finishes after the sky has changed is ignored.
 let scene = null, ticket = 0, hidden = q.get('motion') === '0';
-function drop() { ticket++; if (scene && scene.tex) { const g = scene.set.paint ? pg : gl; if (g) g.deleteTexture(scene.tex); } scene = null; }
+function drop() { ticket++; if (scene && scene.tex) { if (gl) gl.deleteTexture(scene.tex); } scene = null; }
 const fetchLayer = async (name) => { const img = new Image(); img.src = dir + name; await img.decode(); return img; };
 async function begin(key, img) {
   drop();
-  if (SCENES[key].paint) {                                  // The painting is already loaded: use it as is.
-    scene = { key, set: SCENES[key], ready: false, t: 0, age: 0, drawn: -1 };
-    if (!setupPaint()) { scene.failed = true; return; }
-    try {
-      const tex = pg.createTexture();
-      pg.bindTexture(pg.TEXTURE_2D, tex);
-      pg.texImage2D(pg.TEXTURE_2D, 0, pg.RGBA, pg.RGBA, pg.UNSIGNED_BYTE, img);
-      for (const [k, v] of [[pg.TEXTURE_MIN_FILTER, pg.LINEAR], [pg.TEXTURE_MAG_FILTER, pg.LINEAR], [pg.TEXTURE_WRAP_S, pg.CLAMP_TO_EDGE], [pg.TEXTURE_WRAP_T, pg.CLAMP_TO_EDGE]]) pg.texParameteri(pg.TEXTURE_2D, k, v);
-      Object.assign(scene, { tex, bg: img, ready: true });
-    } catch (e) { scene.failed = true; }
-    return;
-  }
   const mine = ticket, set = SCENES[key];
   scene = { key, set, ready: false, t: 0, age: 0, drawn: -1 };
   try {
@@ -184,23 +127,25 @@ function watch(ms) {
   if (detail > 0.8) detail = 0.7; else if (detail > 0.6) detail = 0.5; else tired = true;
 }
 
+export const watchFrames = watch;
+// What World 1's skies may spend right now: which layers, and how often.
+export const skyDetail = () => ({ quality: hidden || still.matches || tired ? 0 : detail < 1 ? 1 : 2, every: detail > 0.6 ? 0.03 : 0.045 });
+
 // The sky to draw in place of the still right now, or null to keep the still.
 export function motionSky(img) {
   const key = keyOf(img), set = SCENES[key];
   if (!set || (set.testOnly && testSky === null)) { if (scene) drop(); return null; }
-  if (hidden || still.matches || (set.paint ? pBroken : broken)) return null;
+  if (hidden || still.matches || broken) return null;
   if (!scene || scene.key !== key) { if (tired) return null; begin(key, img); }
-  if (scene && scene.set.paint && scene.ready) scene.bg = img;
   return scene && scene.ready ? scene.bg : null;
 }
 
 // The traveling subject, drawn right after the empty sky. dt in milliseconds
 // (0 while paused); W, H: the screen in game pixels; shiftY: the sky's own slow slide.
-export function drawMotion(c, W, H, dt, x0, y0, w0, h0) {
+export function drawMotion(c, W, H, dt) {
   if (!scene || !scene.ready) return;
   const set = scene.set, s = Math.min(50, dt) / 1000;
   watch(dt);
-  if (set.paint) { if (pg) paint(x0, y0, w0, h0, c, s); return; }
   if (!gl) return;
   scene.t += s; scene.age += s;
   const w = Math.min(W * set.width, H * 0.62), h = w * scene.ratio, total = set.cross + set.gap;

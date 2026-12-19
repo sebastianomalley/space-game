@@ -1,5 +1,5 @@
 // Atmospheric motion belongs to the equipped artwork, independent of level hazards.
-import {fxImages,drawFx} from './art.js?v=202612192200'
+import {fxImages,drawFx} from './art.js?v=202612192300'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const tau=2*Math.PI
 const storms={
@@ -105,7 +105,7 @@ function spiral(c,t,r,warm){
 export function atmosphere(c,img,x,y,w,h,t){
  if(reduce.matches)return
  const id=Number(img.src?.match(/artwork\/(\d+)\.webp/)?.[1])
- if(id<=5)return   // World 1: the new paintings move in skymotion.js, and are plain stills without it.
+ if(id<=5)return   // World 1: the new paintings move in nearEarth.js, and are plain stills without it.
  const config=storms[id];if(!config){if(banks[id])illuminate(c,img,id,x,y,w,h,t);return}
  const [u,v,size]=config,r=w*size
  c.save();c.translate(x+w*u,y+h*v);c.globalCompositeOperation='lighter'

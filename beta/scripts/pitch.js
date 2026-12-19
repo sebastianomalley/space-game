@@ -2,8 +2,8 @@
 // button to it. Opened from the title screen's FULL GAME button, and shown
 // when the free levels run out. In the App Store app the same page has an
 // in-app purchase button instead (Apple requires buying inside the app).
-import { G } from './state.js?v=202612192200';
-import { APP_STORE_URL, fullGame } from './edition.js?v=202612192200';
+import { G } from './state.js?v=202612192300';
+import { APP_STORE_URL, fullGame } from './edition.js?v=202612192300';
 import { buy, restore, product } from './economy.js';
 
 export const isNativeApp = () => {

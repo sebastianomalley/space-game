@@ -1,8 +1,9 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612192200'
-import {testSky} from './skymotion.js?v=202612192200'
-import {skyById} from './skies.js?v=202612192200'
-import {checkAllImagesLoaded} from './assets.js?v=202612192200'
+import {G} from './state.js?v=202612192300'
+import {testSky} from './skymotion.js?v=202612192300'
+import {prepareNear} from './nearEarth.js?v=202612192300'
+import {skyById} from './skies.js?v=202612192300'
+import {checkAllImagesLoaded} from './assets.js?v=202612192300'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
@@ -37,6 +38,7 @@ export async function fetchImage(dateInput, imgElement, imgKey, small = false) {
       const img=new Image();img.src=url;await img.decode();return url;
     }).catch(()=>null);
     src=await Promise.race([photo,new Promise(resolve=>setTimeout(()=>resolve(null),4000))])||art(n);
+    if(dateInput===n&&n<=5)await Promise.race([prepareNear(n),new Promise(resolve=>setTimeout(resolve,2500))])   // World 1's moving sky, ready with its level.
     if((G.currentLevel!==current && G.currentLevel!==n) || levelBackgroundDate(n-1)!==dateInput)return;
   } else src=await resolveBackground(dateInput, small);
   if (!src) { console.error(`No background image for ${dateInput}`); finish(); return; }

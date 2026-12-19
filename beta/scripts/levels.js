@@ -1,26 +1,27 @@
-import {MARK_NAMES} from './ship.js?v=202612192200'
+import {MARK_NAMES} from './ship.js?v=202612192300'
 import {beginMission} from './missions.js'
-import {beginW7} from './w7.js?v=202612192200'
-import {beginW10} from './w10.js?v=202612192200'
-import {beginW9} from './w9.js?v=202612192200'
-import {beginW8} from './w8.js?v=202612192200'
+import {beginW7} from './w7.js?v=202612192300'
+import {beginW10} from './w10.js?v=202612192300'
+import {beginW9} from './w9.js?v=202612192300'
+import {beginW8} from './w8.js?v=202612192300'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612192200';
-import { G } from './state.js?v=202612192200';
-import { preloadVictorySky } from './screens.js?v=202612192200';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612192200';
-import { spawnBossAsteroid } from './boss.js?v=202612192200';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612192200';
-import { showLevelText } from './hud.js?v=202612192200';
-import { backgroundImage } from './images.js?v=202612192200';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612192200';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612192200';
-import { resetHazards } from './hazards.js?v=202612192200';
-import { resetPowerups } from './powerups.js?v=202612192200';
-import { createExplosion } from './effects.js?v=202612192200';
-import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612192200';
-import { MODE, WAVE_SECONDS } from './mode.js?v=202612192200';
-import { saveLevelReached } from './progress.js?v=202612192200';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612192300';
+import { G } from './state.js?v=202612192300';
+import { preloadVictorySky } from './screens.js?v=202612192300';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612192300';
+import { prepareNear } from './nearEarth.js?v=202612192300';
+import { spawnBossAsteroid } from './boss.js?v=202612192300';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612192300';
+import { showLevelText } from './hud.js?v=202612192300';
+import { backgroundImage } from './images.js?v=202612192300';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612192300';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612192300';
+import { resetHazards } from './hazards.js?v=202612192300';
+import { resetPowerups } from './powerups.js?v=202612192300';
+import { createExplosion } from './effects.js?v=202612192300';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612192300';
+import { MODE, WAVE_SECONDS } from './mode.js?v=202612192300';
+import { saveLevelReached } from './progress.js?v=202612192300';
 
 // ===========================
 // Level Loading Function
@@ -97,6 +98,7 @@ export async function loadLevel(level) {
   if(!G.storyActive)showLevelBanner(level);
   // Start downloading the next level's background now.
   if (levelAt(level + 1)) resolveBackground(levelBackgroundDate(level));
+  if (level < 5 && levelBackgroundDate(level) === level + 1) setTimeout(() => { if (G.currentLevel === level) prepareNear(level + 1); }, 6000);
 
   // Boss level logic.
   if (settings.boss) {

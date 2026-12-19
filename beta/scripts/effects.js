@@ -1,8 +1,8 @@
 // Explosions and the level background.
-import { G } from './state.js?v=202612192200';
-import { canvas, ctx } from './canvas.js?v=202612192200';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192200';
-import { backgroundImage } from './images.js?v=202612192200';
+import { G } from './state.js?v=202612192300';
+import { canvas, ctx } from './canvas.js?v=202612192300';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192300';
+import { backgroundImage } from './images.js?v=202612192300';
 
 // ===========================
 // Explosion Effects
@@ -104,8 +104,9 @@ export function drawContain(img) {
 // star dust streaming past faster for depth. Boss fights slow it to a crawl.
 let bgPhase = 0, bgLast = 0;
 import {sky} from './sky.js';
-import { motionSky, drawMotion, behindSubject } from './skymotion.js?v=202612192200';
-import { skyLife, skyTiltFor } from './skylife.js?v=202612192200';
+import { motionSky, drawMotion, behindSubject } from './skymotion.js?v=202612192300';
+import { nearReady, drawNear } from './nearEarth.js?v=202612192300';
+import { skyLife, skyTiltFor } from './skylife.js?v=202612192300';
 const dust = [];
 import {atmosphere} from './weather.js'
 let weatherTime=0
@@ -117,7 +118,7 @@ export function drawBackground() {
   const speed = G.bgSpeed === undefined ? 1 : G.bgSpeed;
   bgPhase += (dt / 1000) * speed;
 
-  let visibility=()=>1;
+  let visibility=()=>1, near=0;
   const img = G.bgImg || backgroundImage;
   if ((G.bgImg || G.imagesLoaded.background) && img.naturalWidth) {
     const W = canvas.width, H = canvas.height;
@@ -138,9 +139,11 @@ export function drawBackground() {
     const glide = Math.min(1, bgClock / 300);
     const x = -ex / 2 + Math.sin(bgPhase * 2 * Math.PI / 130) * ex * 0.3;
     const y = -ey * from * (1 - glide);
+    near = nearReady(img);                 // World 1: its own art package, framed, shaded and starred by itself.
+    if (near < 1) {
     const moving = motionSky(img);         // A moving sky: its empty background, with the subject gliding over it.
     ctx.drawImage(moving || img, x, y, w, h);
-    if (moving) drawMotion(ctx, W, H, G.paused ? 0 : dt, x, y, w, h);
+    if (moving) drawMotion(ctx, W, H, G.paused ? 0 : dt);
     if(!G.paused)weatherTime+=dt/1000
     if (!moving) atmosphere(ctx,img,x,y,w,h,weatherTime)
     if (!moving) skyLife(ctx,img,x,y,w,h,G.paused?0:dt)   // Moving fire on "action" skies.
@@ -151,7 +154,10 @@ export function drawBackground() {
     const shade=ctx.createLinearGradient(0,0,0,H)
     for(const [stop,a] of [[0,.76],[.12,.36],[.32,.13],[.65,.05],[1,.18]])shade.addColorStop(stop,'rgba(0,3,12,'+a+')')
     ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);ctx.restore()
+    } else { motionSky(img); G.skyTiltWant=0 }
+    if (near) drawNear(ctx, W, H, G.paused ? 0 : dt);
   }
+  if (near) return;   // (It has its own stars, only above Earth.)
 
   // Star dust.
   if (!dust.length) {
@@ -181,8 +187,9 @@ export function drawHurtEffects() {
   // Screen shake (from hits, mine blasts and Nova), by moving the page element.
   if (G.shake > 0) {
     G.shake--;
-    const m = G.shake * 0.8;
-    canvas.style.transform = G.shake ? `translate(${(Math.random() - 0.5) * m}px, ${(Math.random() - 0.5) * m}px)` : '';
+    const m = G.shake * 0.8, j = G.shakeNext || { x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m };
+    G.shakeNext = null;
+    canvas.style.transform = G.shake ? `translate(${j.x}px, ${j.y}px)` : '';
   }
   if (!(G.hurtFlash > 0)) return;
   const t = G.hurtFlash / 36;
