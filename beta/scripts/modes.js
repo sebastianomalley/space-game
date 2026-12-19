@@ -1,20 +1,21 @@
 import {selectCraft} from './launchCue.js'
-import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612192359'
-import {MARK_NAMES} from './ship.js?v=202612192359'
-import {equipped,savedWorld} from './progress.js?v=202612192359'
+import {hasGameCenter, showLeaderboards} from './gamecenter.js?v=202612200100'
+import {MARK_NAMES} from './ship.js?v=202612200100'
+import {equipped,savedWorld,packWon,packLevel} from './progress.js?v=202612200100'
+import {packWorlds,packFirstLevel} from './levels/index.js?v=202612200100'
 // GAME MODES (from the title menu): Level Select, Endless and Hard Mode,
 // with Credits and "Want more worlds? Tell us" at the bottom.
-import { G } from './state.js?v=202612192359';
-import { fullGame } from './edition.js?v=202612192359';
-import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612192359';
-import { rushClock } from './runs.js?v=202612192359';
-import { FREE_WAVES } from './mode.js?v=202612192359';
-import { openPitch, showPitch } from './pitch.js?v=202612192359';
-import { chooseMenu } from './input.js?v=202612192359';
-import { primeAll } from './touch.js?v=202612192359';
-import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612192359';
-import { ownsPack, playPack } from './packplay.js?v=202612192359';
-import { openCredits } from './credits.js?v=202612192359';
+import { G } from './state.js?v=202612200100';
+import { fullGame } from './edition.js?v=202612200100';
+import { endlessBest, gameBeaten, rushBest } from './progress.js?v=202612200100';
+import { rushClock } from './runs.js?v=202612200100';
+import { FREE_WAVES } from './mode.js?v=202612200100';
+import { openPitch, showPitch } from './pitch.js?v=202612200100';
+import { chooseMenu } from './input.js?v=202612200100';
+import { primeAll } from './touch.js?v=202612200100';
+import { openLevelSelect, moreWorldsMail } from './levelSelect.js?v=202612200100';
+import { ownsPack, playPack } from './packplay.js?v=202612200100';
+import { openCredits } from './credits.js?v=202612200100';
 
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -33,7 +34,7 @@ export function openModes() {
   box.innerHTML = `
     <div class="pitch-card md-card" role="dialog" aria-label="Game modes">
       <h1 class="pitch-title md-title">GAME MODES</h1>
-      <label class="pick-mark">Ship <select><option value="0">Default ships</option>${MARK_NAMES.slice(1,savedWorld()+1).map((name,i)=>'<option value="'+(i+1)+'" '+(equipped()===i+1?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+      <label class="pick-mark">Ship <select><option value="0">Default ships</option>${MARK_NAMES.map((name,n)=>n&&(n<=savedWorld()||n>6&&packWon(n))?'<option value="'+n+'" '+(equipped()===n?'selected':'')+'>'+name+'</option>':'').join('')}</select></label>
       <button class="md-tile" data-mode="levels">
         <span class="md-name">LEVEL SELECT</span>
         <span class="md-note">REPLAY LEVELS, EARN MEDALS</span>
@@ -50,22 +51,10 @@ export function openModes() {
         <span class="md-name">${hard === 'open' ? '' : LOCK}BOSS RUSH</span>
         <span class="md-note">${hard === 'open' ? (rushBest() ? 'ALL 6 BOSSES · BEST ' + rushClock(rushBest()) : 'ALL 6 BOSSES, BACK TO BACK') : hardNote}</span>
       </button>
-      <button class="md-tile" data-mode="pack7">
-        <span class="md-name">WORLD 7</span>
-        <span class="md-note">${ownsPack(7) ? 'THE OUTER RIM · 5 NEW LEVELS · PLAY' : 'THE OUTER RIM · WORLD PACK · IN THE STORE'}</span>
-      </button>
-      <button class="md-tile" data-mode="pack8">
-        <span class="md-name">WORLD 8</span>
-        <span class="md-note">${ownsPack(8) ? 'THE COLONY · 5 NEW LEVELS · PLAY' : 'THE COLONY · WORLD PACK · IN THE STORE'}</span>
-      </button>
-      <button class="md-tile" data-mode="pack9">
-        <span class="md-name">WORLD 9</span>
-        <span class="md-note">${ownsPack(9) ? 'THE GRAVEYARD · 5 NEW LEVELS · PLAY' : 'THE GRAVEYARD · WORLD PACK · IN THE STORE'}</span>
-      </button>
-      <button class="md-tile" data-mode="pack10">
-        <span class="md-name">WORLD 10</span>
-        <span class="md-note">${ownsPack(10) ? 'MINING FRONTIER · 5 NEW LEVELS · PLAY' : 'MINING FRONTIER · WORLD PACK · IN THE STORE'}</span>
-      </button>
+      ${packWorlds.map((w) => { const at = packLevel(w.world), n = at - packFirstLevel(w.world); return `<button class="md-tile" data-mode="pack${w.world}">
+        <span class="md-name">WORLD ${w.world}</span>
+        <span class="md-note">${w.name.replace(/&/g, '&amp;')} · ${ownsPack(w.world) ? (n ? 'CONTINUE LEVEL ' + at : '5 LEVELS · PLAY') : 'WORLD PACK · IN THE STORE'}</span>
+      </button>`; }).join('')}
       <div class="md-links">
         ${new URLSearchParams(location.search).has("campaign")?'<button class="md-link" data-mode="map" type="button">WORLD MAP</button>':""}
         <button class="md-link" data-mode="credits" type="button">CREDITS</button>

@@ -1,9 +1,9 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612192359'
-import {testSky} from './skymotion.js?v=202612192359'
-import {prepareNear} from './nearEarth.js?v=202612192359'
-import {skyById} from './skies.js?v=202612192359'
-import {checkAllImagesLoaded} from './assets.js?v=202612192359'
+import {G} from './state.js?v=202612200100'
+import {testSky} from './skymotion.js?v=202612200100'
+import {prepareNear} from './nearEarth.js?v=202612200100'
+import {skyById} from './skies.js?v=202612200100'
+import {checkAllImagesLoaded} from './assets.js?v=202612200100'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
@@ -22,7 +22,7 @@ export function levelBackgroundDate(index){
  const n=index+1,id=read(pickKey)[n]
  if(n>30)return `w${Math.ceil(n/5)}-sky-${n}`   // World Packs: their own skies.
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&slotOpen(n))return id
- if(typeof id==='string'&&/^(alt|pack)-/.test(id)&&slotOpen(n)&&skyById(id)?.open)return id
+ if(typeof id==='string'&&/^(alt|pack|w\d+)-/.test(id)&&slotOpen(n)&&skyById(id)?.open)return id
  return Number.isInteger(id)&&slotOpen(n)&&collection()[id-1]?.open?id:n
 }
 export function customPhotoCount(){return Array.from({length:30},(_,i)=>levelBackgroundDate(i)!==i+1).filter(Boolean).length}

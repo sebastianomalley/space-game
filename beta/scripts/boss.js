@@ -2,42 +2,42 @@ import {charge} from './signatures.js'
 import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
-import {collision} from '/space-game/beta/plasma.js?v=202612192359';
+import {collision} from '/space-game/beta/plasma.js?v=202612200100';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612192359';
-import { submitScore, unlock } from './gamecenter.js?v=202612192359';
+import { G } from './state.js?v=202612200100';
+import { submitScore, unlock } from './gamecenter.js?v=202612200100';
 import { showGalleryReward } from './galleryReward.js';
-import { canvas, ctx } from './canvas.js?v=202612192359';
-import { freezeDuration, targetRadius } from './config.js?v=202612192359';
-import { createExplosion } from './effects.js?v=202612192359';
-import { freezeRocket } from './player.js?v=202612192359';
-import { displayVictoryScreen } from './screens.js?v=202612192359';
-import { bossExplosionSound } from './sounds.js?v=202612192359';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612192359';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612192359';
-import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612192359';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192359';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612192359';
-import { backgroundImage } from './images.js?v=202612192359';
-import { art, bossImages } from './art.js?v=202612192359';
-import { spawnDroneAt } from './asteroids.js?v=202612192359';
-import { addScore } from './progress.js?v=202612192359';
-import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612192359';
-import { MODE } from './mode.js?v=202612192359';
-import { finishSingle, rushBossDown } from './runs.js?v=202612192359';
-import { briefing, showStory, upgradeSequence } from './story.js?v=202612192359';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612192359';
-import { chime, fadeMusic } from './sfx.js?v=202612192359';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612192359';
-import { music } from './levels/music.js?v=202612192359';
-import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612192359';
-import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612192359';
-import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612192359';
-import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612192359';
-import { finishPack } from './runs.js?v=202612192359';
-import { resetHazards } from './hazards.js?v=202612192359';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612192359';
+import { canvas, ctx } from './canvas.js?v=202612200100';
+import { freezeDuration, targetRadius } from './config.js?v=202612200100';
+import { createExplosion } from './effects.js?v=202612200100';
+import { freezeRocket } from './player.js?v=202612200100';
+import { displayVictoryScreen } from './screens.js?v=202612200100';
+import { bossExplosionSound } from './sounds.js?v=202612200100';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612200100';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612200100';
+import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612200100';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200100';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612200100';
+import { backgroundImage } from './images.js?v=202612200100';
+import { art, bossImages } from './art.js?v=202612200100';
+import { spawnDroneAt } from './asteroids.js?v=202612200100';
+import { addScore } from './progress.js?v=202612200100';
+import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612200100';
+import { MODE } from './mode.js?v=202612200100';
+import { finishSingle, rushBossDown } from './runs.js?v=202612200100';
+import { briefing, showStory, upgradeSequence } from './story.js?v=202612200100';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612200100';
+import { chime, fadeMusic } from './sfx.js?v=202612200100';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200100';
+import { music } from './levels/music.js?v=202612200100';
+import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612200100';
+import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612200100';
+import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612200100';
+import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612200100';
+import { finishPack } from './runs.js?v=202612200100';
+import { resetHazards } from './hazards.js?v=202612200100';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612200100';
 
 const TOP = 182; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -129,6 +129,9 @@ export function damageBoss(amount, target) {
   if (!boss || boss.isDestroyed || boss.shielded) return;   // (The Occulter's lens is covered: nothing gets through.)
   const b = target || alive()[0];
   if (!b) return;
+  // Mark X's Rivet on the original bosses: the next hit plants it, and for 4 seconds hits count half again.
+  if (MODE.kind !== 'pack' && G.rivet === 'ready') { G.rivet = null; boss.rivet = performance.now() + 4000; chime('shield'); createExplosion(b.x, b.y, 50, 30, 18); }
+  if (boss.rivet > performance.now() && MODE.kind !== 'pack') amount *= 1.5;
   const dealt = Math.min(amount, b.hp);
   addScore(Math.round(dealt * 10));
   b.hp -= dealt;

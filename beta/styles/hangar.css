@@ -17,6 +17,7 @@
 .hg-grid .sealed span{color:#bac3d8}
 .hg-grid [aria-pressed=true]{border-color:var(--tint);box-shadow:inset 0 0 14px #658dff42}
 .hg-grid [aria-pressed=true] img{filter:none}
+.hg-packs img{height:clamp(40px,8dvh,64px)}
 .hangar section{border-block:1px solid #283d5d;padding:10px 0;font-size:14px}
 .hg-relic{color:#f3cd88}
 .hangar .hg-next{font-size:14px;margin:12px 0;color:#d8eaff}

@@ -94,6 +94,7 @@ canvas:focus {
 .lv-medals .lv-of { color: rgba(232, 246, 255, 0.55); }
 .lv-world { margin: 0 0 12px; }
 .lv-name { font: 9px "Arcade", monospace; color: #9ff0ff; letter-spacing: 1px; text-align: left; margin: 0 2px 6px; }
+.lv-packs { margin: 20px 2px 10px; color: #ffd278; }
 .lv-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .lv-tile {
     position: relative; aspect-ratio: 1 / 1; border-radius: 10px; cursor: pointer;

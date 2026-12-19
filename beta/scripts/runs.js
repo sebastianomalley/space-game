@@ -1,21 +1,22 @@
-import {levelReached,records,gameBeaten} from './progress.js?v=202612192359'
+import {levelReached,records,gameBeaten,packDone} from './progress.js?v=202612200100'
+import { MARK_NAMES } from './ship.js?v=202612200100';
 // What happens when a level is cleared outside the normal story run:
 // one level from LEVEL SELECT, or the next wave of endless mode.
-import { G } from './state.js?v=202612192359';
-import { submitScore, unlock } from './gamecenter.js?v=202612192359';
-import { MODE, FREE_WAVES } from './mode.js?v=202612192359';
-import { levels, levelAt, isBossLevel } from './levels/index.js?v=202612192359';
-import { levelOpen, fullGame } from './edition.js?v=202612192359';
-import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612192359';
-import { loadLevel } from './levels.js?v=202612192359';
-import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612192359';
-import { fadeMusic } from './sfx.js?v=202612192359';
-import { openPitch, showPitch } from './pitch.js?v=202612192359';
-import { showStory } from './story.js?v=202612192359';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612192359';
-import { playSting } from './levels.js?v=202612192359';
-import { music } from './levels/music.js?v=202612192359';
-import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612192359';
+import { G } from './state.js?v=202612200100';
+import { submitScore, unlock } from './gamecenter.js?v=202612200100';
+import { MODE, FREE_WAVES } from './mode.js?v=202612200100';
+import { levels, levelAt, isBossLevel } from './levels/index.js?v=202612200100';
+import { levelOpen, fullGame } from './edition.js?v=202612200100';
+import { awardMedal, saveLevelReached, saveEndless, endlessBest, MEDAL_NAMES } from './progress.js?v=202612200100';
+import { loadLevel } from './levels.js?v=202612200100';
+import { resolveBackground, levelBackgroundDate } from './backgrounds.js?v=202612200100';
+import { fadeMusic } from './sfx.js?v=202612200100';
+import { openPitch, showPitch } from './pitch.js?v=202612200100';
+import { showStory } from './story.js?v=202612200100';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612200100';
+import { playSting } from './levels.js?v=202612200100';
+import { music } from './levels/music.js?v=202612200100';
+import { saveRushTime, rushBest, fmtScore } from './progress.js?v=202612200100';
 
 // Endless waves use the regular (non-boss) levels, in order, then start
 // over (faster each time). The free version uses its free levels.
@@ -115,7 +116,7 @@ function showResult(level, medal, better) {
     if (what === 'victory' && level === 30 && gameBeaten()) {
       card.remove(); card = null;
       G.levelsOpen = false;
-      import('./screens.js?v=202612192359').then(({displayVictoryScreen}) => {
+      import('./screens.js?v=202612200100').then(({displayVictoryScreen}) => {
         displayVictoryScreen({replay:true});
       });
       return;
@@ -154,7 +155,8 @@ export function rushBossDown(bonus) {
 // A World Pack's boss is down: the pack is complete.
 export function finishPack(level) {
   const { medal, better } = G.lastMedal && G.lastMedal.level === level ? G.lastMedal : awardMedal(level);
-  const l = levelAt(level);
+  const l = levelAt(level), first = !!G.lastMedal?.firstWin;
+  packDone(l.world);
   G.levelAdvancing = true;
   G.levelsOpen = true;   // Keeps game input off while the card is up.
   if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
@@ -168,6 +170,7 @@ export function finishPack(level) {
       <div class="lv-medal-name">${MEDAL_NAMES[medal]} MEDAL</div>
       <div class="lv-best">${better ? 'NEW BEST!' : ''}</div>
       <p style="color:#a9eeff">Score ${fmtScore(G.score)}</p>
+      ${first ? `<p style="color:#ffdc87">${MARK_NAMES[l.world]} is in your Hangar<br>5 new skies in the Space Gallery</p>` : ''}
       <div class="lv-btns">
         <button class="pitch-store" data-go="again">PLAY AGAIN</button>
         <button class="pitch-close" data-go="menu">MAIN MENU</button>

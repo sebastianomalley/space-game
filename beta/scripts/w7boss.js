@@ -11,12 +11,12 @@
 //   sweep:   purple lightning marks a lane, then it charges across it.
 // Fairness: the outline never goes away, and every beam and charge is shown
 // before it can hurt. The false lenses never touch you or block shots.
-import { G } from './state.js?v=202612192359';
-import { canvas, ctx as c } from './canvas.js?v=202612192359';
-import { fireEnemyShot } from './asteroids.js?v=202612192359';
-import { createExplosion } from './effects.js?v=202612192359';
-import { chime } from './sfx.js?v=202612192359';
-import { beam, lightning, looks, revealed, spark } from './w7.js?v=202612192359';
+import { G } from './state.js?v=202612200100';
+import { canvas, ctx as c } from './canvas.js?v=202612200100';
+import { fireEnemyShot } from './asteroids.js?v=202612200100';
+import { createExplosion } from './effects.js?v=202612200100';
+import { chime } from './sfx.js?v=202612200100';
+import { beam, lightning, looks, revealed, spark } from './w7.js?v=202612200100';
 
 const load = (name) => { const img = new Image(); img.src = `/space-game/beta/artwork/w7/${name}.webp`; return img; };
 const ART = { sail: load('boss-7'), lens: load('w7-lens'), moon: load('w7-eclipse-mask'), boom: load('w7-boom') };

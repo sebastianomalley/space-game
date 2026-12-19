@@ -1,9 +1,12 @@
 import {selectCraft} from './launchCue.js'
-import {records,equipped,challenges} from './progress.js?v=202612192359'
+import {records,equipped,challenges} from './progress.js?v=202612200100'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612192359'
-import {savedWorld,levelReached,medals,campaignMedals,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612192359'
-import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612192359'
+import {G} from './state.js?v=202612200100'
+import {savedWorld,levelReached,medals,campaignMedals,packWon,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612200100'
+import {markDef} from './signatures.js'
+import {ownsPack} from './packplay.js?v=202612200100'
+import {packWorlds,packLastLevel} from './levels/index.js?v=202612200100'
+import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612200100'
 
 function panel(title){
   const box=document.createElement('dialog')
@@ -15,6 +18,9 @@ function panel(title){
   box.onkeydown=e=>e.stopPropagation()
   return box
 }
+// World Packs' ships: Marks VII and up, each earned from its pack's boss.
+const packs=()=>packWorlds.map(w=>({n:w.world,name:w.name,boss:w.levels[4].bossName,won:packWon(w.world),mine:ownsPack(w.world)}))
+const packArt=n=>'/space-game/beta/artwork/w'+n+'/mk'+n+'.webp'
 const pill=(action,label)=>'<button data-tab="'+action+'">'+label+'</button>'
 function guide(box,done){
   const cards=[
@@ -46,7 +52,7 @@ export function openHangar(){
   fleet(box,equipped()||savedWorld());box.showModal()
 }
 function fleet(box,mark){
-  const unlocked=savedWorld(),found=collectedArtifacts(),awards=medals(),d=atlas[mark-1]
+  const unlocked=savedWorld(),found=collectedArtifacts(),awards=medals(),pack=mark>6?packs().find(p=>p.n===mark):null,d=pack?{...markDef(mark),name:pack.name}:atlas[mark-1]
   const total=atlas.filter(a=>found[a.world]).length
   const choice=equipped(),stats=records(mark)
   const next=unlocked<6?'Beat '+atlas[unlocked-1].boss+' on Level '+(unlocked*5)+' for '+MARK_NAMES[unlocked+1]:gameBeaten()?'Hard Mode unlocked':'Defeat Dark Star to unlock Hard Mode'
@@ -54,10 +60,12 @@ function fleet(box,mark){
   box.innerHTML='<header><h2>Ship Hangar</h2>'+pill('close','Back')+'</header>'+
     '<small>'+unlocked+'/6 SHIPS &nbsp; · &nbsp; '+total+'/6 ARTIFACTS &nbsp; · &nbsp; '+campaignMedals()+'/30 MEDALS</small>'+
     '<div class="hg-grid">'+atlas.map(({world:n})=>'<button data-ship="'+n+'" aria-pressed="'+(n===mark)+'" class="'+(n>unlocked?'sealed':'')+'"><img alt="" src="/space-game/assets/images/art/ships/mk'+n+'.png">'+MARK_NAMES[n]+'<span>'+(n>unlocked?'Locked':choice===n?'✓ Equipped':'Tap to equip')+'</span></button>').join('')+'</div>'+
+    '<small>WORLD PACK SHIPS &nbsp; · &nbsp; '+packs().filter(p=>p.won).length+'/'+packs().length+'</small>'+
+    '<div class="hg-grid hg-packs">'+packs().map(p=>'<button data-ship="'+p.n+'" aria-pressed="'+(p.n===mark)+'" class="'+(p.won?'':'sealed')+'"><img alt="" loading="lazy" src="'+packArt(p.n)+'">'+MARK_NAMES[p.n]+'<span>'+(p.won?(choice===p.n?'✓ Equipped':'Ready'):'World '+p.n)+'</span></button>').join('')+'</div>'+
     '<section aria-live="polite"><small>'+MARK_NAMES[mark]+' &nbsp; / &nbsp; '+d.name+'</small>'+
-    '<h3>'+d.ability+'</h3><p>'+MARK_PERKS[mark]+'. '+d.detail+'</p><p>'+(mark>unlocked?'Beat '+atlas[mark-2].boss+' on Level '+((mark-1)*5)+' to unlock.':'New worlds use their campaign ship.')+'</p>'+
-    '<p class="hg-relic">'+(found[mark]?'◆ '+d.artifact+' recovered':'◇ '+d.artifact+' · Level '+d.level+' · '+d.goal)+'</p></section>'+
-    (mark<=unlocked?'<div class="hg-choice">'+pill('equip',choice===mark?'Use default ships':'Equip '+MARK_NAMES[mark])+'</div>':'')+
+    '<h3>'+d.ability+'</h3><p>'+MARK_PERKS[mark]+'. '+d.detail+'</p><p>'+(pack?(pack.won?'Yours in Replays, Hard Mode and Endless.':'Beat '+pack.boss+' on Level '+packLastLevel(mark)+' to unlock.'+(pack.mine?'':' World '+mark+' is in the Store.')):mark>unlocked?'Beat '+atlas[mark-2].boss+' on Level '+((mark-1)*5)+' to unlock.':'New worlds use their campaign ship.')+'</p>'+
+    (pack?'':'<p class="hg-relic">'+(found[mark]?'◆ '+d.artifact+' recovered':'◇ '+d.artifact+' · Level '+d.level+' · '+d.goal)+'</p>')+'</section>'+
+    ((pack?pack.won:mark<=unlocked)?'<div class="hg-choice">'+pill('equip',choice===mark?'Use default ships':'Equip '+MARK_NAMES[mark])+'</div>':'')+
     '<p role="status" class="hg-caption">'+(choice?'✓ '+MARK_NAMES[choice]+' equipped':'Default ships')+' · Replays, Hard and Endless</p>'+
     '<footer>'+pill('goals','Challenges')+pill('records','Records')+'</footer>'+
     '<p class="hg-next">'+next+'</p><footer>'+pill('store','Upgrades & Store')+pill('guide','How to play')+(new URLSearchParams(location.search).has('campaign')?pill('map','World map'):'')+'</footer>'
@@ -66,9 +74,10 @@ function fleet(box,mark){
     if(!b)return
     if(b.dataset.ship){
       const n=Number(b.dataset.ship)
-      if(n<=unlocked&&!selectCraft(n)){b.querySelector('span').textContent='Save failed';return}
+      const ok=n>6?packWon(n):n<=unlocked
+      if(ok&&!selectCraft(n)){b.querySelector('span').textContent='Save failed';return}
       fleet(box,n)
-      if(n<=unlocked)box.querySelector('[data-ship="'+n+'"]').classList.add('igniting')
+      if(ok)box.querySelector('[data-ship="'+n+'"]').classList.add('igniting')
       return
     }
     if(b.dataset.tab==='equip'){

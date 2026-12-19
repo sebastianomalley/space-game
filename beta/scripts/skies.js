@@ -8,7 +8,8 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { G } from './state.js?v=202612192359';
+import { packWorlds, packFirstLevel } from './levels/index.js?v=202612200100';
+import { G } from './state.js?v=202612200100';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';
@@ -28,6 +29,11 @@ export function catalog() {
     const world = Math.ceil(s.n / 5);
     list.push({ id: 'alt-' + s.n, src: `/space-game/beta/artwork/alt/${s.n}.webp${s.v ? '?v=' + s.v : ''}`, name: s.name, open: slotOpen(world * 5, p), hint: 'Defeat ' + atlas[world - 1].boss, group: 'new' });
   }
+  // World Packs: each pack's five skies, once its boss is beaten.
+  for (const w of packWorlds) w.levels.forEach((l, i) => {
+    const n = packFirstLevel(w.world) + i;
+    list.push({ id: `w${w.world}-sky-${n}`, src: `/space-game/beta/artwork/w${w.world}/sky-${n}.webp`, name: l.title || l.bossName, open: !!p.medals?.[w.world * 5], hint: `Defeat ${w.levels[4].bossName} (World ${w.world})`, group: 'worlds' });
+  });
   for (const pack of SKY_PACKS) if (pack.ready) pack.images.forEach((file, i) => {
     list.push({ id: `pack-${pack.id}-${i + 1}`, src: `/space-game/beta/artwork/packs/${pack.id}/${file}`, name: (pack.names && pack.names[i]) || pack.name + ' ' + (i + 1), open: owns(pack.id), hint: 'Store → Looks', group: 'pack' });
   });
@@ -102,7 +108,7 @@ export function openSkies(level = 0, done = null, inGame = false) {
       <div class="pitch-kicker" style="text-align:center">SPACE GALLERY</div>
       <h1 class="pitch-title" style="font-size:clamp(30px,8vw,44px)">YOUR SKIES</h1>
       <p class="sk-note">Beat a world's boss to open its levels and unlock new skies. Pick a sky, then a level to put it on.</p>
-      ${group('world', 'WORLD SKIES')}${group('new', 'NEW SKIES')}${group('rare', 'DISCOVERIES')}${group('pack', 'SKY PACKS')}
+      ${group('world', 'WORLD SKIES')}${group('new', 'NEW SKIES')}${group('rare', 'DISCOVERIES')}${group('worlds', 'WORLD PACK SKIES')}${group('pack', 'SKY PACKS')}
       <div class="sk-foot"><button class="pitch-close" type="button" data-reset>RESTORE ORIGINALS</button></div>
       <div class="sk-bar">${open.length ? `${msg}
         <span class="sk-world">LEVEL ${target} · ${esc(atlas[w(target) - 1].name.toUpperCase())}</span>

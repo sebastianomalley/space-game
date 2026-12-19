@@ -1,17 +1,19 @@
 import {selectCraft} from './launchCue.js'
-import {MARK_NAMES} from './ship.js?v=202612192359'
-import {equipped,savedWorld} from './progress.js?v=202612192359'
+import {MARK_NAMES} from './ship.js?v=202612200100'
+import {equipped,savedWorld} from './progress.js?v=202612200100'
 // LEVEL SELECT: every level you've reached, with the medal you've earned on
 // it. Pick one to play just that level; after it you come back here.
 // Medals: gold, silver or bronze (see levelMedal in progress.js).
 // Also the "Want more worlds? Tell us" link, which opens an email.
-import { G } from './state.js?v=202612192359';
-import { worlds, levels, isBossLevel } from './levels/index.js?v=202612192359';
-import { levelOpen } from './edition.js?v=202612192359';
-import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612192359';
-import { openPitch, showPitch } from './pitch.js?v=202612192359';
-import { startRun } from './input.js?v=202612192359';
-import { primeAll } from './touch.js?v=202612192359';
+import { G } from './state.js?v=202612200100';
+import { ownsPack, playPack } from './packplay.js?v=202612200100';
+import { packReached, packWon } from './progress.js?v=202612200100';
+import { worlds, levels, isBossLevel, packWorlds, packFirstLevel } from './levels/index.js?v=202612200100';
+import { levelOpen } from './edition.js?v=202612200100';
+import { medals, levelReached, MEDAL_NAMES } from './progress.js?v=202612200100';
+import { openPitch, showPitch } from './pitch.js?v=202612200100';
+import { startRun } from './input.js?v=202612200100';
+import { primeAll } from './touch.js?v=202612200100';
 
 export const CONTACT = 'hello@adigitalmediastudio.com';
 export const moreWorldsMail = () =>
@@ -28,7 +30,7 @@ export function openLevelSelect(pick = 0, back = null) {
   if (box) return;
   G.levelsOpen = true;
   const got = medals(), reached = levelReached();
-  const count = (m) => Object.values(got).filter((v) => v === m).length;
+  const count = (m) => Object.entries(got).filter(([n, v]) => +n <= 30 && v === m).length;
   box = document.createElement('div');
   box.className = 'pitch levels';
   const rows = worlds.map((w) => {
@@ -45,15 +47,28 @@ export function openLevelSelect(pick = 0, back = null) {
     }).join('');
     return `<div class="lv-world"><div class="lv-name">WORLD ${w.world} &middot; ${w.name}</div><div class="lv-row">${tiles}</div></div>`;
   }).join('');
+  // World Packs: tap a level you've reached to play on from there.
+  const packRows = packWorlds.map((w) => {
+    const mine = ownsPack(w.world), first = packFirstLevel(w.world), far = packReached(w.world);
+    const tiles = w.levels.map((_, i) => {
+      const n = first + i, m = got[n] || 0, boss = i === 4 ? ' boss' : '', label = boss ? 'BOSS' : String(n);
+      if (!mine) return `<button class="lv-tile locked${boss}" data-pack="${w.world}" aria-label="Level ${n}, World Pack">${LOCK}<span>${label}</span></button>`;
+      if (n > far) return `<button class="lv-tile far${boss}" disabled aria-label="Level ${n}, not reached yet"><span>${label}</span></button>`;
+      return `<button class="lv-tile${boss}${n === pick ? ' pick' : ''}" data-pack="${w.world}" data-at="${n}" aria-label="Level ${n}${m ? ', ' + MEDAL_NAMES[m].toLowerCase() + ' medal' : ''}"><span>${label}</span><i class="medal m${m}"></i></button>`;
+    }).join('');
+    return `<div class="lv-world"><div class="lv-name">WORLD ${w.world} &middot; ${w.name}</div><div class="lv-row">${tiles}</div></div>`;
+  }).join('');
   const playPick = pick && levelOpen(pick) && pick <= reached
     ? `<button class="pitch-store lv-play" data-level="${pick}">PLAY LEVEL ${pick}</button>` : '';
   box.innerHTML = `
     <div class="pitch-card lv-card" role="dialog" aria-label="Level select">
       <h1 class="pitch-title lv-title">LEVEL SELECT</h1>
-      <label class="pick-mark">Replay ship <select><option value="0">World default</option>${MARK_NAMES.slice(1,savedWorld()+1).map((name,i)=>'<option value="'+(i+1)+'" '+(equipped()===i+1?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+      <label class="pick-mark">Replay ship <select><option value="0">World default</option>${MARK_NAMES.map((name,n)=>n&&(n<=savedWorld()||n>6&&packWon(n))?'<option value="'+n+'" '+(equipped()===n?'selected':'')+'>'+name+'</option>':'').join('')}</select></label>
       ${playPick}
       <div class="lv-medals"><span><i class="medal m3"></i>${count(3)}</span><span><i class="medal m2"></i>${count(2)}</span><span><i class="medal m1"></i>${count(1)}</span><span class="lv-of">OF ${levels.length}</span></div>
       ${rows}
+      <div class="lv-name lv-packs">WORLD PACKS</div>
+      ${packRows}
       <div class="lv-key">GOLD: NO HITS &middot; SILVER: ONE LIFE LOST<br>BOSSES: GOLD WITH 70% HEALTH LEFT, SILVER WITH 35%</div>
       <button class="pitch-close" type="button">BACK</button>
     </div>`;
@@ -72,6 +87,7 @@ export function openLevelSelect(pick = 0, back = null) {
     close();
     startRun('single', n);
   }));
+  box.querySelectorAll('[data-pack]').forEach((b) => b.addEventListener('click', () => { primeAll(); close(); playPack(+b.dataset.pack, +(b.dataset.at || 0)); }));
   box.querySelectorAll('[data-lock]').forEach((b) => b.addEventListener('click', () => {
     if (showPitch()) openPitch();
   }));

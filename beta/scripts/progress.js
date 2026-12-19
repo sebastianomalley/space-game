@@ -1,14 +1,14 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612192359'
+import { MODE } from './mode.js?v=202612200100'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612192359';
-import { G } from './state.js?v=202612192359';
-import { submitScore, unlock } from './gamecenter.js?v=202612192359';
-import { bestScore } from './scoreboard.js?v=202612192359';
-import { ctx } from './canvas.js?v=202612192359';
-import { isBossLevel } from './levels/index.js?v=202612192359';
-import { maxRocketHealth } from './config.js?v=202612192359';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612200100';
+import { G } from './state.js?v=202612200100';
+import { submitScore, unlock } from './gamecenter.js?v=202612200100';
+import { bestScore } from './scoreboard.js?v=202612200100';
+import { ctx } from './canvas.js?v=202612200100';
+import { isBossLevel } from './levels/index.js?v=202612200100';
+import { maxRocketHealth } from './config.js?v=202612200100';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
@@ -77,11 +77,12 @@ export function awardMedal(level) {
   const firstSky=level<=30&&level%5===0&&!slotOpen(level,read())
   const before=challenges()
   logClear(level)
+  const firstWin=level>30&&level%5===0&&!read().medals?.[level]
   const medal = levelMedal(level);
   const better = saveMedal(level, medal);
   const earned=challenges().filter((a,i)=>a[2]===a[3]&&before[i][2]<a[3]).map(a=>a[0])
   if(firstSky)earned.push('Gallery · Levels '+(level-4)+'–'+level+' unlocked')
-  G.lastMedal = { level, medal, better, earned, galleryUnlocked:firstSky&&slotOpen(level,read()) };
+  G.lastMedal = { level, medal, better, firstWin, earned, galleryUnlocked:firstSky&&slotOpen(level,read()) };
   if(earned.length)G.artifactToast={text:earned.join(' · '),until:performance.now()+3800}
   return G.lastMedal;
 }
@@ -89,6 +90,19 @@ export function awardMedal(level) {
 // Beating the final boss (unlocks hard mode in the full game).
 export const gameBeaten = () => !!read().beaten;
 export function saveGameBeaten() { const p = read(); if (!p.beaten) { p.beaten = true; write(p); } }
+
+// World Packs: your place in each one. A pack picks up at the level you
+// reached (its boss done, it starts over); Level Select keeps the furthest.
+const packFirst=w=>31+(w-7)*5
+export function savePackLevel(level){
+  const w=Math.ceil(level/5),p=read();p.packAt??={};p.packReached??={}
+  p.packAt[w]=level;p.packReached[w]=Math.max(p.packReached[w]||0,level);write(p)
+}
+export function packDone(w){const p=read();p.packAt??={};delete p.packAt[w];p.packReached??={};p.packReached[w]=packFirst(w)+4;write(p)}
+export function packLevel(w){const n=read().packAt?.[w]||0;return n>packFirst(w)&&n<=packFirst(w)+4?n:packFirst(w)}
+export const packReached=w=>Math.max(packFirst(w),read().packReached?.[w]||0)
+// A pack's ship joins the Hangar (and its five skies the gallery) when its boss is beaten.
+export const packWon=w=>!!medals()[w*5]
 
 // Endless mode's best run.
 export const endlessBest = () => records(MODE.fixed||equipped()||1).endless
@@ -164,10 +178,10 @@ export function finishGuide(){const p=read();p.flightGuide=true;write(p)}
 // Cleared worlds and alternate modes can use the hangar choice.
 export function equipped(){
   const n=read().equipped
-  return Number.isInteger(n)&&n>0&&n<=savedWorld()?n:0
+  return Number.isInteger(n)&&n>0&&(n<=savedWorld()||(n>=7&&n<=12&&packWon(n)))?n:0
 }
 export function equip(n){
-  if(!Number.isInteger(n)||n<0||n>savedWorld())return false
+  if(!Number.isInteger(n)||n<0||(n>savedWorld()&&!(n>=7&&n<=12&&packWon(n))))return false
   const p=read();p.equipped=n;write(p)
   return equipped()===n
 }
