@@ -1,31 +1,31 @@
-import { packLevel,lockLoadout} from './progress.js?v=202612200300'
+import { packLevel,lockLoadout} from './progress.js?v=202612200400'
 import {openHangar,offerGuide} from './hangar.js'
 import {placeGalaxy} from './galleryBadge.js'
-import {useAbility} from './weapons.js?v=202612200300'
+import {useAbility} from './weapons.js?v=202612200400'
 // Keyboard controls.
-import { testLevel } from './edition.js?v=202612200300';
-import { fireInterval } from './ship.js?v=202612200300';
-import { MODE } from './mode.js?v=202612200300';
-import { endlessPool } from './runs.js?v=202612200300';
-import { openModes } from './modes.js?v=202612200300';
-import { pauseKey, pauseTap } from './pause.js?v=202612200300';
-import { openGallery } from './galleryOverlay.js?v=202612200300';
-import { openPitch } from './pitch.js?v=202612200300';
-import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200300';
-import { G } from './state.js?v=202612200300';
-import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200300';
-import { stopTitleMusic } from './audio.js?v=202612200300';
-import { gameLoop } from './gameLoop.js?v=202612200300';
-import { loadLevel, switchLevelMusic } from './levels.js?v=202612200300';
-import { fireVictoryLaser } from './screens.js?v=202612200300';
-import { savedWorld, routeWorld } from './progress.js?v=202612200300';
-import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200300';
-import { firstLevelOfWorld } from './levels/index.js?v=202612200300';
-import { showLevelBanner } from './levels.js?v=202612200300';
-import { initialsKey } from './scoreboard.js?v=202612200300';
-import { fireWeapon } from './weapons.js?v=202612200300';
-import { loadTrack } from './levels/music.js?v=202612200300';
-import { burstMenu } from './titleScreen.js?v=202612200300';
+import { testLevel } from './edition.js?v=202612200400';
+import { fireInterval } from './ship.js?v=202612200400';
+import { MODE } from './mode.js?v=202612200400';
+import { endlessPool } from './runs.js?v=202612200400';
+import { openModes } from './modes.js?v=202612200400';
+import { pauseKey, pauseTap } from './pause.js?v=202612200400';
+import { openGallery } from './galleryOverlay.js?v=202612200400';
+import { openPitch } from './pitch.js?v=202612200400';
+import { levels, levelAt, packFirstLevel } from './levels/index.js?v=202612200400';
+import { G } from './state.js?v=202612200400';
+import { resolveBackground, levelBackgroundDate, customPhotoCount, restoreOriginalPhotos } from './backgrounds.js?v=202612200400';
+import { stopTitleMusic } from './audio.js?v=202612200400';
+import { gameLoop } from './gameLoop.js?v=202612200400';
+import { loadLevel, switchLevelMusic } from './levels.js?v=202612200400';
+import { fireVictoryLaser } from './screens.js?v=202612200400';
+import { savedWorld, routeWorld } from './progress.js?v=202612200400';
+import { INTRO, briefing, upgradeSequence, showStory, advanceStory } from './story.js?v=202612200400';
+import { firstLevelOfWorld } from './levels/index.js?v=202612200400';
+import { showLevelBanner } from './levels.js?v=202612200400';
+import { initialsKey } from './scoreboard.js?v=202612200400';
+import { fireWeapon } from './weapons.js?v=202612200400';
+import { loadTrack } from './levels/music.js?v=202612200400';
+import { burstMenu } from './titleScreen.js?v=202612200400';
 
 // ===========================
 // Event Handlers

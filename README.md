@@ -4,7 +4,9 @@
 
 ## Introduction
 
-The STARHALT is an action-packed, arcade-style shooter set in outer space. Players pilot a spaceship through multiple levels, fending off waves of enemies, dodging obstacles, and striving for high scores. Originally developed as a standalone experience, the integration with the NASA APOD image gallery has now brought dynamic, customizable backgrounds to each level, enhancing the game's visual appeal and replay value.
+STARHALT is an arcade space shooter for phones, tablets and computers, made by A Digital Media Studio. The campaign has 30 levels across six worlds, each with its own boss and a new ship to earn. Six World Packs add 30 more levels, bosses and ships, for 60 levels in all. NASA's Astronomy Picture of the Day can be used as a level background.
+
+The current game is in `beta/`, the iPhone and iPad app project is in `app/`, and the setup guides are in `docs/`. World Pack music is made by the code in `tools/music/`. The sections below describe the original version.
 
 ---
 

@@ -59,3 +59,6 @@
  .sky-reward[open] .sky-set img{animation:sky-in .48s both cubic-bezier(.2,.72,.22,1);animation-delay:calc(.08s * var(--i))}
  @keyframes sky-in{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 }
+
+/* App icon picker: rounded like the Home Screen. */
+.hg-icons img { border-radius: 22%; object-fit: cover; aspect-ratio: 1; height: auto; }

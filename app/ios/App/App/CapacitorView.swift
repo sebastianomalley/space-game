@@ -15,6 +15,7 @@ class StarhaltBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ICloudSavePlugin())
         bridge?.registerPluginInstance(GameCenterPlugin())
+        bridge?.registerPluginInstance(AppIconPlugin())
     }
 }
 
@@ -104,6 +105,34 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
                 GKAccessPoint.shared.trigger(state: .leaderboards) {}
             }
             call.resolve()
+        }
+    }
+}
+
+// App icon: lets the player pick which icon shows on their Home Screen
+// (beta/scripts/appicon.js). An empty name means the main icon, Midnight. The
+// other icons are the AppIcon... sets in Assets.xcassets.
+@objc(AppIconPlugin)
+public class AppIconPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppIconPlugin"
+    public let jsName = "AppIcon"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func get(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["name": UIApplication.shared.alternateIconName ?? ""])
+        }
+    }
+
+    @objc func set(_ call: CAPPluginCall) {
+        let name = call.getString("name") ?? ""
+        DispatchQueue.main.async {
+            UIApplication.shared.setAlternateIconName(name.isEmpty ? nil : name) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
+            }
         }
     }
 }

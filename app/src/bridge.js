@@ -84,3 +84,13 @@ if (Capacitor.isNativePlatform()) {
     show: () => GameCenter.show(),
   };
 }
+
+// App icon: the native side is AppIconPlugin (ios/App/App/CapacitorView.swift);
+// the game's side is beta/scripts/appicon.js.
+if (Capacitor.isNativePlatform()) {
+  const AppIcon = registerPlugin('AppIcon');
+  window.StarhaltIcon = {
+    get: async () => (await AppIcon.get()).name || '',
+    set: (name) => AppIcon.set({ name }),
+  };
+}

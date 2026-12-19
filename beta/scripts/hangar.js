@@ -1,12 +1,13 @@
+import {hasIconPicker,iconPicker} from './appicon.js?v=202612200400'
 import {selectCraft} from './launchCue.js'
-import {records,equipped,challenges} from './progress.js?v=202612200300'
+import {records,equipped,challenges} from './progress.js?v=202612200400'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612200300'
-import {savedWorld,levelReached,medals,campaignMedals,packWon,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612200300'
+import {G} from './state.js?v=202612200400'
+import {savedWorld,levelReached,medals,campaignMedals,packWon,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612200400'
 import {markDef} from './signatures.js'
-import {ownsPack} from './packplay.js?v=202612200300'
-import {packWorlds,packLastLevel} from './levels/index.js?v=202612200300'
-import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612200300'
+import {ownsPack} from './packplay.js?v=202612200400'
+import {packWorlds,packLastLevel} from './levels/index.js?v=202612200400'
+import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612200400'
 
 function panel(title){
   const box=document.createElement('dialog')
@@ -68,7 +69,7 @@ function fleet(box,mark){
     ((pack?pack.won:mark<=unlocked)?'<div class="hg-choice">'+pill('equip',choice===mark?'Use default ships':'Equip '+MARK_NAMES[mark])+'</div>':'')+
     '<p role="status" class="hg-caption">'+(choice?'✓ '+MARK_NAMES[choice]+' equipped':'Default ships')+' · Replays, Hard and Endless</p>'+
     '<footer>'+pill('goals','Challenges')+pill('records','Records')+'</footer>'+
-    '<p class="hg-next">'+next+'</p><footer>'+pill('store','Upgrades & Store')+pill('guide','How to play')+(new URLSearchParams(location.search).has('campaign')?pill('map','World map'):'')+'</footer>'
+    '<p class="hg-next">'+next+'</p><footer>'+pill('store','Upgrades & Store')+pill('guide','How to play')+(new URLSearchParams(location.search).has('campaign')?pill('map','World map'):'')+(hasIconPicker()?pill('icon','App icon'):'')+'</footer>'
   box.onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
@@ -99,6 +100,7 @@ function fleet(box,mark){
       return
     }
     if(b.dataset.tab==='store'){box.close();import('./store.js').then(({openStore})=>openStore('upgrades',openHangar));return}
+    if(b.dataset.tab==='icon'){iconPicker(box,pill,()=>fleet(box,mark));return}
     if(b.dataset.tab==='close')box.close()
     if(b.dataset.tab==='guide')guide(box)
     if(b.dataset.tab==='map')location.href='/space-game/beta/deck.html#map'

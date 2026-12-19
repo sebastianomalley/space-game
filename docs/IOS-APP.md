@@ -58,12 +58,15 @@ few minutes. Add yourself as a tester to install it through the TestFlight app.
 1. **App Store Connect → Business**: sign the **Paid Apps agreement**, add the
    LLC's **bank account** and **W-9** (with the EIN). Purchases don't work until
    this shows Active.
-2. Create the 9 in-app purchases (exact IDs and prices in `docs/PURCHASES.md`).
+2. Create the in-app purchases (exact IDs and prices in `docs/PURCHASES.md`):
+   4 Crystal packs, the full game, the Starter Pack, the Stardust Doubler, the 6 World
+   Packs, and the Season Pass for the season you launch in. Skip
+   `starhalt.noads`: the app has no ads.
 3. **RevenueCat** (revenuecat.com, free to start): create a project, add an
    **App Store** app with bundle ID `com.adigitalmediastudio.starhalt`, and
    follow its steps to connect App Store Connect (it asks for an In-App
    Purchase key, which you create in App Store Connect → Users and Access →
-   Integrations). Add the same 9 product IDs under Products.
+   Integrations). Add the same product IDs under Products.
 4. Copy RevenueCat's **public Apple API key** (starts with `appl_`) into
    `app/src/config.js`, commit it, then build again (step C).
 5. Test with a **Sandbox** account (App Store Connect → Users and Access →
