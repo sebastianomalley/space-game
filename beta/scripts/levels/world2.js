@@ -4,7 +4,7 @@ import { music } from './music.js?v=202612200800';
 export default {
   world: 2,
   name: 'THE ASTEROID BELT',
-  briefing: "The surge shattered the belt. Follow the signal through the debris. Armor and twin cannons online.",
+  briefing: "Signal 013 is coming from the shattered belt. Follow it through the debris. Armor and twin cannons online.",
   levels: [
   { // Level 6
     goal: { destroy: 14 }, spawnRolls: 3, speed: 1.05, splitterChance: 0.12, satelliteChance: 0.08, powerupEvery: 22,

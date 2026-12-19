@@ -28,7 +28,7 @@ const THEMES = {
 
 export const INTRO = [
   { title: 'YEAR 2091', text: 'Across the solar system, thousands of asteroids changed course at the same instant.' },
-  { title: 'LAST SIGNAL', text: 'Before they went dark, every satellite picked up the same signal. No one knows its source.' },
+  { title: 'SIGNAL 013', text: 'Before they went dark, our satellites heard a signal last recorded 30 years ago.' },
 ];
 export const ENDING = [
   { title: 'THE SURGE IS OVER', text: 'The black hole is quiet, and the debris drifts harmlessly by. Earth is safe.' },
@@ -233,7 +233,7 @@ function drawUpgrade(page, age, W, H) {
   ctx.fillText(MARK_PERKS[page.mark], W / 2, H * 0.66 + 108);
   ctx.fillStyle='#aeedff';
   // Each upgrade carries the clue from the world just cleared.
-  const clue = ["The signal leads to the belt.","It came before the surge.","A beacon lies beneath the ice.","The beacons are shields.","We traced the surge to a black hole."][page.mark - 2];
+  const clue = ["The signal leads to the belt.","The Comet echoes Signal 013.","A beacon lies beneath the ice.","The beacons are shields.","We traced the surge to a black hole."][page.mark - 2];
   if (clue) {
     ctx.save();
     ctx.globalAlpha = fade;

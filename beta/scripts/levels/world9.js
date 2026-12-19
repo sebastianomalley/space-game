@@ -14,7 +14,7 @@ export default {
   { ...quiet, w9: 'split', goal: { pass: 3 }, title: 'Split Hull', sub: 'Fly through 3 broken cruisers', scroll: 2.2, sealEvery: 11, skyId: 42, music: music.w9 },
   { // Level 43: Last Transmission (special mission)
     ...quiet, w9: 'signal', goal: { scans: 3 }, title: 'Last Transmission', scroll: 2.5,
-    brief: "One wreck recorded the signal years before Earth heard it. Scan the wrecks and bring the last transmission home.",
+    brief: "One wreck holds the original recording of Signal 013. Scan three wrecks and carry the recorder out.",
     briefGoal: 'Scan 3 wrecks  ·  carry the recorder out', skyId: 43, music: music.w9,
   },
   { ...quiet, w9: 'chain', goal: { survive: 40 }, title: 'Chain Reaction', sub: 'Survive 40 seconds  ·  cut the Harpoon lines', scroll: 2, sealEvery: 16, skyId: 44, music: music.w9 },

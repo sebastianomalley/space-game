@@ -162,6 +162,12 @@ export function finishPack(level) {
   G.levelAdvancing = true;
   G.levelsOpen = true;   // Keeps game input off while the card is up.
   if (G.gameMusic) fadeMusic(G.gameMusic, 0.35, 800);
+  // Replays and direct pack starts need a self-contained clue, with no extra tap.
+  const transmission = l.world === 9
+    ? ['SIGNAL 013 · 2061', '“Halley’s Comet is back. Three green flashes, then silence. Logging it as interference.”']
+    : l.world === 12
+    ? ['SIGNAL 013 · DECODED', '“We have held it back for centuries. We can hold it no longer. Please help us.”']
+    : null;
   const box = document.createElement('div');
   box.className = 'pitch levels lv-result';
   box.innerHTML = `
@@ -173,6 +179,10 @@ export function finishPack(level) {
       <div class="lv-best">${better ? 'NEW BEST!' : ''}</div>
       <p style="color:#a9eeff">Score ${fmtScore(G.score)}</p>
       ${first ? `<p style="color:#ffdc87">${MARK_NAMES[l.world]} is in your Hangar<br>5 new skies in the Space Gallery</p>` : ''}
+      ${transmission ? `<div style="max-width:38ch;margin:12px auto 18px;font:16px/1.4 system-ui">
+        <strong style="color:#9fffd9;letter-spacing:.08em;font-size:13px">${transmission[0]}</strong>
+        <div style="margin-top:5px">${transmission[1]}</div>
+      </div>` : ''}
       <div class="lv-btns">
         <button class="pitch-store" data-go="again">PLAY AGAIN</button>
         <button class="pitch-close" data-go="menu">MAIN MENU</button>
