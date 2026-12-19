@@ -1,5 +1,5 @@
 // World 3: The Gas Giants. Four levels, then a boss.
-import { music } from './music.js?v=202612192300';
+import { music } from './music.js?v=202612192345';
 
 export default {
   world: 3,
@@ -17,7 +17,9 @@ export default {
     music: music.w3,
   },
   { // Level 13
-    goal: { survive: 55 }, spawnRolls: 3, speed: 1.2, gunsatChance: 0.08, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 10, cometEvery: 8, powerupEvery: 18,
+    // Structure pilot: tumbling hulks (World 9's rules, see ../w9.js) that also stop enemy fire.
+    goal: { survive: 55 }, w9: 'watch', mix: true, skin: 'giant', scroll: 2.1, hint: 'Hulks stop enemy fire',
+    spawnRolls: 2, speed: 1.2, gunsatChance: 0.08, gunFire: [3, 4.5], shotSpeed: 5, stormEvery: 10, cometEvery: 8, powerupEvery: 18,
     skyId: 13,
     music: music.w3,
   },

@@ -9,16 +9,16 @@
 //   Harpoons: mark a line, then haul a solid plate along it. Shoot the drone
 //     and the plate just coasts.
 // Ghost Buoy (Mark IX): for 5 seconds anything that aims, aims at the buoy.
-import { G } from './state.js?v=202612192300';
-import { canvas, ctx as c } from './canvas.js?v=202612192300';
-import { levelConfig } from './levels/index.js?v=202612192300';
-import { chime } from './sfx.js?v=202612192300';
-import { shipSize } from './ship.js?v=202612192300';
-import { art, powerupImages } from './art.js?v=202612192300';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192300';
-import { hurtRocket } from './asteroids.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { canvas, ctx as c } from './canvas.js?v=202612192345';
+import { levelConfig } from './levels/index.js?v=202612192345';
+import { chime } from './sfx.js?v=202612192345';
+import { shipSize } from './ship.js?v=202612192345';
+import { art, powerupImages } from './art.js?v=202612192345';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192345';
+import { hurtRocket } from './asteroids.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { crashInto, addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612192345';
 
 const dir = '/space-game/beta/artwork/w9/', tau = Math.PI * 2;
 const LILAC = '206, 172, 239', ORANGE = '255, 140, 50', RED = '255, 80, 80';
@@ -155,7 +155,7 @@ export function runW9(s) {
   const l = cfg(), scroll = (l.scroll || 2) * s * 60, W = canvas.width;
   m.t += s; m.solid = [];
   if (m.kind !== 'boss') {
-    c.fillStyle = 'rgba(4, 2, 12, 0.2)'; c.fillRect(0, 0, W, canvas.height);
+    if (!l.mix) { c.fillStyle = 'rgba(4, 2, 12, 0.2)'; c.fillRect(0, 0, W, canvas.height); }
     if (m.kind === 'watch') runWatch(m, l, s, scroll);
     if (m.kind === 'split') runSplit(m, l, s, scroll);
     if (m.kind === 'signal') runSignal(m, l, s, scroll);
@@ -163,7 +163,7 @@ export function runW9(s) {
     if (l.sealEvery && s > 0) { m.sealIn -= s; if (m.sealIn <= 0 && G.powerups.length < 3) { m.sealIn = l.sealEvery; G.powerups.push({ kind: 'seal', x: rand(0.25, 0.75) * W, y: -40, t: 0 }); } }
     runPlates(m, s, scroll);
     runTanks(m, s, scroll, m.solid);
-    shotsHitPieces(m.solid);
+    shotsHitPieces(m.solid); if (l.mix) crashInto(m.solid);
     const hit = s > 0 && m.solid.find(solidHit);
     if (hit) { if (safe()) { if (G.safeUntil !== Infinity) G.safeUntil = Math.max(G.safeUntil, performance.now() + 350); } else { if (hit.wreck) hit.wreck.credit = false; hurtRocket(15); } }
     if (m.seals > 0) { pic(W9.seal, G.targetX, G.targetY + shipSize().h * 0.72, 44, m.t); }
@@ -178,21 +178,21 @@ function moveWreck(w, s, scroll) {
 function pass(m, l, w, size) {
   if (w.passed || w.y < G.targetY + size) return false;
   w.passed = true;
-  if (!w.credit || G.wreck) { pop9(canvas.width / 2, G.targetY - 130, 'ONE MORE', 26); return false; }
+  if (!w.credit || G.wreck) { if (!l.mix) pop9(canvas.width / 2, G.targetY - 130, 'ONE MORE', 26); return false; }
   m.passed++; chime('rapid'); addScore(150, G.targetX, G.targetY - 90); G.charge = Math.min(1, (G.charge || 0) + 0.2);
   return true;
 }
 // 41: single hulks drifting past, Scavengers on dead satellites, a few tanks.
 function runWatch(m, l, s, scroll) {
   const W = canvas.width, H = canvas.height, last = m.wrecks[m.wrecks.length - 1];
-  if (s > 0 && m.passed < l.goal.pass && (!last || last.y > H * 0.5)) {
+  if (s > 0 && (l.mix || m.passed < l.goal.pass) && (!last || last.y > H * (l.mix ? 0.8 : 0.5)) && (!l.mix || m.t > 4)) {
     const side = m.made++ % 2 ? 1 : -1, big = Math.min(0.36, W / 2000);
     m.wrecks.push({ y: -230, credit: true, parts: [{ key: side < 0 ? (m.made % 3 ? 'bowL' : 'ribL') : (m.made % 3 ? 'bowR' : 'ribR'), ox: side < 0 ? W * 0.2 : W * 0.8, k: big, rate: 0.5, ph: rand(0, 6), tumble: 0.28, sway: 0.4, amp: 18 }] });
-    if (m.made > 1) addTank(side < 0 ? W * 0.74 : W * 0.26, -420);
+    if (m.made > 1 && !l.mix) addTank(side < 0 ? W * 0.74 : W * 0.26, -420);
   }
-  m.wrecks = m.wrecks.filter((w) => { moveWreck(w, s, scroll); if (pass(m, l, w, 190)) pop9(W / 2, G.targetY - 130, `HULK ${Math.min(m.passed, l.goal.pass)} / ${l.goal.pass}`, 32); return w.y < H + 260; });
-  satellites(m, s, scroll, G.asteroidsDestroyed < l.goal.kills);
-  if (s > 0 && m.passed >= l.goal.pass && G.asteroidsDestroyed >= l.goal.kills) G.levelDone = true;
+  m.wrecks = m.wrecks.filter((w) => { moveWreck(w, s, scroll); if (pass(m, l, w, 190) && !l.mix) pop9(W / 2, G.targetY - 130, `HULK ${Math.min(m.passed, l.goal.pass)} / ${l.goal.pass}`, 32); return w.y < H + 260; });
+  satellites(m, s, scroll, !l.mix && G.asteroidsDestroyed < l.goal.kills);
+  if (s > 0 && !l.mix && m.passed >= l.goal.pass && G.asteroidsDestroyed >= l.goal.kills) G.levelDone = true;
 }
 function satellites(m, s, scroll, more) {
   const W = canvas.width;
@@ -282,7 +282,7 @@ function drawBuoy() {
   if (b.img) { const z = shipSize(); c.save(); c.globalAlpha = 0.35 + 0.25 * beat; c.drawImage(b.img, b.x - z.w / 2, b.y - z.h / 2, z.w, z.h); c.restore(); }
 }
 export function w9Counter() {
-  const m = G.w9, l = cfg(); if (!m || m.kind === 'boss' || m.kind === 'chain') return null;
+  const m = G.w9, l = cfg(); if (!m || m.kind === 'boss' || m.kind === 'chain' || l.mix) return null;
   if (m.kind === 'watch') return [`Hulks: ${Math.min(m.passed, l.goal.pass)}/${l.goal.pass}`, `SCAVENGERS ${Math.min(G.asteroidsDestroyed, l.goal.kills)}/${l.goal.kills}`, false];
   if (m.kind === 'split') return [`Cruisers: ${m.passed}/${l.goal.pass}`, m.seals ? 'SEAL READY' : '', false];
   return m.rec ? [m.rec.held ? 'Exit' : 'Recorder', m.rec.held ? 'CARRY IT OUT' : 'CATCH IT', false] : [`Scans: ${m.scans}/3`, '', false];

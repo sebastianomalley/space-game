@@ -11,15 +11,15 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { G } from './state.js?v=202612192300';
-import { canvas, ctx as c } from './canvas.js?v=202612192300';
-import { levelConfig } from './levels/index.js?v=202612192300';
-import { chime } from './sfx.js?v=202612192300';
-import { shipSize } from './ship.js?v=202612192300';
-import { powerupImages } from './art.js?v=202612192300';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192300';
-import { hurtRocket } from './asteroids.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { canvas, ctx as c } from './canvas.js?v=202612192345';
+import { levelConfig } from './levels/index.js?v=202612192345';
+import { chime } from './sfx.js?v=202612192345';
+import { shipSize } from './ship.js?v=202612192345';
+import { powerupImages } from './art.js?v=202612192345';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192345';
+import { hurtRocket } from './asteroids.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';
@@ -51,9 +51,23 @@ export const pop = (x, y, text, size = 32, t = 1.4, rgb = GOLD) => G.popups.push
 // Each piece with a dark edge around it (made once per size), so anything solid
 // stands out from the painted shipyard behind it.
 const framedCache = new Map();
+// Structures in the original worlds (levels 8, 13, 18) wear that world's look:
+// same shapes, their own pictures. (Stand-ins until ChatGPT's art: swap the
+// files in artwork/pilot/.) Until one has loaded, the piece's usual picture shows.
+const SKINS = {
+  belt: { girderL: 'belt-girder-l', girderR: 'belt-girder-r', gateL: 'belt-gate-l', gateR: 'belt-gate-r' },
+  giant: { bowL: 'giant-bow-l', bowR: 'giant-bow-r', ribL: 'giant-rib-l', ribR: 'giant-rib-r' },
+  ice: { plug: 'ice-plug', tunnelL: 'ice-tunnel-l', tunnelR: 'ice-tunnel-r' },
+};
+let skin = '';
+function wearSkin(name) {
+  skin = name; const set = SKINS[name]; if (!set || set.pics) return;
+  set.pics = Object.fromEntries(Object.entries(set).map(([k, file]) => { const i = new Image(); i.src = `/space-game/beta/artwork/pilot/${file}.webp`; return [k, i]; }));
+}
 function framed(key, k) {
-  const id = key + k; if (framedCache.has(id)) return framedCache.get(id);
-  const img = pics[key], s = shapes[key]; if (!img.complete || !img.naturalWidth) return null;
+  const worn = SKINS[skin]?.pics?.[key], dressed = worn && worn.complete && worn.naturalWidth;
+  const id = (dressed ? skin : '') + key + k; if (framedCache.has(id)) return framedCache.get(id);
+  const img = dressed ? worn : pics[key], s = shapes[key]; if (!img.complete || !img.naturalWidth) return null;
   const w = s.w * k * 2, h = s.h * k * 2, pad = 40, cv = document.createElement('canvas'); cv.width = Math.round(w + pad * 2); cv.height = Math.round(h + pad * 2);   // (Twice the size, for sharp screens.)
   const g = cv.getContext('2d'); g.shadowColor = 'rgba(2, 4, 14, 0.95)'; g.shadowBlur = 26;
   for (let i = 0; i < 3; i++) g.drawImage(img, pad, pad, w, h);
@@ -99,6 +113,13 @@ export function solidHit(p) {
   }
   return shipTouches(boxesOf(p), p.x - (p.px ?? p.x), p.y - (p.py ?? p.y));
 }
+// Mixed into an original level: falling rocks and enemy fire break against
+// anything solid, so a wall is cover as well as an obstacle.
+export function crashInto(pieces) {
+  if (!pieces.length) return;
+  for (const a of G.asteroids) if (!a.isDestroyed && a.y > 0 && pieces.some((p) => inside(a.x, a.y + a.radius * 0.5, p))) { a.isDestroyed = true; createExplosion(a.x, a.y, a.radius, 10, 10); }
+  G.enemyShots = G.enemyShots.filter((q) => { if (!pieces.some((p) => inside(q.x, q.y, p))) return true; createExplosion(q.x, q.y, 6, 4, 8); return false; });
+}
 const keepPrev = (p) => { p.px = p.x; p.py = p.y; };
 export function shotsHitPieces(pieces) {
   if (!pieces.length) return;
@@ -137,7 +158,8 @@ function wall(gate) {
   const W = canvas.width, m = G.w8, h = hull(), edge = h * 1.9;
   const cx = clamp((m.lastX ?? W / 2) + rand(-1, 1) * W * 0.34, edge, W - edge);
   m.lastX = cx;
-  return { gate, y: -130, cx, open: [h * 1.55, h * 1.55], clock: rand(0, 1), credit: true, passed: false, pieces: [], held: false };
+  const room = cfg().mix ? 1.8 : 1.55;   // (Wider in the original worlds, where rocks fall too and a crash costs a ship.)
+  return { gate, y: -130, cx, open: [h * room, h * room], clock: rand(0, 1), credit: true, passed: false, pieces: [], held: false };
 }
 function layWall(w) {
   // From the opening out to each edge: the gate (if any), then girders on their sides.
@@ -153,7 +175,7 @@ function layWall(w) {
 }
 const CYCLE = 5.2;   // open, warn (1.2 s), close, hold, open
 function gateClock(w, s) {
-  const h = hull(), wide = h * 1.55, narrow = h * 1.08;
+  const mix = cfg().mix, h = hull(), wide = h * (mix ? 1.8 : 1.55), narrow = h * (mix ? 1.35 : 1.08);
   if (w.held) { w.open = w.open.map((v) => Math.min(wide * 1.15, v + 260 * s)); w.warn = 0; return; }
   if (safe()) { w.open = w.open.map((v) => Math.min(wide, v + 160 * s)); w.warn = 0; return; }   // Nothing closes on a fresh ship.
   w.clock += s;
@@ -233,6 +255,7 @@ export const holdNextGate = () => { if (G.w8) G.w8.keys = 1; };
 // ---------------------------------------------------------------------------
 export function beginW8(level) {
   const l = levelConfig(level);
+  wearSkin(l.skin || '');
   G.w8 = l.w8 || l.boss === 'dockmaster' ? { kind: l.w8 || 'boss', t: 0, walls: [], made: 0, passed: 0, cling: 0, keys: 0, keyIn: 6, solid: [], clean: true, clampIn: 3, battery: 1, wings: [0, 0, 0], bay: null, bayIn: 0.6, lanes: [], laneIn: 0.5, scraped: 0 } : null;
   G.w8ShipX = G.w8ShipY = undefined; G.brakeUntil = 0;
 }
@@ -240,12 +263,12 @@ export function runW8(s) {
   const m = G.w8; if (!m) return;
   const l = cfg(), dt = s * 60, scroll = braking() ? 0 : (l.scroll || 2.4) * dt;
   m.t += s;
-  if (m.kind !== 'boss') { c.fillStyle = 'rgba(2, 4, 16, 0.28)'; c.fillRect(0, 0, canvas.width, canvas.height); }   // The painting steps back a little behind the solid pieces.
+  if (m.kind !== 'boss' && !l.mix) { c.fillStyle = 'rgba(2, 4, 16, 0.28)'; c.fillRect(0, 0, canvas.width, canvas.height); }   // The painting steps back a little behind the solid pieces.
   if (m.kind === 'spans' || m.kind === 'gates') runWalls(m, l, s, scroll);
   else if (m.kind === 'solar') runSolar(m, s, scroll);
   else if (m.kind === 'rush') runRush(m, s, scroll);
   if (m.kind !== 'boss') {
-    shotsHitPieces(m.solid);
+    shotsHitPieces(m.solid); if (l.mix) crashInto(m.solid);
     scrape(m, s);
   }
   drawCling(s); drawBrake();
@@ -267,7 +290,7 @@ function credit(m, l, n = 1) {
 }
 function runWalls(m, l, s, scroll) {
   const H = canvas.height, gates = m.kind === 'gates', last = m.walls[m.walls.length - 1];
-  if (s > 0 && m.passed < l.goal.pass && (!last || last.y > H * 0.44)) {
+  if (s > 0 && (l.mix || m.passed < l.goal.pass) && (!last || last.y > H * (l.mix ? 0.85 : 0.44)) && (!l.mix || m.t > 4)) {
     const w = wall(gates); m.walls.push(w); m.made++;
     // Clamp bots ride in from the third girder pair on (never on closing gates).
     if (!gates && m.made > 2) { const side = w.cx > canvas.width / 2 ? -1 : 1; addClamp(clamp(w.cx + side * hull() * 2.1, 50, canvas.width - 50), w.y, w); if (m.made > 4 && Math.random() < 0.5) addClamp(clamp(w.cx - side * hull() * 2.1, 50, canvas.width - 50), w.y, w); }
@@ -281,7 +304,7 @@ function runWalls(m, l, s, scroll) {
     drawOpening(w);
     if (!w.passed && w.y > G.targetY + shipSize().h * 0.45) {
       w.passed = true;
-      if (w.credit && !G.wreck) { credit(m, l); pop(w.cx, G.targetY - 130, `${m.passed} / ${l.goal.pass}`, 34); } else pop(w.cx, G.targetY - 130, 'ONE MORE', 26);
+      if (w.credit && !G.wreck) { credit(m, l); if (!l.mix) pop(w.cx, G.targetY - 130, `${m.passed} / ${l.goal.pass}`, 34); } else if (!l.mix) pop(w.cx, G.targetY - 130, 'ONE MORE', 26);
     }
     return w.y < H + 160;
   });
@@ -399,7 +422,7 @@ function drawBrake() {
 }
 // The top-right counter: [main, small line] or null.
 export function w8Counter() {
-  const m = G.w8, l = cfg(); if (!m || m.kind === 'boss') return null;
+  const m = G.w8, l = cfg(); if (!m || m.kind === 'boss' || l.mix) return null;
   if (m.kind === 'solar') return [`Wings: ${m.wings.reduce((a, v) => a + v)}/3`, `BATTERY ${Math.max(0, Math.ceil(m.battery * 100))}%`, m.battery < 0.25];
   return [`${l.goalLabel}: ${m.passed}/${l.goal.pass}`, '', false];
 }

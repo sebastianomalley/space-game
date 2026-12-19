@@ -1,5 +1,5 @@
 // World 4: The Ice Rings. Four levels, then a boss.
-import { music } from './music.js?v=202612192300';
+import { music } from './music.js?v=202612192345';
 
 export default {
   world: 4,
@@ -17,7 +17,9 @@ export default {
     music: music.w4,
   },
   { // Level 18
-    goal: { survive: 60 }, spawnRolls: 3, speed: 1.25, iceChance: 0.25, waveEvery: 10, gunsatChance: 0.07, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 17,
+    // Structure pilot: an ice tunnel with walls to cut (World 10's rules, see ../w10.js). They stand in for the old ice waves here.
+    goal: { survive: 60 }, w10: 'cut', mix: true, skin: 'ice', scroll: 2.3, wide: 300, hint: 'Shoot the bright seam',
+    spawnRolls: 2, speed: 1.25, iceChance: 0.25, gunsatChance: 0.07, gunFire: [3, 4.5], shotSpeed: 5, powerupEvery: 17,
     skyId: 18,
     music: music.w4,
   },

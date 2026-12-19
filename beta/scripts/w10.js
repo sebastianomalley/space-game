@@ -12,17 +12,17 @@
 //     Hitting one starts the same countdown early. They never set each other off.
 // Rivet (Mark X): a charge on the next solid hit. One second later the armor
 // there is gone for four seconds (or, on bare targets, hits land harder).
-import { G } from './state.js?v=202612192300';
-import { canvas, ctx as c } from './canvas.js?v=202612192300';
-import { levelConfig } from './levels/index.js?v=202612192300';
-import { chime } from './sfx.js?v=202612192300';
-import { shipSize } from './ship.js?v=202612192300';
-import { powerupImages } from './art.js?v=202612192300';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192300';
-import { hurtRocket } from './asteroids.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { addPieces, chevron, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612192300';
-import { covered, glow9 as glow, picture } from './w9.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { canvas, ctx as c } from './canvas.js?v=202612192345';
+import { levelConfig } from './levels/index.js?v=202612192345';
+import { chime } from './sfx.js?v=202612192345';
+import { shipSize } from './ship.js?v=202612192345';
+import { powerupImages } from './art.js?v=202612192345';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612192345';
+import { hurtRocket } from './asteroids.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { addPieces, chevron, crashInto, drawPiece, shipTouches, shotsHitPieces, solidHit } from './w8.js?v=202612192345';
+import { covered, glow9 as glow, picture } from './w9.js?v=202612192345';
 
 const dir = '/space-game/beta/artwork/w10/', tau = Math.PI * 2;
 export const COPPER = '255, 148, 87', HOT = '255, 190, 90', RED = '255, 70, 50';
@@ -46,7 +46,7 @@ function tunnel(m, l, scroll) {
   c.save();
   for (const s of [-1, 1]) {
     const x = s < 0 ? 0 : cx + half + 60, w = cx - half - 60; if (w <= 0) continue;
-    const g = c.createLinearGradient(s < 0 ? w : x, 0, s < 0 ? 0 : x + w, 0); g.addColorStop(0, '#15100f'); g.addColorStop(1, '#070506'); c.fillStyle = g; c.fillRect(x, 0, w, H);
+    const g = c.createLinearGradient(s < 0 ? w : x, 0, s < 0 ? 0 : x + w, 0); const ice = l.skin === 'ice'; g.addColorStop(0, ice ? '#0a1a2c' : '#15100f'); g.addColorStop(1, ice ? '#040a14' : '#070506'); c.fillStyle = g; c.fillRect(x, 0, w, H);
   }
   c.restore();
   for (let y = m.roll - TILE / 2; y < H + TILE; y += TILE) for (const [key, x] of [['tunnelL', cx - half - 383 * WALL], ['tunnelR', cx + half + 441 * WALL]]) {
@@ -133,6 +133,11 @@ function openFace(m, f) {
 // The conveyor eases near a face that's still shut, and stops short of the ship.
 function belt(m, scroll) {
   let k = 1;
+  if (cfg().mix) {   // In an original level the wall slows but never stops: it has to be cut.
+    for (const f of m.faces) if (!f.cut && f.y < G.targetY + 60) k = G.targetY - f.y < 560 ? 0.42 : 1;
+    m.belt = (m.belt ?? 1) + (k - (m.belt ?? 1)) * 0.12;
+    return scroll * m.belt;
+  }
   for (const f of m.faces) if (!f.cut && f.y < G.targetY + 60) { const room = G.targetY - f.y; k = Math.min(k, room < 330 ? 0 : room < 560 ? 0.3 : 1); if (m.kind === 'cut' && m.seams === 0 && f.y > canvas.height * 0.36) k = 0; }
   m.belt = (m.belt ?? 1) + (k - (m.belt ?? 1)) * 0.12; if (k === 0 && m.belt < 0.05) m.belt = 0;
   return scroll * m.belt;
@@ -203,7 +208,7 @@ export function runW10(s) {
   const m = G.w10; if (!m) return;
   const l = cfg(); m.t += s; m.solid = []; m.moving = s > 0;
   if (m.kind === 'boss') return;
-  c.fillStyle = 'rgba(6, 3, 4, 0.25)'; c.fillRect(0, 0, canvas.width, canvas.height);
+  if (!l.mix) { c.fillStyle = 'rgba(6, 3, 4, 0.25)'; c.fillRect(0, 0, canvas.width, canvas.height); }
   const base = (l.scroll || 2.3) * s * 60, scroll = belt(m, base * (m.fast || 1));
   m.gap -= scroll;
   ({ cut: runCut, run: runConveyor, cores: runCores, forks: runForks })[m.kind](m, l, s, scroll);
@@ -212,6 +217,12 @@ export function runW10(s) {
   tunnel(m, l, scroll);
   if (l.tipEvery && s > 0) { m.tipIn -= s; if (m.tipIn <= 0 && G.powerups.length < 3) { m.tipIn = l.tipEvery; G.powerups.push({ kind: 'tip', x: m.cx + rand(-0.5, 0.5) * m.half, y: -40, t: 0 }); } }
   shotsHitPieces(m.solid);
+  if (l.mix) {
+    crashInto(m.solid);
+    // Everything that falls comes down inside the tunnel.
+    const into = (q, r) => { if (q.y < 60 && Math.abs(q.x - m.cx) > m.half - r) q.x = m.cx + rand(-1, 1) * (m.half - r); };
+    G.asteroids.forEach((a) => into(a, a.radius + 6)); G.powerups.forEach((p) => into(p, 50));
+  }
   const hit = s > 0 && m.solid.find(solidHit);
   if (hit) { if (safe()) { if (G.safeUntil !== Infinity) G.safeUntil = Math.max(G.safeUntil, performance.now() + 350); } else { if (hit.host) hit.host.credit = false; hurtRocket(15); } }
   if (m.tips > 0) for (let i = 0; i < m.tips; i++) glow(G.targetX - 24 + i * 24, G.targetY + shipSize().h * 0.66, 15, HOT, 0.9);
@@ -221,7 +232,8 @@ export function runW10(s) {
 const win = (m) => { if (!m.won) { m.won = true; G.levelDone = true; } };
 // 46: five faces, one after another.
 function runCut(m, l, s) {
-  if (s > 0 && m.gap <= 0 && m.faces.filter((f) => !f.cut).length === 0 && m.seams < l.goal.seams) { m.gap = canvas.height * 0.42; m.faces.push(face(m)); }
+  if (l.mix && m.t < 4) return;
+  if (s > 0 && m.gap <= 0 && m.faces.filter((f) => !f.cut).length === 0 && (l.mix || m.seams < l.goal.seams)) { m.gap = canvas.height * (l.mix ? 0.8 : 0.42); m.faces.push(face(m)); }
   if (m.seams >= l.goal.seams) win(m);
 }
 // 47: crushers and reinforced faces take turns.
@@ -325,7 +337,7 @@ function runForks(m, l, s, scroll) {
 }
 function label(x, y, text, rgb) { c.save(); c.font = '20px "Starhalt Bold", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(4, 3, 8, 0.85)'; c.strokeText(text, x, y); c.fillStyle = `rgb(${rgb})`; c.fillText(text, x, y); c.restore(); }
 export function w10Counter() {
-  const m = G.w10, l = cfg(); if (!m || m.kind === 'boss') return null;
+  const m = G.w10, l = cfg(); if (!m || m.kind === 'boss' || l.mix) return null;
   const tips = m.tips ? `CARBIDE ×${m.tips}` : '';
   if (m.kind === 'cut') return [`Seams: ${Math.min(m.seams, l.goal.seams)}/${l.goal.seams}`, tips, false];
   if (m.kind === 'cores') return [`Cores: ${m.got}/${l.goal.cores}`, tips, false];

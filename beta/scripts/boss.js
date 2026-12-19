@@ -2,42 +2,42 @@ import {charge} from './signatures.js'
 import { track, addXP } from './daily.js';
 import { bankDust } from './economy.js';
 import {slotOpen} from '/space-game/beta/collection.js'
-import {collision} from '/space-game/beta/plasma.js?v=202612192300';
+import {collision} from '/space-game/beta/plasma.js?v=202612192345';
 // Bosses: the Storm (level 3), the Comet (6), the Twins (9) and Dark Star (12).
 // Each boss has one or more bodies; the health bar shows them all together.
-import { G } from './state.js?v=202612192300';
-import { submitScore, unlock } from './gamecenter.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { submitScore, unlock } from './gamecenter.js?v=202612192345';
 import { showGalleryReward } from './galleryReward.js';
-import { canvas, ctx } from './canvas.js?v=202612192300';
-import { freezeDuration, targetRadius } from './config.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { freezeRocket } from './player.js?v=202612192300';
-import { displayVictoryScreen } from './screens.js?v=202612192300';
-import { bossExplosionSound } from './sounds.js?v=202612192300';
-import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612192300';
-import { levelConfig, isFinalLevel } from './levels/index.js?v=202612192300';
-import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612192300';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192300';
-import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612192300';
-import { backgroundImage } from './images.js?v=202612192300';
-import { art, bossImages } from './art.js?v=202612192300';
-import { spawnDroneAt } from './asteroids.js?v=202612192300';
-import { addScore } from './progress.js?v=202612192300';
-import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612192300';
-import { MODE } from './mode.js?v=202612192300';
-import { finishSingle, rushBossDown } from './runs.js?v=202612192300';
-import { briefing, showStory, upgradeSequence } from './story.js?v=202612192300';
-import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612192300';
-import { chime, fadeMusic } from './sfx.js?v=202612192300';
-import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612192300';
-import { music } from './levels/music.js?v=202612192300';
-import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612192300';
-import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612192300';
-import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612192300';
-import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612192300';
-import { finishPack } from './runs.js?v=202612192300';
-import { resetHazards } from './hazards.js?v=202612192300';
-import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612192300';
+import { canvas, ctx } from './canvas.js?v=202612192345';
+import { freezeDuration, targetRadius } from './config.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { freezeRocket } from './player.js?v=202612192345';
+import { displayVictoryScreen } from './screens.js?v=202612192345';
+import { bossExplosionSound } from './sounds.js?v=202612192345';
+import { fireEnemyShot, hurtRocket, throwRock } from './asteroids.js?v=202612192345';
+import { levelConfig, isFinalLevel } from './levels/index.js?v=202612192345';
+import { showLevelText, drawMeter, meterSize } from './hud.js?v=202612192345';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192345';
+import { fetchImage, levelBackgroundDate } from './backgrounds.js?v=202612192345';
+import { backgroundImage } from './images.js?v=202612192345';
+import { art, bossImages } from './art.js?v=202612192345';
+import { spawnDroneAt } from './asteroids.js?v=202612192345';
+import { addScore } from './progress.js?v=202612192345';
+import { saveScore, saveWorldReached, awardMedal, gameBeaten, levelReached, saveGameBeaten, MEDAL_NAMES } from './progress.js?v=202612192345';
+import { MODE } from './mode.js?v=202612192345';
+import { finishSingle, rushBossDown } from './runs.js?v=202612192345';
+import { briefing, showStory, upgradeSequence } from './story.js?v=202612192345';
+import { MARK_NAMES, MARK_PERKS } from './ship.js?v=202612192345';
+import { chime, fadeMusic } from './sfx.js?v=202612192345';
+import { startCelebration, CELEBRATION_MS } from './celebrate.js?v=202612192345';
+import { music } from './levels/music.js?v=202612192345';
+import { startOcculter, updateOcculter, drawOcculter, occulterShot, occulterTouch, blockSpark } from './w7boss.js?v=202612192345';
+import { startDockmaster, updateDockmaster, drawDockmaster, dockmasterShot, dockmasterTouch } from './w8boss.js?v=202612192345';
+import { startBorer, updateBorer, drawBorer, borerShot, borerTouch } from './w10boss.js?v=202612192345';
+import { startUndertaker, updateUndertaker, drawUndertaker, undertakerShot, undertakerTouch } from './w9boss.js?v=202612192345';
+import { finishPack } from './runs.js?v=202612192345';
+import { resetHazards } from './hazards.js?v=202612192345';
+import { loadLevel, playSting, switchLevelMusic } from './levels.js?v=202612192345';
 
 const TOP = 182; // Bosses stay below the health bar...
 const sec = (dt) => dt / 60; // Frames (at 60fps) to seconds.
@@ -308,7 +308,26 @@ function aimMarker(boss, b) {
 }
 
 
+// The Storm is dark, and its sky is full of bright cloud: a soft pool of
+// shadow behind it and a pale edge of light keep it easy to find. (The sky
+// itself is untouched.)
+function stormBackdrop(b) {
+  const r = b.radius, shade = sprite('stormShade', 256, 256, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, w * 0.2, w / 2, w / 2, w / 2);
+    g.addColorStop(0, 'rgba(1, 3, 14, 0.92)'); g.addColorStop(0.42, 'rgba(1, 3, 14, 0.78)'); g.addColorStop(1, 'rgba(1, 3, 14, 0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, w);
+  });
+  ctx.drawImage(shade, b.x - r * 1.95, b.y - r * 1.95, r * 3.9, r * 3.9);
+  const rim = sprite('stormRim', 256, 256, (c, w) => {   // Light catching the edge of the cloud: soft on both sides.
+    const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    for (const [s, a] of [[0.62, 0], [0.74, 0.5], [0.79, 0.62], [0.86, 0.24], [1, 0]]) g.addColorStop(s, `rgba(214, 226, 255, ${a})`);
+    c.fillStyle = g; c.fillRect(0, 0, w, w);
+  });
+  const z = r * 1.3 * (1 + 0.02 * Math.sin(Date.now() / 180));
+  ctx.drawImage(rim, b.x - z, b.y - z, z * 2, z * 2);
+}
 function drawStormBody(b) {
+  stormBackdrop(b);
   // Flashing blue glow around the boss.
   const pulseRadius = b.radius + Math.sin(Date.now() / 200) * 10;
   glowAt(Math.random() > 0.5 ? 'rgba(0, 0, 255, 0.3)' : 'rgba(173, 216, 230, 0.3)', b.x, b.y, pulseRadius);

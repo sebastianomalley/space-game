@@ -7,12 +7,13 @@
 //   Phase 3, Launch Queue: tugs light up in two of three bays, then launch.
 //     Take the empty one, fly up inside the frame and finish the cab.
 // Each phase has its own share of the health bar, so none can be skipped.
-import { G } from './state.js?v=202612192300';
-import { canvas, ctx as c } from './canvas.js?v=202612192300';
-import { hurtRocket } from './asteroids.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { chime } from './sfx.js?v=202612192300';
-import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { canvas, ctx as c } from './canvas.js?v=202612192345';
+import { hurtRocket } from './asteroids.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { chime } from './sfx.js?v=202612192345';
+import { drawRig, rigReady } from './w8rig.js?v=202612192345';
+import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612192345';
 
 const GOLD = '255, 212, 113', RED = '255, 80, 80', tau = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
@@ -82,7 +83,7 @@ const blocked = (boss) => [0, 1, 2].filter((i) => i !== boss.free).map(laneX);
 // Is the ship touching the frame itself?
 export function dockmasterTouch(boss) {
   if (boss.stage === 'enter' || fresh()) return false;
-  const box = (x0, y0, x1, y1) => [...at(boss, x0, y0), ...at(boss, x1, y1)], boxes = [box(70, 60, 630, 225)];
+  const box = (x0, y0, x1, y1) => [...at(boss, x0, y0), ...at(boss, x1, y1)], boxes = [box(70, 60, 630, 200)];
   if (boss.broken !== 1) boxes.push(box(30, 225, 190, 620));
   if (boss.broken !== 2) boxes.push(box(510, 225, 670, 620));
   return shipTouches(boxes);
@@ -108,7 +109,7 @@ export function dockmasterShot(boss, l, hurt) {
     if (open) { take(dmg * share, boss.phase === 2 ? PART[1] : 1.01); if (boss.phase === 2 && boss.currentHits >= PART[1] * boss.hitsRequired - 0.01) lastPhase(boss); }
     return true;
   }
-  return done >= 0 && l.y < at(boss, 0, 215)[1] && Math.abs(l.x - boss.fx) < size() * 0.4;   // The top beam stops the rest.
+  return done >= 0 && l.y < at(boss, 0, 190)[1] && Math.abs(l.x - boss.fx) < size() * 0.4;   // The top beam stops the rest.
 }
 function breakHinge(boss, i) {
   boss.broken = i + 1; boss.phase = 2; boss.jaws = [0, 0]; stage(boss, 'rest');
@@ -135,7 +136,13 @@ export function drawDockmaster(boss) {
   }
   // The frame (without a broken arm).
   const part = (sx, sy, sw, sh) => c.drawImage(W8.boss, sx, sy, sw, sh, x0 + sx * S / 700, y0 + sy * S / 700, sw * S / 700, sh * S / 700);
-  if (!boss.broken) part(0, 0, 700, 700);
+  const rig = rigReady(), k1 = S / 700;
+  if (rig) drawRig(boss, x0, y0, k1, now, (side) => {
+    const i = side === 'L' ? 0 : 1, k = boss.phase === 1 ? boss.jaws[i] : 0; if (!(k > 0.02)) return null;
+    const mid = side === 'L' ? 27 : -27;   // (The claw's middle is a little inside its joint.)
+    return { x: (blocked(boss)[i] - x0) / k1 - mid, y: (H - 150 - y0) / k1 - 67, across: Math.min(1, k * 4), down: k };
+  });
+  else if (!boss.broken) part(0, 0, 700, 700);
   else { part(0, 0, 700, 262); if (boss.broken === 1) part(350, 262, 350, 438); else part(0, 262, 350, 438); }
   if (boss.broken) { const [hx, hy] = at(boss, boss.broken === 1 ? 70 : 630, 265); if (Math.random() < 0.3) createExplosion(hx, hy, 8, 3, 8); }
   // Hinges glow while they can be broken.
@@ -151,7 +158,7 @@ export function drawDockmaster(boss) {
   if (b.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = b.flash / 14; c.drawImage(W8.cab, -z / 2, -z / 2, z, z); b.flash--; } c.restore();
   if (open) { c.save(); c.strokeStyle = `rgba(${GOLD}, 0.9)`; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, b.radius * 1.25, -Math.PI / 2, -Math.PI / 2 + tau * Math.min(1, boss.openFor / (boss.phase === 3 ? 4.4 : 3.4))); c.stroke(); c.restore(); }
   // Jaws: at the ends of the arms, slamming down the two striped lanes.
-  if (boss.phase === 1) blocked(boss).forEach((x, i) => {
+  if (boss.phase === 1 && !rig) blocked(boss).forEach((x, i) => {   // (Only until the jointed arms have loaded.)
     const k = boss.jaws[i], [hx, hy] = at(boss, i ? 592 : 108, 640), go = Math.min(1, k * 4), jx = hx + (x - hx) * go, jy = hy + boss.drop + (H - 150 - hy) * k, q = S * 0.62;
     if (k > 0.02) { c.save(); c.strokeStyle = 'rgba(120, 110, 95, 0.95)'; c.lineWidth = 26; c.beginPath(); c.moveTo(hx, hy); c.lineTo(jx, hy + 40 * go); c.lineTo(jx, jy); c.stroke(); c.strokeStyle = `rgba(${GOLD}, 0.9)`; c.lineWidth = 6; c.stroke(); c.restore(); }
     c.save(); c.translate(jx, jy); c.rotate(i ? -Math.PI / 2 : Math.PI / 2); c.drawImage(i ? W8.jawL : W8.jawR, -q / 2, -q / 2, q, q); c.restore();

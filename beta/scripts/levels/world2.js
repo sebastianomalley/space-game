@@ -1,5 +1,5 @@
 // World 2: The Asteroid Belt. Four levels, then a boss.
-import { music } from './music.js?v=202612192300';
+import { music } from './music.js?v=202612192345';
 
 export default {
   world: 2,
@@ -17,7 +17,9 @@ export default {
     music: music.w2,
   },
   { // Level 8
-    goal: { survive: 50 }, spawnRolls: 3, speed: 1.1, splitterChance: 0.18, showerEvery: 14, powerupEvery: 20,
+    // Structure pilot: moving rock gates (World 8's rules, see ../w8.js) among the falling rocks.
+    goal: { survive: 50 }, w8: 'gates', mix: true, skin: 'belt', scroll: 2.2, hint: 'Thread the rock gates',
+    spawnRolls: 2, speed: 1.1, splitterChance: 0.18, showerEvery: 14, powerupEvery: 20,
     skyId: 8,
     music: music.w2,
   },

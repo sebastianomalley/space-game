@@ -21,7 +21,7 @@ export const unlockAll = (() => {
         const p = JSON.parse(localStorage.getItem(key)) || {};
         p.world = 6; p.reached = Math.max(p.reached || 1, 30); p.beaten = true;
         p.medals = p.medals || {};
-        for (let n = 5; n <= 30; n += 5) p.medals[n] = p.medals[n] || 'bronze';
+        for (let n = 5; n <= 30; n += 5) if (!(p.medals[n] >= 1)) p.medals[n] = 1;   // (1: bronze)
         localStorage.setItem(key, JSON.stringify(p));
       }
     }

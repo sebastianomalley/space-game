@@ -1,20 +1,25 @@
 import {slotOpen} from '/space-game/beta/collection.js'
 import { notePoints } from './economy.js';
-import { MODE } from './mode.js?v=202612192300'
+import { MODE } from './mode.js?v=202612192345'
 // Score, high score and saved progress (which world you've reached).
-import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612192300';
-import { G } from './state.js?v=202612192300';
-import { submitScore, unlock } from './gamecenter.js?v=202612192300';
-import { bestScore } from './scoreboard.js?v=202612192300';
-import { ctx } from './canvas.js?v=202612192300';
-import { isBossLevel } from './levels/index.js?v=202612192300';
-import { maxRocketHealth } from './config.js?v=202612192300';
+import { fullGame, LAST_FREE_WORLD } from './edition.js?v=202612192345';
+import { G } from './state.js?v=202612192345';
+import { submitScore, unlock } from './gamecenter.js?v=202612192345';
+import { bestScore } from './scoreboard.js?v=202612192345';
+import { ctx } from './canvas.js?v=202612192345';
+import { isBossLevel } from './levels/index.js?v=202612192345';
+import { maxRocketHealth } from './config.js?v=202612192345';
 
 // Saved under the game's old name on purpose, so players keep their progress.
 const KEY = new URLSearchParams(location.search).has('campaign') ? 'starhalt-campaign-v6' : 'defender-progress';
 
 function read() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY)) || {};
+    // The friends link once saved its boss medals as words, which could never improve.
+    for (const n in p.medals || {}) if (typeof p.medals[n] === 'string') p.medals[n] = { silver: 2, gold: 3 }[p.medals[n]] || 1;
+    return p;
+  } catch (e) { return {}; }
 }
 function write(p) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode: just don't save */ }
@@ -43,6 +48,8 @@ export function saveLevelReached(level) {
 
 // Medals, one per level, the best ever earned (1 bronze, 2 silver, 3 gold).
 export const medals = () => read().medals || {};
+// How many of the 30 campaign levels have a medal (World Packs keep their own).
+export const campaignMedals = () => Object.entries(medals()).filter(([n, m]) => m && +n >= 1 && +n <= 30).length;
 export function saveMedal(level, medal) {
   const p = read();
   p.medals = p.medals || {};

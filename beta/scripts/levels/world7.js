@@ -2,7 +2,7 @@
 // Find threats by what disappears behind them: dark Kite scouts and Veils
 // keep a pale outline; a Prism shows them in full for a few seconds.
 // The new pieces and rules live in ../w7.js.
-import { music } from './music.js?v=202612192300';
+import { music } from './music.js?v=202612192345';
 
 export default {
   world: 7,

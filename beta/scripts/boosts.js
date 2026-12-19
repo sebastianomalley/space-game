@@ -6,20 +6,20 @@
 //   Meteor Strike (World 5+): a shower of friendly meteors smashes everything.
 // Each one shows up as a new kind of capsule from its world on (all of them
 // in Endless and Boss Rush), and the first time you get one it says NEW.
-import { G } from './state.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
 import { cellsFactor, laserStyle } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612192300';
-import { laserSpeed } from './config.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { LASER_COLORS, LASER_DAMAGE, shipImage, shipMark, shipSize, shotPattern } from './ship.js?v=202612192300';
-import { art } from './art.js?v=202612192300';
-import { glowSprite, drawGlow } from './sprites.js?v=202612192300';
-import { engines } from '/space-game/beta/plasma.js?v=202612192300';
-import { checkLaserHit } from './weapons.js?v=202612192300';
-import { damageBoss } from './boss.js?v=202612192300';
-import { levelConfig } from './levels/index.js?v=202612192300';
-import { MODE } from './mode.js?v=202612192300';
-import { drawBankedShip } from './player.js?v=202612192300';
+import { canvas, ctx } from './canvas.js?v=202612192345';
+import { laserSpeed } from './config.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { LASER_COLORS, LASER_DAMAGE, shipImage, shipMark, shipSize, shotPattern } from './ship.js?v=202612192345';
+import { art } from './art.js?v=202612192345';
+import { glowSprite, drawGlow } from './sprites.js?v=202612192345';
+import { engines } from '/space-game/beta/plasma.js?v=202612192345';
+import { checkLaserHit } from './weapons.js?v=202612192345';
+import { damageBoss } from './boss.js?v=202612192345';
+import { levelConfig } from './levels/index.js?v=202612192345';
+import { MODE } from './mode.js?v=202612192345';
+import { drawBankedShip } from './player.js?v=202612192345';
 
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 export { BOOSTS };

@@ -1,9 +1,9 @@
 import {selectCraft} from './launchCue.js'
-import {records,equipped,challenges} from './progress.js?v=202612192300'
+import {records,equipped,challenges} from './progress.js?v=202612192345'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612192300'
-import {savedWorld,levelReached,medals,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612192300'
-import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612192300'
+import {G} from './state.js?v=202612192345'
+import {savedWorld,levelReached,medals,campaignMedals,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612192345'
+import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612192345'
 
 function panel(title){
   const box=document.createElement('dialog')
@@ -52,7 +52,7 @@ function fleet(box,mark){
   const next=unlocked<6?'Beat '+atlas[unlocked-1].boss+' on Level '+(unlocked*5)+' for '+MARK_NAMES[unlocked+1]:gameBeaten()?'Hard Mode unlocked':'Defeat Dark Star to unlock Hard Mode'
   box.style.setProperty('--tint',d.color)
   box.innerHTML='<header><h2>Ship Hangar</h2>'+pill('close','Back')+'</header>'+
-    '<small>'+unlocked+'/6 SHIPS &nbsp; · &nbsp; '+total+'/6 ARTIFACTS &nbsp; · &nbsp; '+Object.values(awards).filter(Boolean).length+'/30 MEDALS</small>'+
+    '<small>'+unlocked+'/6 SHIPS &nbsp; · &nbsp; '+total+'/6 ARTIFACTS &nbsp; · &nbsp; '+campaignMedals()+'/30 MEDALS</small>'+
     '<div class="hg-grid">'+atlas.map(({world:n})=>'<button data-ship="'+n+'" aria-pressed="'+(n===mark)+'" class="'+(n>unlocked?'sealed':'')+'"><img alt="" src="/space-game/assets/images/art/ships/mk'+n+'.png">'+MARK_NAMES[n]+'<span>'+(n>unlocked?'Locked':choice===n?'✓ Equipped':'Tap to equip')+'</span></button>').join('')+'</div>'+
     '<section aria-live="polite"><small>'+MARK_NAMES[mark]+' &nbsp; / &nbsp; '+d.name+'</small>'+
     '<h3>'+d.ability+'</h3><p>'+MARK_PERKS[mark]+'. '+d.detail+'</p><p>'+(mark>unlocked?'Beat '+atlas[mark-2].boss+' on Level '+((mark-1)*5)+' to unlock.':'New worlds use their campaign ship.')+'</p>'+

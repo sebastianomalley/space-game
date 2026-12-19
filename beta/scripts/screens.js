@@ -1,24 +1,26 @@
-import {shipSize as launchSize} from './ship.js?v=202612192300';
+import {shipSize as launchSize} from './ship.js?v=202612192345';
 import { track } from './daily.js';
 import { bankDust } from './economy.js';
 // Game over and the victory celebration.
-import { showStory } from './story.js?v=202612192300';
-import { MODE } from './mode.js?v=202612192300';
-import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612192300';
-import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612192300';
-import { APP_STORE_URL } from './edition.js?v=202612192300';
-import { openPitch, showPitch } from './pitch.js?v=202612192300';
-import { G } from './state.js?v=202612192300';
-import { stopTitleMusic } from './audio.js?v=202612192300';
-import { canvas, ctx, fitFont } from './canvas.js?v=202612192300';
+import { drawBackground } from './effects.js?v=202612192345';
+import { levelConfig } from './levels/index.js?v=202612192345';
+import { showStory } from './story.js?v=202612192345';
+import { MODE } from './mode.js?v=202612192345';
+import { backToTitle as goTitle, endlessOver, rushClock } from './runs.js?v=202612192345';
+import { fadeMusic, fireworkPop, fireworkWhistle } from './sfx.js?v=202612192345';
+import { APP_STORE_URL } from './edition.js?v=202612192345';
+import { openPitch, showPitch } from './pitch.js?v=202612192345';
+import { G } from './state.js?v=202612192345';
+import { stopTitleMusic } from './audio.js?v=202612192345';
+import { canvas, ctx, fitFont } from './canvas.js?v=202612192345';
 import {paintEarth,preloadRoute} from './homecoming.js?v=45';
-import { fireCooldown } from './config.js?v=202612192300';
-import { shipImages } from './art.js?v=202612192300';
-import { glowSprite, drawGlow } from './sprites.js?v=202612192300';
-import { highScore, saveScore, fmtScore } from './progress.js?v=202612192300';
-import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612192300';
+import { fireCooldown } from './config.js?v=202612192345';
+import { shipImages } from './art.js?v=202612192345';
+import { glowSprite, drawGlow } from './sprites.js?v=202612192345';
+import { highScore, saveScore, fmtScore } from './progress.js?v=202612192345';
+import { qualifies, startInitials, drawInitials, drawBoard } from './scoreboard.js?v=202612192345';
 
-import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612192300';
+import { flashSound, gameOverSound, laserSound, rocketHitSound, victoryMusic } from './sounds.js?v=202612192345';
 
 // ===========================
 // Game Over Handling
@@ -39,9 +41,10 @@ function retryButton() {
   const then = MODE.kind === 'single' ? `retry:single:${G.currentLevel}` : MODE.kind === 'endless' ? 'retry:endless' : MODE.kind === 'rush' ? 'rush' : MODE.kind === 'pack' ? 'pack:' + (MODE.pack || 7) : 'retry:continue';
   const box = document.createElement('div');
   box.className = 'go-retry';
-  box.innerHTML = `<style>.go-retry{position:fixed;left:0;right:0;bottom:max(13vh,calc(env(safe-area-inset-bottom) + 60px));display:flex;flex-direction:column;align-items:center;gap:14px;z-index:950;animation:go-in .5s ease-out}
-    .go-retry button{font:20px "Arcade",monospace;letter-spacing:2px;color:#fff;border:0;border-radius:999px;padding:18px 64px;cursor:pointer;background:linear-gradient(90deg,#ff2ec8,#7a3cff 55%,#38d8ff);box-shadow:0 0 24px rgba(122,60,255,.55)}
-    .go-retry a{font:13px "Arcade",monospace;letter-spacing:2px;color:#9fb3cc;text-decoration:none;cursor:pointer;padding:8px}
+  box.innerHTML = `<style>.go-retry{position:fixed;left:0;right:0;top:min(71.6%,calc(100% - 130px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:950;animation:go-in .5s ease-out}
+    .go-retry button{font:clamp(20px,min(6.4vw,3.4vh),34px) "Starhalt Bold",sans-serif;letter-spacing:.14em;text-indent:.14em;color:#07122b;border:0;border-radius:999px;width:min(59vw,34vh);min-width:210px;height:max(52px,min(14.2vw,7.1vh));cursor:pointer;background:#8ff5ff;box-shadow:0 6px 26px rgba(0,8,24,.5);touch-action:manipulation}
+    .go-retry button:active{background:#d4fbff}
+    .go-retry a{font:clamp(13px,1.9vh,17px) "Starhalt Bold",sans-serif;letter-spacing:.16em;color:#a9d7ea;text-decoration:none;cursor:pointer;padding:12px 24px}
     @keyframes go-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}</style>
     <button type="button">RETRY</button><a role="button">MENU</a>`;
   const go = (t) => { retried = true; box.remove(); goTitle(t); };
@@ -97,6 +100,63 @@ export function endFreeGame() {
   showStory(pages, after);
 }
 
+// The Game Over screen (ChatGPT's design): the level's own sky, dimmed, with
+// the title in the game's sunset colors, the score big, the best in gold.
+const goUnit = () => Math.min(canvas.width, canvas.height * 0.56);   // (Wide screens keep the phone's proportions.)
+let dimmed = null, dimmedFor = '';
+function dimSky(extra = 0) {
+  const W = canvas.width, H = canvas.height, key = W + 'x' + H;
+  if (!dimmed || dimmedFor !== key) {                     // The sky is drawn once and kept.
+    ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    try { drawBackground(); } catch (e) { /* no picture: plain black */ }
+    ctx.restore();
+    dimmed = document.createElement('canvas'); dimmed.width = W; dimmed.height = H; dimmedFor = key;
+    const d = dimmed.getContext('2d'); d.drawImage(canvas, 0, 0);
+    const g = d.createLinearGradient(0, 0, 0, H);
+    for (const [s, a] of [[0, 0.42], [0.3, 0.42], [0.5, 0.6], [1, 0.7]]) g.addColorStop(s, `rgba(1, 4, 16, ${a})`);
+    d.fillStyle = g; d.fillRect(0, 0, W, H);
+  }
+  ctx.drawImage(dimmed, 0, 0);
+  if (extra) { ctx.fillStyle = `rgba(1, 4, 16, ${extra})`; ctx.fillRect(0, 0, W, H); }
+}
+// One centered line of lettering, sized to `size` but never wider than `max`.
+function goText(text, y, size, fill, { max = canvas.width * 0.9, space = 0, shadow = 10 } = {}) {
+  ctx.font = `${size}px "Starhalt Bold", sans-serif`; ctx.letterSpacing = space * size + 'px';
+  const wide = ctx.measureText(text).width; if (wide > max) { size *= max / wide; ctx.font = `${size}px "Starhalt Bold", sans-serif`; ctx.letterSpacing = space * size + 'px'; }
+  const w = ctx.measureText(text).width, cx = canvas.width / 2 + space * size / 2;   // (The last letter's space doesn't count.)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 4, 18, 0.85)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = size * 0.05;
+  ctx.fillStyle = typeof fill === 'function' ? fill(w) : fill;
+  ctx.fillText(text, cx, y); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.letterSpacing = '0px';
+  return w;
+}
+const gameOverTitle = (y, width) => goText('GAME OVER', y, 400, (w) => {
+  const g = ctx.createLinearGradient(canvas.width / 2 - w / 2, 0, canvas.width / 2 + w / 2, 0);
+  for (const [s, col] of [[0, '#ffe68f'], [0.35, '#ffb255'], [0.65, '#ff7a5c'], [1, '#ff4d74']]) g.addColorStop(s, col);
+  return g;
+}, { max: width, shadow: 14 });
+function drawGameOver(card) {
+  const W = canvas.width, H = canvas.height, u = goUnit();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  dimSky();
+  // Where you were, between two fading lines.
+  const y = H * 0.284, w = goText(card.where.toUpperCase(), y, u * 0.031, '#a6ecff', { max: u * 0.62, space: 0.1 });
+  for (const side of [-1, 1]) {
+    const x = W / 2 + side * (w / 2 + u * 0.022), end = W / 2 + side * u * 0.42, g = ctx.createLinearGradient(x, 0, end, 0);
+    g.addColorStop(0, '#72e9ff'); g.addColorStop(1, 'rgba(114, 233, 255, 0)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(x, end), y - 1.5, Math.abs(end - x), 3);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#a6f3ff'; const q = u * 0.011; ctx.fillRect(-q / 2, -q / 2, q, q); ctx.restore();
+  }
+  gameOverTitle(H * 0.346, u * 0.857);
+  goText(card.label, H * 0.454, u * 0.032, '#a6ecff', { space: 0.24 });
+  goText(card.big, H * 0.504, u * 0.1, '#f6fdff', { max: u * 0.8, space: 0.06 });
+  if (card.small) {
+    if (card.fresh) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, u * 0.36); g.addColorStop(0, 'rgba(255, 200, 90, 0.35)'); g.addColorStop(1, 'rgba(255, 200, 90, 0)'); ctx.translate(0, H * 0.568); ctx.scale(1, 0.22); ctx.fillStyle = g; ctx.fillRect(0, -u, W, u * 2); ctx.restore(); }
+    goText(card.small, H * 0.568, u * (card.fresh ? 0.05 : 0.042), card.fresh ? '#fff0b8' : '#ffdf8a', { space: 0.05 });
+  }
+  ctx.restore();
+}
+
 export function gameOver() {
   console.log("Game Over!");
 
@@ -124,56 +184,38 @@ export function gameOver() {
   G.enemyShots = [];
 
   canvas.style.transform = '';
-  const px = Math.min(30, canvas.width / 24);
   const pad = (n) => fmtScore(n);
 
   // Play game over sound.
   gameOverSound.play().catch((err) => console.error('Error playing game over sound:', err));
 
-  // The two lines under GAME OVER.
-  //   Endless: how far you got and your best run (its own record, not the
-  //   story's high scores). One level from LEVEL SELECT: that level.
-  //   Story: the score and the best so far.
-  let lines;
+  // What it says: where you were, the score, and your best.
+  //   Endless: its own record, not the story's high scores. Boss Rush: the
+  //   clock. One level from LEVEL SELECT: just that run's score.
+  const l = levelConfig(G.currentLevel), two = (n) => String(n).padStart(2, '0');
+  const card = { where: `${two(G.currentLevel)}   /   ${l.bossName || (G.mission && G.mission.mission) || l.title || l.worldName || ''}`, label: 'SCORE', big: pad(G.score), small: '', fresh: false };
   if (MODE.kind === 'endless') {
     const r = endlessOver();
-    lines = [[`WAVE ${r.reached} \u00b7 SCORE ${pad(G.score)}`, '#ffffff'],
-      [r.better ? 'NEW BEST RUN!' : `BEST: WAVE ${r.best.wave} \u00b7 ${pad(r.best.score)}`, r.better ? '#ffe14d' : '#ff4848']];
-  } else if (MODE.kind === 'single') {
-    lines = [[`LEVEL ${G.currentLevel}`, '#ffffff']];
+    card.where = `WAVE ${r.reached}   /   ENDLESS`; card.fresh = !!r.better;
+    card.small = r.better ? 'NEW BEST RUN' : `BEST  ${pad(r.best.score)}`;
   } else if (MODE.kind === 'rush') {
-    lines = [[`BOSS RUSH \u00b7 BOSS ${Math.round(G.currentLevel / 5)} OF 6`, '#ffffff'], [`TIME ${rushClock(MODE.rushTime)}`, '#ffd66e']];
-  } else {
-    const best = saveScore();
-    lines = [[`SCORE ${pad(G.score)}`, '#ffffff'],
-      [best ? 'NEW HI-SCORE!' : `HI-SCORE ${pad(highScore())}`, best ? '#ffe14d' : '#ff4848']];
+    card.where = `BOSS ${Math.round(G.currentLevel / 5)} OF 6   /   BOSS RUSH`; card.label = 'TIME'; card.big = rushClock(MODE.rushTime);
+  } else if (MODE.kind !== 'single') {
+    card.fresh = !!saveScore();
+    card.small = card.fresh ? 'NEW HIGH SCORE' : `HIGH SCORE  ${pad(highScore())}`;
   }
-
   track('score', G.score);
-  const dust = bankDust(false);
-  if (dust) lines.push([`+${dust} STARDUST`, '#ffd66e']);
+  bankDust(false);   // (This level's points still become Stardust; the screen just doesn't list them.)
   // Drawn now and once more after this frame finishes, so nothing from the
   // last frame of play (the scores bar, a level banner) is left on top.
   const paint = () => {
-    if (G.initials || G.boardAt !== undefined) return;   // The initials screen draws itself.
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = '140px "Starhalt Bold", sans-serif';
-    fitFont("GAME OVER", canvas.width * 0.92);
-    ctx.fillStyle = 'red';
-    ctx.textAlign = 'center';
-    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
-    ctx.font = `${px}px "Arcade", monospace`;
-    lines.forEach(([text, color], k) => {
-      const y = canvas.height / 2 + 110 + k * px * 2.2;
-      ctx.fillStyle = '#000'; ctx.fillText(text, canvas.width / 2 + 3, y + 3);
-      ctx.fillStyle = color; ctx.fillText(text, canvas.width / 2, y);
-    });
-    ctx.restore();
+    if (G.initials || G.boardAt !== undefined || retried) return;   // The initials screen draws itself.
+    drawGameOver(card);
   };
   paint();
   requestAnimationFrame(paint);
   setTimeout(paint, 300);
+  window.addEventListener('resize', () => setTimeout(paint, 60));   // Turning the phone redraws it.
 
   // A top-5 score goes to the initials first; otherwise RETRY is offered.
   const toBoard = MODE.kind === 'story' && qualifies(G.score);
@@ -191,10 +233,8 @@ export function gameOver() {
       const loop = () => {
         if (!G.initials && G.boardAt === undefined) return;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.font = '90px "Starhalt Bold", sans-serif'; fitFont('GAME OVER', canvas.width * 0.7);
-        ctx.fillStyle = 'red'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height * 0.18);
+        dimSky(0.3);
+        gameOverTitle(canvas.height * 0.18, goUnit() * 0.7);
         ctx.restore();
         if (G.initials) drawInitials();
         else drawBoard(canvas.width / 2, canvas.height * 0.32, Math.min(30, canvas.width / 24), G.boardRank);

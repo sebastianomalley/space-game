@@ -1,25 +1,25 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612192300';
-import {collision} from '/space-game/beta/plasma.js?v=202612192300';
+import {shieldRadius, shipSize} from './ship.js?v=202612192345';
+import {collision} from '/space-game/beta/plasma.js?v=202612192345';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612192300';
-import { canvas, ctx } from './canvas.js?v=202612192300';
-import { targetRadius } from './config.js?v=202612192300';
-import { asteroidImages, satelliteImage } from './images.js?v=202612192300';
-import { flashTarget, loseLife } from './player.js?v=202612192300';
+import { G } from './state.js?v=202612192345';
+import { canvas, ctx } from './canvas.js?v=202612192345';
+import { targetRadius } from './config.js?v=202612192345';
+import { asteroidImages, satelliteImage } from './images.js?v=202612192345';
+import { flashTarget, loseLife } from './player.js?v=202612192345';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612192300';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192300';
-import { hurtEffect } from './effects.js?v=202612192300';
-import { art, pieceImages, ready } from './art.js?v=202612192300';
-import { updateW10Object, drawW10Object } from './w10.js?v=202612192300';
-import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612192300';
-import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612192300';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612192300';
-import { createExplosion } from './effects.js?v=202612192300';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612192300';
-import { shieldBlocks } from './powerups.js?v=202612192300';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612192300';
+import { rocketHitSound } from './sounds.js?v=202612192345';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612192345';
+import { hurtEffect } from './effects.js?v=202612192345';
+import { art, pieceImages, ready } from './art.js?v=202612192345';
+import { updateW10Object, drawW10Object } from './w10.js?v=202612192345';
+import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612192345';
+import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612192345';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612192345';
+import { createExplosion } from './effects.js?v=202612192345';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612192345';
+import { shieldBlocks } from './powerups.js?v=202612192345';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612192345';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
