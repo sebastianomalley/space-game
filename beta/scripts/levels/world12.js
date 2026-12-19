@@ -10,7 +10,7 @@ export default {
   pack: true,
   briefing: 'A chain of beacons carries every message home. Someone is trying to silence it.',
   levels: [
-  { ...relay, w12: 'gates', goal: { links: 6 }, seq: [['circle', 'bar'], ['bar', 'circle'], ['circle', 'bar']], title: 'First Contact', sub: 'Fly through the shapes in order  ·  shoot the Jammers', scroll: 3, jamEvery: 2, skyId: 56, music: music.w12 },
+  { ...relay, w12: 'gates', goal: { links: 6 }, seq: [['circle', 'bar'], ['bar', 'circle'], ['circle', 'bar']], title: 'Open Channel', sub: 'Fly through the shapes in order  ·  shoot the Jammers', scroll: 3, jamEvery: 2, skyId: 56, music: music.w12 },
   { ...relay, w12: 'mirrors', goal: { routes: 2 }, title: 'Cross Talk', sub: 'Shoot the mirrors to carry 2 beams home', keyEvery: 14, skyId: 57, music: music.w12 },
   { // Level 58: The Handoff (special mission)
     ...relay, w12: 'gates', goal: { links: 9 }, title: 'The Handoff', scroll: 3.1, jamEvery: 3, stations: true,

@@ -27,8 +27,8 @@ const THEMES = {
 };
 
 export const INTRO = [
-  { title: 'YEAR 2091', text: 'A surge of gravity from a distant black hole has torn the solar system loose.' },
-  { title: 'EARTH IN DANGER', text: 'Asteroids, dead satellites and worse are falling toward home. One ship stands in the way.' },
+  { title: 'YEAR 2091', text: 'Across the solar system, thousands of asteroids changed course at the same instant.' },
+  { title: 'LAST SIGNAL', text: 'Before they went dark, every satellite picked up the same signal. No one knows its source.' },
 ];
 export const ENDING = [
   { title: 'THE SURGE IS OVER', text: 'The black hole is quiet, and the debris drifts harmlessly by. Earth is safe.' },
