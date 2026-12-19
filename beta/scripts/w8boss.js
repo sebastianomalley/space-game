@@ -7,13 +7,14 @@
 //   Phase 3, Launch Queue: tugs light up in two of three bays, then launch.
 //     Take the empty one, fly up inside the frame and finish the cab.
 // Each phase has its own share of the health bar, so none can be skipped.
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { hurtRocket } from './asteroids.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { drawRig, rigReady } from './w8rig.js?v=202612200700';
-import { W8, castBeam, chevron, dotted, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200700';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { hurtRocket } from './asteroids.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { drawRig, rigReady } from './w8rig.js?v=202612200800';
+import { W8, boxesOf, castBeam, chevron, dotted, crashInto, drawBeam, drawPiece, nearBeam, pop, shipTouches, shotsHitPieces } from './w8.js?v=202612200800';
 
 const GOLD = '255, 212, 113', RED = '255, 80, 80', tau = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
@@ -63,7 +64,7 @@ export function updateDockmaster(boss, dt) {
     else if (boss.stage === 'burn') {
       const end = castBeam(b.x, b.y + 40, boss.aim, 1800, boss.cover ? [boss.cover] : []); boss.beam = end;
       if (s > 0 && nearBeam(b.x, b.y + 40, end[0], end[1])) hurtRocket(14);
-      if (boss.t > 0.9) { boss.beam = null; boss.openFor = 3.4; stage(boss, 'open'); }
+      if (boss.t > 0.9) { boss.beam = null; boss.openFor = 4.4; stage(boss, 'open'); }
     } else if (boss.stage === 'open' && boss.openFor <= 0) stage(boss, 'rest');
   } else {                                                           // Launch Queue.
     if (boss.stage === 'rest') { if (boss.t > 0.9) { pickFree(boss); stage(boss, 'queue'); } }
@@ -75,7 +76,28 @@ export function updateDockmaster(boss, dt) {
   }
   // The fallen girder settles as cover.
   if (boss.cover && boss.cover.fall > 0) { boss.cover.fall -= s; boss.cover.y = H * 0.64 - ease(Math.max(0, boss.cover.fall)) * 340; }
-  if (boss.cover) shotsHitPieces([boss.cover]);
+  if (boss.cover) { shotsHitPieces([boss.cover]); crashInto([boss.cover]); solidCover(boss, dt); }
+  boss.shipWas = [G.targetX, G.targetY];
+}
+// The fallen girder is solid to the ship too: it stops you and you slide along
+// it, with no damage. Checked along the whole move, so a fast swipe can't jump
+// through. It never traps you: if it settles on top of the ship, it eases you out.
+function solidCover(boss, dt) {
+  if (G.wreck || boss.cover.fall > 0.05 || !boss.shipWas || dt <= 0) return;
+  const all = boxesOf(boss.cover); if (!all.length) return;
+  const { w, h } = shipSize(), rx = w * 0.3, ry = h * 0.4;
+  const L = Math.min(...all.map((q) => q[0])) - rx, T = Math.min(...all.map((q) => q[1])) - ry, R = Math.max(...all.map((q) => q[2])) + rx, B = Math.max(...all.map((q) => q[3])) + ry;
+  const [px, py] = boss.shipWas, x = G.targetX, y = G.targetY, e = 0.01;
+  if (px > L + e && px < R - e && py > T + e && py < B - e) {   // Caught inside: out by the nearest side.
+    const step = 9 * dt, out = [[px - L, -1, 0], [R - px, 1, 0], [py - T, 0, -1], [B - py, 0, 1]].filter(([d, ax]) => !ax || (ax < 0 ? L > rx : R < canvas.width - rx)).sort((a, b) => a[0] - b[0])[0];
+    G.targetX = px + out[1] * Math.min(step, out[0] + 0.02); G.targetY = py + out[2] * Math.min(step, out[0] + 0.02); return;
+  }
+  // When does this move cross into the girder, and through which side?
+  const span = (p, q, a, b) => { const d = q - p; if (Math.abs(d) < 1e-6) return p > a && p < b ? [-1, 2] : [2, -1]; const s = (a - p) / d, t = (b - p) / d; return s < t ? [s, t] : [t, s]; };
+  const sx = span(px, x, L, R), sy = span(py, y, T, B), enter = Math.max(sx[0], sy[0]), leave = Math.min(sx[1], sy[1]);
+  if (enter >= leave || enter > 1 || leave <= 0 || enter < -1e-3) return;
+  if (sx[0] > sy[0]) G.targetX = x > px ? L : R; else G.targetY = y > py ? T : B;   // Stop on that side; the rest of the move slides along it.
+  if (Math.random() < 0.22 && Math.hypot(x - px, y - py) > 2) createExplosion(clamp(G.targetX, L + rx, R - rx), clamp(G.targetY, T + ry, B - ry), 5, 3, 8);   // A few sparks where it scrapes.
 }
 const jawTop = () => top() + size() * 0.9;
 const blocked = (boss) => [0, 1, 2].filter((i) => i !== boss.free).map(laneX);
@@ -115,8 +137,8 @@ function breakHinge(boss, i) {
   boss.broken = i + 1; boss.phase = 2; boss.jaws = [0, 0]; stage(boss, 'rest');
   const W = canvas.width, [x, y] = at(boss, i ? 600 : 100, 420);
   createExplosion(x, y, 90, 60, 24); G.shake = Math.max(G.shake || 0, 16); chime('surge');
-  boss.cover = { key: i ? 'girderR' : 'girderL', x: i ? W * 0.67 : W * 0.33, y: y, k: 0.36, turn: true, fall: 1 };
-  pop(W / 2, canvas.height * 0.5, 'USE THE GIRDER AS COVER', 30, 2.4);
+  boss.cover = { key: i ? 'girderR' : 'girderL', x: i ? W * 0.72 : W * 0.28, y: y, k: 0.36, turn: true, whole: true, fall: 1 };
+  pop(W / 2, canvas.height * 0.5, 'HIDE BEHIND IT, THEN COME OUT AND FIRE', 30, 2.4);
 }
 function lastPhase(boss) {
   boss.phase = 3; boss.openFor = 0; boss.beam = null; stage(boss, 'rest'); G.shake = Math.max(G.shake || 0, 14); chime('surge');
@@ -161,7 +183,7 @@ export function drawDockmaster(boss) {
   if (open) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, z * 0.6); g.addColorStop(0, `rgba(${GOLD}, 0.75)`); g.addColorStop(1, `rgba(${GOLD}, 0)`); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, z * 0.6, 0, tau); c.fill(); c.restore(); }
   c.save(); c.translate(b.x, b.y); if (!open && boss.phase > 1) c.globalAlpha = 0.85; c.drawImage(W8.cab, -z / 2, -z / 2, z, z);
   if (b.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = b.flash / 14; c.drawImage(W8.cab, -z / 2, -z / 2, z, z); b.flash--; } c.restore();
-  if (open) { c.save(); c.strokeStyle = `rgba(${GOLD}, 0.9)`; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, b.radius * 1.25, -Math.PI / 2, -Math.PI / 2 + tau * Math.min(1, boss.openFor / (boss.phase === 3 ? 4.4 : 3.4))); c.stroke(); c.restore(); }
+  if (open) { c.save(); c.strokeStyle = `rgba(${GOLD}, 0.9)`; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, b.radius * 1.25, -Math.PI / 2, -Math.PI / 2 + tau * Math.min(1, boss.openFor / (4.4))); c.stroke(); c.restore(); }
   // Jaws: at the ends of the arms, slamming down the two striped lanes.
   if (boss.phase === 1 && !rig) blocked(boss).forEach((x, i) => {   // (Only until the jointed arms have loaded.)
     const k = boss.jaws[i], [hx, hy] = at(boss, i ? 592 : 108, 640), go = Math.min(1, k * 4), jx = hx + (x - hx) * go, jy = hy + boss.drop + (H - 150 - hy) * k, q = S * 0.62;

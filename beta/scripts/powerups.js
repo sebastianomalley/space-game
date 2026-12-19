@@ -3,23 +3,23 @@
 // (clears the screen). They drop from destroyed satellites, drones and junk,
 // now and then from rocks, and every so often on their own.
 
-import { addSeal } from './w9.js?v=202612200700';
-import { holdNextGate } from './w8.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
+import { addSeal } from './w9.js?v=202612200800';
+import { holdNextGate } from './w8.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
 import { track } from './daily.js';
 import { shieldTime, shieldHits, cellsFactor, magnetRange } from './economy.js';
-import { canvas, ctx } from './canvas.js?v=202612200700';
-import { powerupImages, pieceImages, ready } from './art.js?v=202612200700';
-import { glowSprite, drawGlow } from './sprites.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { showPickup } from './hud.js?v=202612200700';
-import { addTips } from './w10.js?v=202612200700';
-import { clearDust } from './w11.js?v=202612200700';
-import { echoKey } from './w12.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { flashSound } from './sounds.js?v=202612200700';
-import { addScore } from './progress.js?v=202612200700';
-import { shipSize } from './ship.js?v=202612200700';
+import { canvas, ctx } from './canvas.js?v=202612200800';
+import { powerupImages, pieceImages, ready } from './art.js?v=202612200800';
+import { glowSprite, drawGlow } from './sprites.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { showPickup } from './hud.js?v=202612200800';
+import { addTips } from './w10.js?v=202612200800';
+import { clearDust } from './w11.js?v=202612200800';
+import { echoKey } from './w12.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { flashSound } from './sounds.js?v=202612200800';
+import { addScore } from './progress.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
 import { BOOSTS, JET_MS, ROCKET_MS, TWIN_MS, FLAME_MS } from './boostData.js';
 import { boostIcons, boostAllowed, collectBoost, newBoostHere, markSeen, resetBoosts } from './boosts.js';
 
@@ -43,9 +43,39 @@ function icon(kind) {
   if (ready(pieceImages[kind])) return pieceImages[kind];   // Painted capsule.
   if (BOOSTS[kind]) return (drawnIcons ??= boostIcons())[kind];
   const img = powerupImages[kind];
-  return img && img.complete && img.naturalWidth ? img : null;
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  return LOOSE.includes(kind) ? encase(kind, img) : img;
 }
-const SIZE = 58; // Capsule size on screen.
+const SIZE = 60; // Capsule size on screen, the same on every level (about 31 points on an iPhone).
+// The World Pack pickups came as loose pictures. They wear the same metal
+// capsule as the original ones: its rim, with their own colored glass inside.
+const LOOSE = ['prism', 'key', 'seal', 'tip', 'filter', 'echo'], cased = {};
+function encase(kind, img) {
+  if (cased[kind]) return cased[kind];
+  const rim = powerupImages.rapid; if (!ready(rim)) return img;
+  const n = 256, r = n * 0.365, rgb = POWERUPS[kind].rgb, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d');
+  g.drawImage(rim, 0, 0, n, n);
+  g.save(); g.beginPath(); g.arc(n / 2, n / 2, r, 0, Math.PI * 2); g.clip();
+  g.fillStyle = '#05070f'; g.fillRect(0, 0, n, n);
+  const glass = g.createRadialGradient(n / 2, n * 0.56, r * 0.1, n / 2, n / 2, r); glass.addColorStop(0, `rgba(${rgb}, 0.16)`); glass.addColorStop(0.7, `rgba(${rgb}, 0.34)`); glass.addColorStop(1, `rgba(${rgb}, 0.85)`); g.fillStyle = glass; g.fillRect(0, 0, n, n);
+  // The picture, trimmed to what's visible and made as big as the glass allows.
+  const t = document.createElement('canvas'); t.width = t.height = 128; const q = t.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0, 128, 128);
+  let x0 = 128, y0 = 128, x1 = 0, y1 = 0; const d = q.getImageData(0, 0, 128, 128).data; for (let i = 0; i < 16384; i++) if (d[i * 4 + 3] > 110) { const x = i % 128, y = i >> 7; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const k = img.naturalWidth / 128, w = (x1 - x0 + 1) * k, h = (y1 - y0 + 1) * k, z = r * 1.78 / Math.hypot(w, h) * (Math.abs(w - h) < w * 0.2 ? 1.12 : 1);
+  g.shadowColor = `rgba(${rgb}, 1)`; g.shadowBlur = 12; g.drawImage(img, x0 * k, y0 * k, w, h, n / 2 - w * z / 2, n / 2 - h * z / 2, w * z, h * z); g.shadowBlur = 0;
+  const shine = g.createLinearGradient(0, n * 0.15, 0, n * 0.46); shine.addColorStop(0, 'rgba(255, 255, 255, 0.5)'); shine.addColorStop(1, 'rgba(255, 255, 255, 0)'); g.fillStyle = shine; g.beginPath(); g.ellipse(n / 2, n * 0.26, r * 0.66, r * 0.3, 0, 0, Math.PI * 2); g.fill();
+  g.restore(); return (cased[kind] = cv);
+}
+// A soft dark edge behind and a bright metal edge on the rim, so a capsule
+// stands out from any background. Drawn once, shared by every capsule.
+let backing = null, edge = null;
+function rimArt() {
+  if (backing) return;
+  const n = 200, make = () => { const cv = document.createElement('canvas'); cv.width = cv.height = n; return cv; };
+  backing = make(); let g = backing.getContext('2d'); const d = g.createRadialGradient(n / 2, n / 2, n * 0.3, n / 2, n / 2, n * 0.5); d.addColorStop(0, 'rgba(2, 4, 14, 0.9)'); d.addColorStop(0.45, 'rgba(2, 4, 14, 0.7)'); d.addColorStop(1, 'rgba(2, 4, 14, 0)'); g.fillStyle = d; g.fillRect(0, 0, n, n);
+  edge = make(); g = edge.getContext('2d'); const m = g.createLinearGradient(0, 0, n, n); for (const [at, c] of [[0, '#ffffff'], [0.35, '#b9c8dc'], [0.55, '#5d6b80'], [0.75, '#dfe9f6'], [1, '#8796ac']]) m.addColorStop(at, c);
+  g.strokeStyle = m; g.lineWidth = 7; g.beginPath(); g.arc(n / 2, n / 2, n * 0.465, 0, Math.PI * 2); g.stroke();
+}
 const RAPID_MS = 8000, SPREAD_MS = 10000, SHIELD_MS = 15000;
 
 function pickKind() {
@@ -111,11 +141,13 @@ export function updatePowerups(dt) {
 
     // Slow pulsing glow in the capsule's color, plus a spark circling it.
     const pulse = 0.5 + 0.5 * Math.sin(p.t * 3.2);
+    rimArt(); const bz = SIZE * scale * 1.5; ctx.drawImage(backing, x - bz / 2, p.y - bz / 2, bz, bz);
     drawGlow(ctx, glowSprite(info.rgb, 0.75), x, p.y, SIZE * (0.95 + pulse * 0.2), 0.55 + pulse * 0.35);
     const a = p.t * 2.4;
     drawGlow(ctx, glowSprite('255, 255, 255', 0.9), x + Math.cos(a) * SIZE * 0.62, p.y + Math.sin(a) * SIZE * 0.62, 7, 0.9);
     const img = icon(p.kind);
-    if (img) ctx.drawImage(img, x - SIZE * scale / 2, p.y - SIZE * scale / 2, SIZE * scale, SIZE * scale);
+    const z = SIZE * scale;
+    if (img) { ctx.drawImage(img, x - z / 2, p.y - z / 2, z, z); ctx.globalAlpha = 0.85; ctx.drawImage(edge, x - z * 0.515, p.y - z * 0.515, z * 1.03, z * 1.03); ctx.globalAlpha = 1; }
 
     // Picked up?
     const { w, h } = shipSize();
@@ -169,7 +201,7 @@ function nova() {
 }
 
 // The shield takes the hit instead of you.
-import {collision} from '/space-game/beta/plasma.js?v=202612200700';
+import {collision} from '/space-game/beta/plasma.js?v=202612200800';
 export function shieldBlocks(obj) {
   if (!G.shield) return false;
   collision(G.targetX,G.targetY,obj,true,obj?.kind||'rock');

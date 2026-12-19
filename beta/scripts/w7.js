@@ -15,14 +15,14 @@
 //     every enemy and shot is about to go.
 // Fairness: nothing hidden ever loses its outline; every dive, sweep and
 // push is shown at least half a second to a second early.
-import { packImage } from './packart.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { levelConfig } from './levels/index.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { powerupImages, shipImages } from './art.js?v=202612200700';
-import { saveArtifact } from './progress.js?v=202612200700';
-import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612200700';
+import { packImage } from './packart.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { levelConfig } from './levels/index.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { powerupImages, shipImages } from './art.js?v=202612200800';
+import { saveArtifact } from './progress.js?v=202612200800';
+import { fireEnemyShot, hurtRocket } from './asteroids.js?v=202612200800';
 
 const tau = Math.PI * 2;
 const MINT = '214, 255, 241', MINT_DEEP = '130, 230, 205';

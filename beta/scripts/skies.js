@@ -8,8 +8,8 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { packWorlds, packFirstLevel } from './levels/index.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
+import { packWorlds, packFirstLevel } from './levels/index.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';

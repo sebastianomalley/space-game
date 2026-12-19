@@ -11,16 +11,16 @@
 //     a cutting beam along it. Girders stop the beam.
 // Solid shapes come from artwork/w8/structures.json, tested along the whole
 // move each frame. After a lost life nothing closes on you.
-import { packImage } from './packart.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { levelConfig } from './levels/index.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { shipSize } from './ship.js?v=202612200700';
-import { powerupImages } from './art.js?v=202612200700';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
-import { hurtRocket } from './asteroids.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
+import { packImage } from './packart.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { levelConfig } from './levels/index.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
+import { powerupImages } from './art.js?v=202612200800';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200800';
+import { hurtRocket } from './asteroids.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
 
 const dir = '/space-game/beta/artwork/w8/', tau = Math.PI * 2;
 const GOLD = '255, 212, 113', AMBER = '255, 170, 50', RED = '255, 80, 80';
@@ -80,13 +80,13 @@ export function drawPiece(p, alpha = 1) {
   c.save(); c.globalAlpha = alpha; c.translate(p.x, p.y); if (p.turn) c.rotate(Math.PI / 2); else if (p.rot) c.rotate(p.rot);
   c.drawImage(img, -img.width / 4, -img.height / 4, img.width / 2, img.height / 2); c.restore();
 }
-function boxesOf(p) {
+export function boxesOf(p) {
   const s = shapes[p.key]; if (!s) return [];
   return s.boxes.map(([a, b, d, e]) => (p.turn ? [p.x - e * p.k, p.y + a * p.k, p.x - b * p.k, p.y + d * p.k] : [p.x + a * p.k, p.y + b * p.k, p.x + d * p.k, p.y + e * p.k]));
 }
 // A point in a tumbling piece's own pixels.
 const local = (x, y, p) => { const a = -p.rot, dx = (x - p.x) / p.k, dy = (y - p.y) / p.k; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
-export const inside = (x, y, p) => { const s = shapes[p.key]; if (!s) return false; const R = Math.max(s.w, s.h) * p.k / 2; if (Math.abs(x - p.x) > R * 1.3 || Math.abs(y - p.y) > R * 1.3) return false; if (p.rot) { const [lx, ly] = local(x, y, p); return s.boxes.some((b) => lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3]); } return boxesOf(p).some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); };
+export const inside = (x, y, p) => { const s = shapes[p.key]; if (!s) return false; if (p.whole) { const q = boxesOf(p); return x > Math.min(...q.map((b) => b[0])) && x < Math.max(...q.map((b) => b[2])) && y > Math.min(...q.map((b) => b[1])) && y < Math.max(...q.map((b) => b[3])); } const R = Math.max(s.w, s.h) * p.k / 2; if (Math.abs(x - p.x) > R * 1.3 || Math.abs(y - p.y) > R * 1.3) return false; if (p.rot) { const [lx, ly] = local(x, y, p); return s.boxes.some((b) => lx > b[0] && lx < b[2] && ly > b[1] && ly < b[3]); } return boxesOf(p).some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); };
 // The ship (an oval a little smaller than it looks) against boxes, along its whole move.
 export function shipTouches(boxes, dx = 0, dy = 0) {
   const { w, h } = shipSize(), rx = w * 0.27, ry = h * 0.36;

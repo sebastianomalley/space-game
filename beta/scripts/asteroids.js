@@ -1,27 +1,27 @@
 import {registerImpact} from './engineDamage.js'
-import {shieldRadius, shipSize} from './ship.js?v=202612200700';
-import {collision} from '/space-game/beta/plasma.js?v=202612200700';
+import {shieldRadius, shipSize} from './ship.js?v=202612200800';
+import {collision} from '/space-game/beta/plasma.js?v=202612200800';
 // Asteroids and satellites: spawning, movement, drawing, hitting the rocket.
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx } from './canvas.js?v=202612200700';
-import { targetRadius } from './config.js?v=202612200700';
-import { asteroidImages, satelliteImage } from './images.js?v=202612200700';
-import { flashTarget, loseLife } from './player.js?v=202612200700';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx } from './canvas.js?v=202612200800';
+import { targetRadius } from './config.js?v=202612200800';
+import { asteroidImages, satelliteImage } from './images.js?v=202612200800';
+import { flashTarget, loseLife } from './player.js?v=202612200800';
 import {destroyShip} from './destruction.js';
-import { rocketHitSound } from './sounds.js?v=202612200700';
-import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200700';
-import { hurtEffect } from './effects.js?v=202612200700';
-import { art, pieceImages, ready } from './art.js?v=202612200700';
-import { updateW10Object, drawW10Object } from './w10.js?v=202612200700';
-import { updateW11Object, drawW11Object } from './w11.js?v=202612200700';
-import { updateW12Object, drawW12Object } from './w12.js?v=202612200700';
-import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612200700';
-import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612200700';
-import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { explodeMine, updateHazardObject } from './hazards.js?v=202612200700';
-import { shieldBlocks } from './powerups.js?v=202612200700';
-import { levelConfig, isBossLevel } from './levels/index.js?v=202612200700';
+import { rocketHitSound } from './sounds.js?v=202612200800';
+import { sprite, ballSprite, dotSprite, tailSprite, drawCentered, drawTail, glowSprite, drawGlow } from './sprites.js?v=202612200800';
+import { hurtEffect } from './effects.js?v=202612200800';
+import { art, pieceImages, ready } from './art.js?v=202612200800';
+import { updateW10Object, drawW10Object } from './w10.js?v=202612200800';
+import { updateW11Object, drawW11Object } from './w11.js?v=202612200800';
+import { updateW12Object, drawW12Object } from './w12.js?v=202612200800';
+import { updateW9Object, drawW9Object, decoy } from './w9.js?v=202612200800';
+import { updateW8Object, drawW8Object, w8Touch } from './w8.js?v=202612200800';
+import { spawnW7, updateW7Object, drawW7Object } from './w7.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { explodeMine, updateHazardObject } from './hazards.js?v=202612200800';
+import { shieldBlocks } from './powerups.js?v=202612200800';
+import { levelConfig, isBossLevel } from './levels/index.js?v=202612200800';
 
 // Settings for the level being played.
 const cfg = () => levelConfig(G.currentLevel);
@@ -329,13 +329,13 @@ export function hurtRocket(healthDamage,obj) {
   }
 }
 
-// Enemy bolt: faint wide circle, bright core, white center.
+// Enemy bolt: faint glow, a dark edge (so it shows on any sky), bright core, white center.
 function shotSprite(color) {
-  return sprite('shot:' + color, 30, 30, (c) => {
+  return sprite('shot:' + color, 38, 38, (c) => {
     const parts = color === 'red'
-      ? [[14, 'rgba(255, 40, 40, 0.25)'], [6, '#ff6060'], [2.5, 'white']]
-      : [[14, 'rgba(190, 80, 255, 0.25)'], [6, '#e0a0ff'], [2.5, 'white']];
-    parts.forEach(([r, fill]) => { c.beginPath(); c.arc(15, 15, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); });
+      ? [[17, 'rgba(255, 40, 40, 0.22)'], [10.5, 'rgba(14, 2, 8, 0.85)'], [8, '#ff3b48'], [4.2, 'white']]
+      : [[17, 'rgba(190, 80, 255, 0.22)'], [10.5, 'rgba(10, 2, 20, 0.85)'], [8, '#d27cff'], [4.2, 'white']];
+    parts.forEach(([r, fill]) => { c.beginPath(); c.arc(19, 19, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); });
   });
 }
 

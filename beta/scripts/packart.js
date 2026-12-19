@@ -2,7 +2,7 @@
 // once with the title screen, so on a phone a level could start before its own
 // pictures arrived: glows and outlines with nothing inside.) A level waits for
 // its world's set before it starts; see loadLevel and startGame.
-import { G } from './state.js?v=202612200700';
+import { G } from './state.js?v=202612200800';
 const sets = {}, asked = {};
 const fetchOne = ([img, src]) => {
   img.src = src;

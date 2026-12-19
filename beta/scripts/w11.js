@@ -12,18 +12,18 @@
 //   Interceptor (Mark XI): for six seconds a drone stops the next three shots
 //     or raiders that come close.
 // Dust is always drawn behind enemies, shots and the ship.
-import { packImage } from './packart.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { levelConfig } from './levels/index.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { shipSize } from './ship.js?v=202612200700';
-import { powerupImages, shipImages } from './art.js?v=202612200700';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
-import { fireEnemyShot } from './asteroids.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { dotted } from './w8.js?v=202612200700';
-import { aimX, glow9 as glow, picture } from './w9.js?v=202612200700';
+import { packImage } from './packart.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { levelConfig } from './levels/index.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
+import { powerupImages, shipImages } from './art.js?v=202612200800';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200800';
+import { fireEnemyShot } from './asteroids.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { dotted } from './w8.js?v=202612200800';
+import { aimX, glow9 as glow, picture } from './w9.js?v=202612200800';
 
 const tau = Math.PI * 2;
 const load = (name) => packImage(11, `/space-game/beta/artwork/w11/${name}.webp`);

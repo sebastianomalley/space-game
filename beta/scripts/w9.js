@@ -9,17 +9,17 @@
 //   Harpoons: mark a line, then haul a solid plate along it. Shoot the drone
 //     and the plate just coasts.
 // Ghost Buoy (Mark IX): for 5 seconds anything that aims, aims at the buoy.
-import { packImage } from './packart.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { levelConfig } from './levels/index.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { shipSize } from './ship.js?v=202612200700';
-import { art, powerupImages } from './art.js?v=202612200700';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
-import { hurtRocket } from './asteroids.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { crashInto, addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200700';
+import { packImage } from './packart.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { levelConfig } from './levels/index.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
+import { art, powerupImages } from './art.js?v=202612200800';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200800';
+import { hurtRocket } from './asteroids.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { crashInto, addPieces, castBeam, dotted, drawPiece, shotsHitPieces, solidHit } from './w8.js?v=202612200800';
 
 const dir = '/space-game/beta/artwork/w9/', tau = Math.PI * 2;
 const LILAC = '206, 172, 239', ORANGE = '255, 140, 50', RED = '255, 80, 80';

@@ -8,18 +8,18 @@
 //     one step; it locks until you leave its lane. An Echo Key shows the way.
 //   Loop (Mark XII): records two seconds of your shots, then plays them back
 //     twice from where they were fired. Echoes turn no mirrors and charge nothing.
-import { packImage } from './packart.js?v=202612200700';
-import { G } from './state.js?v=202612200700';
-import { canvas, ctx as c } from './canvas.js?v=202612200700';
-import { levelConfig } from './levels/index.js?v=202612200700';
-import { chime } from './sfx.js?v=202612200700';
-import { shipSize } from './ship.js?v=202612200700';
-import { powerupImages } from './art.js?v=202612200700';
-import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200700';
-import { fireEnemyShot } from './asteroids.js?v=202612200700';
-import { createExplosion } from './effects.js?v=202612200700';
-import { dotted } from './w8.js?v=202612200700';
-import { glow9 as glow, picture } from './w9.js?v=202612200700';
+import { packImage } from './packart.js?v=202612200800';
+import { G } from './state.js?v=202612200800';
+import { canvas, ctx as c } from './canvas.js?v=202612200800';
+import { levelConfig } from './levels/index.js?v=202612200800';
+import { chime } from './sfx.js?v=202612200800';
+import { shipSize } from './ship.js?v=202612200800';
+import { powerupImages } from './art.js?v=202612200800';
+import { saveArtifact, saveFeat, addScore } from './progress.js?v=202612200800';
+import { fireEnemyShot } from './asteroids.js?v=202612200800';
+import { createExplosion } from './effects.js?v=202612200800';
+import { dotted } from './w8.js?v=202612200800';
+import { glow9 as glow, picture } from './w9.js?v=202612200800';
 
 const tau = Math.PI * 2;
 const load = (name) => packImage(12, `/space-game/beta/artwork/w12/${name}.webp`);
