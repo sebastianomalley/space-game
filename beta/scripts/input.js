@@ -213,10 +213,14 @@ export async function startGame() {
   // Swap title music for level music right now, during the tap.
   // The first board's photo and whole music track arrive before it starts
   // (never more than 8 s), so the music can't run out partway.
+  const cinematic = G.newGame && first === 1 && !MODE.hard;
+  if (cinematic) stopTitleMusic();
+  const opening = cinematic ? playNightfallIntro().catch(() => false) : false;
   await Promise.race([
     Promise.all([resolveBackground(levelBackgroundDate(first - 1)), loadTrack(levelAt(first).music), loadLevelArt(first, levelAt(first))]),
     new Promise((resolve) => setTimeout(resolve, first > 30 ? 14000 : 8000)),
   ]);
+  if (cinematic) await opening;
   stopTitleMusic();
   switchLevelMusic(first);
   G.loading = false;
@@ -254,4 +258,70 @@ export async function startGame() {
       }
     }, 500);
   }
+}
+
+// Only invoked on a fresh normal campaign. No video request on the title screen.
+function playNightfallIntro() {
+  return new Promise(resolve => {
+    const host = document.createElement('div');
+    const movie = document.createElement('video');
+    const skip = document.createElement('button');
+    const oldFocus = document.activeElement;
+    let done = false, last = 0, progress = performance.now(), watchdog;
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      clearInterval(watchdog);
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('keydown', key, true);
+      movie.onerror = movie.onended = null;
+      movie.pause();
+      movie.removeAttribute('src');
+      movie.load();
+      host.remove();
+      if (oldFocus?.isConnected) oldFocus.focus({preventScroll:true});
+      resolve(ok);
+    }
+    function play() {
+      try { movie.play()?.catch(() => { if (!document.hidden) finish(false); }); }
+      catch { finish(false); }
+    }
+    function visibility() {
+      progress = performance.now();
+      if (document.hidden) movie.pause();
+      else play();
+    }
+    function key(e) {
+      e.stopImmediatePropagation();
+      if (['Escape','Enter',' '].includes(e.key)) {
+        e.preventDefault();
+        if (!e.repeat) finish(true);
+      }
+    }
+    host.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#000;touch-action:none';
+    movie.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none';
+    movie.muted = movie.defaultMuted = movie.playsInline = true;
+    movie.setAttribute('playsinline','');
+    movie.setAttribute('muted','');
+    movie.disablePictureInPicture = true;
+    skip.type='button';
+    skip.textContent='Skip intro';
+    skip.style.cssText='position:absolute;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border:1px solid #8deaff88;border-radius:24px;background:#061124cb;color:#cbf5ff;font:600 15px system-ui;touch-action:manipulation';
+    skip.onclick=e=>{e.stopPropagation();finish(true)};
+    for(const name of ['touchstart','touchend','pointerdown','pointerup','click'])host.addEventListener(name,e=>e.stopPropagation());
+    host.append(movie,skip);
+    document.body.append(host);
+    skip.focus({preventScroll:true});
+    window.addEventListener('keydown',key,true);
+    document.addEventListener('visibilitychange',visibility);
+    movie.onerror=()=>finish(false);
+    movie.onended=()=>finish(true);
+    watchdog=setInterval(()=>{
+      if(document.hidden)return;
+      if(movie.currentTime>last+.03){last=movie.currentTime;progress=performance.now();}
+      else if(performance.now()-progress>6000)finish(false);
+    },500);
+    movie.src=new URL('../assets/world1/STARHALT-Nightfall-Silent.mp4',import.meta.url).href;
+    visibility();
+  });
 }
