@@ -1,8 +1,8 @@
-import {G} from './state.js?v=202612200500'
-import {canvas,ctx,pixelScale} from './canvas.js?v=202612200500'
-import {shipImage,shipMark,shipSize} from './ship.js?v=202612200500'
+import {G} from './state.js?v=202612200600'
+import {canvas,ctx,pixelScale} from './canvas.js?v=202612200600'
+import {shipImage,shipMark,shipSize} from './ship.js?v=202612200600'
 import {playImpact} from './impact.js'
-import {wreck} from '/space-game/beta/plasma.js?v=202612200500'
+import {wreck} from '/space-game/beta/plasma.js?v=202612200600'
 
 export function destroyShip(final){
  if(G.wreck||G.isGameOver)return

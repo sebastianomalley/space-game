@@ -1,7 +1,7 @@
 // World 12: The Beacon Network (World Pack). Levels 56-60.
 // Carry a signal: fly through the right shapes, in order. The rules live in
 // ../w12.js, the boss in ../w12boss.js.
-import { music } from './music.js?v=202612200500';
+import { music } from './music.js?v=202612200600';
 
 const relay = { spawnRolls: 1, speed: 1.15, powerupEvery: 18 };
 export default {

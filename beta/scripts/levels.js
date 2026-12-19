@@ -1,29 +1,30 @@
-import {MARK_NAMES} from './ship.js?v=202612200500'
+import {MARK_NAMES} from './ship.js?v=202612200600'
 import {beginMission} from './missions.js'
-import {beginW7} from './w7.js?v=202612200500'
-import {beginW10} from './w10.js?v=202612200500'
-import {beginW11} from './w11.js?v=202612200500'
-import {beginW12} from './w12.js?v=202612200500'
-import {beginW9} from './w9.js?v=202612200500'
-import {beginW8} from './w8.js?v=202612200500'
+import {beginW7} from './w7.js?v=202612200600'
+import {beginW10} from './w10.js?v=202612200600'
+import {beginW11} from './w11.js?v=202612200600'
+import {beginW12} from './w12.js?v=202612200600'
+import {beginW9} from './w9.js?v=202612200600'
+import {beginW8} from './w8.js?v=202612200600'
 // Starting each level: background, boss, music and the "Level N" banner.
-import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200500';
-import { G } from './state.js?v=202612200500';
-import { preloadVictorySky } from './screens.js?v=202612200500';
-import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200500';
-import { prepareNear } from './nearEarth.js?v=202612200500';
-import { spawnBossAsteroid } from './boss.js?v=202612200500';
-import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200500';
-import { showLevelText } from './hud.js?v=202612200500';
-import { backgroundImage } from './images.js?v=202612200500';
-import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200500';
-import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200500';
-import { resetHazards } from './hazards.js?v=202612200500';
-import { resetPowerups } from './powerups.js?v=202612200500';
-import { createExplosion } from './effects.js?v=202612200500';
-import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200500';
-import { MODE, WAVE_SECONDS, rushAt, rushName } from './mode.js?v=202612200500';
-import { savePackLevel, saveLevelReached } from './progress.js?v=202612200500';
+import { fadeMusic, musicLevel, audioState } from './sfx.js?v=202612200600';
+import { G } from './state.js?v=202612200600';
+import { preloadVictorySky } from './screens.js?v=202612200600';
+import { fetchImage, levelBackgroundDate, resolveBackground } from './backgrounds.js?v=202612200600';
+import { prepareNear } from './nearEarth.js?v=202612200600';
+import { spawnBossAsteroid } from './boss.js?v=202612200600';
+import { bossLightningDelay, maxRocketHealth } from './config.js?v=202612200600';
+import { showLevelText } from './hud.js?v=202612200600';
+import { backgroundImage } from './images.js?v=202612200600';
+import { endlessSky } from './skies.js?v=202612200600';
+import { decks, stingDeck, music, prefetchTrack, trackSrc } from './levels/music.js?v=202612200600';
+import { titleMusic, victoryMusic, levelUpSounds } from './sounds.js?v=202612200600';
+import { resetHazards } from './hazards.js?v=202612200600';
+import { resetPowerups } from './powerups.js?v=202612200600';
+import { createExplosion } from './effects.js?v=202612200600';
+import { levels, levelConfig, isFinalLevel, levelAt } from './levels/index.js?v=202612200600';
+import { MODE, WAVE_SECONDS, rushAt, rushName } from './mode.js?v=202612200600';
+import { savePackLevel, saveLevelReached } from './progress.js?v=202612200600';
 
 // ===========================
 // Level Loading Function
@@ -128,7 +129,10 @@ export async function loadLevel(level) {
 export function showLevelBanner(level) {
   // (No 'MARK N EQUIPPED' note: you can see which ship you're flying.)
   const settings = levelConfig(level);
-  if (MODE.kind === 'endless') { showLevelText(`WAVE ${MODE.wave}`, `Survive ${WAVE_SECONDS} seconds`); return; }
+  if (MODE.kind === 'endless') { 
+    const id = levelBackgroundDate(level - 1), sky = typeof id === 'string' && endlessSky(MODE.wave);   // An extra sky: say which.
+    showLevelText(`WAVE ${MODE.wave}`, sky && sky.id === id ? `${sky.open || !/^pack-/.test(id) ? 'Space Gallery' : 'Sky Pack preview'}  ·  ${sky.name}` : `Survive ${WAVE_SECONDS} seconds`); return;
+  }
   const mb=G.mission||G.packBrief
   if(mb){
     // Mission levels open with a briefing. Nothing comes at you while it's up:

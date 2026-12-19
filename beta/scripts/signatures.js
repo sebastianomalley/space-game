@@ -13,13 +13,13 @@ const PACK_MARKS={7:{world:7,ability:'Forecast',color:'#82e6cd',detail:'Shows wh
  // Mark XII, Chorus (World 12).
  12:{world:12,ability:'Loop',color:'#83b4ff',detail:'Records 2 seconds of your shots, then plays them back twice from where you fired them.'}}
 export const markDef=k=>atlas[k-1]||PACK_MARKS[k]
-import { startLoop } from './w12.js?v=202612200500';
-import { shipImage } from './ship.js?v=202612200500';
+import { startLoop } from './w12.js?v=202612200600';
+import { shipImage } from './ship.js?v=202612200600';
 import { track } from './daily.js';
 import { chargeStep } from './economy.js';
-import {G} from './state.js?v=202612200500'
-import {ctx as c,canvas} from './canvas.js?v=202612200500'
-import {chime} from './sfx.js?v=202612200500'
+import {G} from './state.js?v=202612200600'
+import {ctx as c,canvas} from './canvas.js?v=202612200600'
+import {chime} from './sfx.js?v=202612200600'
 export function charge(laser,boss=false){
  const now=performance.now()
  if(laser.special||laser.echo||G.charge>=1||now<(G.nextCharge||0)||G.paused||G.levelAdvancing)return

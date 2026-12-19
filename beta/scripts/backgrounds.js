@@ -1,9 +1,10 @@
 import {collection,art,pickKey,read,slotOpen} from '/space-game/beta/collection.js'
-import {G} from './state.js?v=202612200500'
-import {testSky} from './skymotion.js?v=202612200500'
-import {prepareNear} from './nearEarth.js?v=202612200500'
-import {skyById} from './skies.js?v=202612200500'
-import {checkAllImagesLoaded} from './assets.js?v=202612200500'
+import {G} from './state.js?v=202612200600'
+import {testSky} from './skymotion.js?v=202612200600'
+import {prepareNear} from './nearEarth.js?v=202612200600'
+import {MODE} from './mode.js?v=202612200600'
+import {endlessSky,skyById} from './skies.js?v=202612200600'
+import {checkAllImagesLoaded} from './assets.js?v=202612200600'
 export async function resolveBackground(id){
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)){
    const {fromArchive}=await import('/space-game/beta/gallery/scripts/archive.js')
@@ -20,6 +21,8 @@ export async function resolveBackground(id){
 export function levelBackgroundDate(index){
  if(testSky!==null&&index<30)return testSky   // Test links: this sky on every level (skymotion.js).
  const n=index+1,id=read(pickKey)[n]
+ // Endless: some waves show an extra sky, unless the player chose one for this level.
+ if(MODE.kind==='endless'&&n<=30&&!id){const sky=endlessSky(n===G.currentLevel||!G.gameStarted?MODE.wave:MODE.wave+1);if(sky)return sky.id}
  if(n>30)return `w${Math.ceil(n/5)}-sky-${n}`   // World Packs: their own skies.
  if(typeof id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&slotOpen(n))return id
  if(typeof id==='string'&&/^(alt|pack|w\d+)-/.test(id)&&slotOpen(n)&&skyById(id)?.open)return id

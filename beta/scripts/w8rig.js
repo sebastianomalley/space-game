@@ -3,7 +3,7 @@
 // arms: upper arm, forearm, wrist and two fingers, each turning about its own
 // joint and carrying everything after it. This only draws: the attacks,
 // timing, safe lanes and hit areas are all in w8boss.js.
-import { ctx as c } from './canvas.js?v=202612200500';
+import { ctx as c } from './canvas.js?v=202612200600';
 
 // at, size: where the trimmed picture sits in the 700 x 700 art; pivot: its
 // joint there; limit: the furthest it may turn, in degrees either way.

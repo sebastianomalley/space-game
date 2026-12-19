@@ -1,13 +1,13 @@
-import {hasIconPicker,iconPicker} from './appicon.js?v=202612200500'
+import {hasIconPicker,iconPicker} from './appicon.js?v=202612200600'
 import {selectCraft} from './launchCue.js'
-import {records,equipped,challenges} from './progress.js?v=202612200500'
+import {records,equipped,challenges} from './progress.js?v=202612200600'
 import {atlas} from '/space-game/beta/atlas.js'
-import {G} from './state.js?v=202612200500'
-import {savedWorld,levelReached,medals,campaignMedals,packWon,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612200500'
+import {G} from './state.js?v=202612200600'
+import {savedWorld,levelReached,medals,campaignMedals,packWon,collectedArtifacts,knowsFlight,finishGuide,gameBeaten} from './progress.js?v=202612200600'
 import {markDef} from './signatures.js'
-import {ownsPack} from './packplay.js?v=202612200500'
-import {packWorlds,packLastLevel} from './levels/index.js?v=202612200500'
-import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612200500'
+import {ownsPack} from './packplay.js?v=202612200600'
+import {packWorlds,packLastLevel} from './levels/index.js?v=202612200600'
+import {MARK_NAMES,MARK_PERKS} from './ship.js?v=202612200600'
 
 function panel(title){
   const box=document.createElement('dialog')

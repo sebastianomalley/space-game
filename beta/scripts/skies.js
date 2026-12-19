@@ -1,6 +1,6 @@
 // The Skies picker: put any painted background you've unlocked on any level
-// you've opened. It replaces the NASA photo gallery in the App Store app
-// (the website keeps the NASA gallery; ?skies shows this one there too).
+// you've opened. It's the Space Gallery in the app and on
+// the website (?nasa opens the older NASA photo gallery instead).
 //
 // What's in it:
 //   World skies: each level's own painting (open once its world's boss is beaten)
@@ -8,17 +8,17 @@
 //   Discoveries: 12 rare paintings for special feats
 //   Sky Packs:   sets bought in the Store with Crystals (packs.js)
 // Choices are saved in the same place as gallery photos (collection.js).
-import { packWorlds, packFirstLevel } from './levels/index.js?v=202612200500';
-import { G } from './state.js?v=202612200500';
+import { packWorlds, packFirstLevel } from './levels/index.js?v=202612200600';
+import { G } from './state.js?v=202612200600';
 import { collection, names, art, pickKey, read, slotOpen } from '/space-game/beta/collection.js';
 import { SKY_PACKS, NEW_WORLD_SKIES } from './packs.js';
 import { owns } from './economy.js';
 import { atlas } from '/space-game/beta/atlas.js';
 
 export const useSkiesPicker = () => {
-  const q = new URLSearchParams(location.search);
-  if (q.has('skies')) return true;
-  try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
+  // Our own skies everywhere, so the website shows what the app has. (?nasa opens
+  // the NASA photo gallery instead; it also has its own page, beta/gallery/.)
+  return !new URLSearchParams(location.search).has('nasa');
 };
 
 // Every sky, with where its picture is and whether it's yours yet.
@@ -38,6 +38,15 @@ export function catalog() {
     list.push({ id: `pack-${pack.id}-${i + 1}`, src: `/space-game/beta/artwork/packs/${pack.id}/${file}`, name: (pack.names && pack.names[i]) || pack.name + ' ' + (i + 1), open: owns(pack.id), hint: 'Store → Looks', group: 'pack' });
   });
   return list;
+}
+// Endless: every third wave shows one of the 30 extra skies, and waves 5, 15,
+// 25... show one from a Sky Pack (a preview, until it's bought). New order each run.
+const mixed = (l) => l.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+let tour = null;
+export function endlessSky(wave) {
+  const pack = wave % 10 === 5; if (!pack && wave % 3) return null;
+  tour ??= { extra: mixed(catalog().filter((s) => /^alt-/.test(s.id))), pack: mixed(catalog().filter((s) => /^pack-/.test(s.id))).sort((a, b) => a.open - b.open) };
+  const l = pack ? tour.pack : tour.extra; return l.length ? l[(pack ? (wave - 5) / 10 : Math.floor(wave / 3) - 1) % l.length] : null;
 }
 export const skyById = (id) => catalog().find((s) => String(s.id) === String(id));
 
